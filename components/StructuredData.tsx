@@ -1,4 +1,6 @@
-import React from 'react'
+import React from 'react';
+import { LD_IDS, PERSON, SITE_URL } from '@/lib/site';
+import { serializeJsonLd } from '@/lib/seo/json-ld';
 
 // Sanitize string to prevent XSS
 function sanitizeString(str: any): string {
@@ -12,73 +14,106 @@ function sanitizeString(str: any): string {
     .trim();
 }
 
-interface StructuredDataProps {
-  type?: 'person' | 'professional-service' | 'all'
-  profilePhotoUrl?: string
+function JsonLd({ data }: { data: unknown }) {
+  return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }} />;
 }
 
-export function StructuredData({ type = 'all', profilePhotoUrl }: StructuredDataProps) {
-  const baseUrl = 'https://www.suzarilshah.uk'
+interface StructuredDataProps {
+  profilePhotoUrl?: string;
+  description?: string;
+  /** ISO date of the most recent content change, for ProfilePage.dateModified. */
+  dateModified?: string;
+}
 
-  // Person Schema - Professional Profile
-  const personSchema = {
-    '@context': 'https://schema.org',
+/**
+ * One linked graph rather than four unrelated blobs: ProfilePage → Person,
+ * WebSite → publisher Person, all sharing `@id`s. ProfilePage is the type
+ * Google documents for a personal profile site and is what feeds the
+ * knowledge panel for name searches.
+ *
+ * Removed on purpose:
+ *  - WebSite.SearchAction pointed at `/?q=`, which the site does not
+ *    implement. Advertising a search box that does nothing is a policy issue.
+ *  - BreadcrumbList of `#fragment` URLs. Breadcrumbs describe a page
+ *    hierarchy; a single page has none, and Google ignores fragments.
+ *  - ProfessionalService is a LocalBusiness subtype and is expected to carry
+ *    a street address; without one it only generated warnings. Its expertise
+ *    list is folded into Person.knowsAbout.
+ */
+export function StructuredData({ profilePhotoUrl, description, dateModified }: StructuredDataProps) {
+  const image = profilePhotoUrl && /^https?:\/\//.test(profilePhotoUrl) ? profilePhotoUrl : undefined;
+
+  const person = {
     '@type': 'Person',
-    name: 'Muhammad Suzaril Shah',
-    url: baseUrl,
-    image: profilePhotoUrl || undefined,
+    '@id': LD_IDS.person,
+    name: PERSON.name,
+    alternateName: PERSON.alternateNames,
+    honorificPrefix: 'Ts.',
+    url: SITE_URL,
+    mainEntityOfPage: LD_IDS.profilePage,
+    image,
+    email: `mailto:${PERSON.email}`,
     jobTitle: 'Senior IT Systems & Customer Engineer',
-    description: 'Microsoft MVP, Docker Captain, and Cloud Engineering Technologist specializing in Azure, Kubernetes, DevOps, and IoT solutions. Senior IT Systems Engineer at Swift with expertise in cloud architecture, infrastructure automation, and platform engineering.',
-    email: 'shah@suzarilshah.uk',
+    description:
+      'Microsoft AI MVP, Docker Captain and Professional Technologist (MBOT). Senior IT Systems & Customer Engineer at Swift and Head of IT at Yayasan Insan Prihatin, specialising in Azure cloud architecture, Kubernetes, DevOps, platform engineering and AI.',
     address: {
       '@type': 'PostalAddress',
       addressLocality: 'Kuala Lumpur',
-      addressCountry: 'Malaysia',
+      addressCountry: 'MY',
     },
-    sameAs: [
-      'https://www.linkedin.com/in/suzarilshah',
-      'https://github.com/suzarilshah',
-      'https://twitter.com/suzarilshah',
-      'https://blog.suzarilshah.uk',
-      'https://mvp.microsoft.com/en-us/PublicProfile/5005264',
-      'https://www.docker.com/captains/muhammad-suzaril-shah/',
-      'https://sessionize.com/suzaril-shah',
+    nationality: { '@type': 'Country', name: 'Malaysia' },
+    sameAs: PERSON.sameAs,
+    worksFor: [
+      {
+        '@type': 'Organization',
+        name: 'Swift',
+        url: 'https://www.swift.com',
+        description: 'Global provider of secure financial messaging services',
+      },
+      {
+        '@type': 'NGO',
+        name: 'Yayasan Insan Prihatin',
+      },
+    ],
+    alumniOf: [
+      {
+        '@type': 'CollegeOrUniversity',
+        name: 'Universiti Kuala Lumpur',
+        sameAs: 'https://www.unikl.edu.my',
+      },
+      {
+        '@type': 'EducationalOrganization',
+        name: 'German-Malaysian Institute',
+      },
     ],
     knowsAbout: [
       'Microsoft Azure',
       'Azure Cloud Architecture',
+      'Azure AI',
+      'Azure OpenAI',
+      'Generative AI',
       'Kubernetes',
       'Docker',
       'DevOps',
       'Platform Engineering',
+      'Cloud Native',
+      'Container Orchestration',
       'CI/CD',
       'Infrastructure as Code',
       'Terraform',
-      'Azure AI',
-      'Azure OpenAI',
+      'Amazon Web Services',
       'IoT Solutions',
-      'Smart Agriculture',
-      'System Architecture',
-      'Cloud Native',
-      'Container Orchestration',
-      'Azure Machine Learning',
+      'Project Management',
+      'Agile',
       'Python',
       'TypeScript',
-      'React',
       'Next.js',
     ],
-    alumniOf: [
-      {
-        '@type': 'EducationalOrganization',
-        name: 'Universiti Kuala Lumpur',
-        sameAs: 'https://www.unikl.edu.my',
-      },
-    ],
     award: [
-      'Microsoft AI & Azure MVP (2024)',
-      'Docker Captain (2024)',
+      'Microsoft AI & Azure MVP',
+      'Docker Captain',
       'Windows Insider MVP (2023)',
-      'Gold Student Ambassador (2022)',
+      'Microsoft Gold Student Ambassador (2022)',
       'Imagine Cup Runner Up - Top 4 Asia (2022)',
       'ITEX Silver Medal (2021)',
     ],
@@ -88,173 +123,61 @@ export function StructuredData({ type = 'all', profilePhotoUrl }: StructuredData
         credentialCategory: 'Award',
         name: 'Microsoft MVP - AI & Azure',
         url: 'https://mvp.microsoft.com/en-us/PublicProfile/5005264',
-        recognizedBy: {
-          '@type': 'Organization',
-          name: 'Microsoft Corporation',
-        },
+        recognizedBy: { '@type': 'Organization', name: 'Microsoft' },
       },
       {
         '@type': 'EducationalOccupationalCredential',
         credentialCategory: 'Recognition',
         name: 'Docker Captain',
-        url: 'https://www.docker.com/captains/',
-        recognizedBy: {
-          '@type': 'Organization',
-          name: 'Docker Inc.',
-        },
+        url: 'https://www.docker.com/captains/muhammad-suzaril-shah/',
+        recognizedBy: { '@type': 'Organization', name: 'Docker Inc.' },
+      },
+      {
+        '@type': 'EducationalOccupationalCredential',
+        credentialCategory: 'Certification',
+        name: 'Project Management Professional (PMP)',
+        recognizedBy: { '@type': 'Organization', name: 'Project Management Institute' },
+      },
+      {
+        '@type': 'EducationalOccupationalCredential',
+        credentialCategory: 'Certification',
+        name: 'Microsoft Certified: Azure Solutions Architect Expert',
+        recognizedBy: { '@type': 'Organization', name: 'Microsoft' },
+      },
+      {
+        '@type': 'EducationalOccupationalCredential',
+        credentialCategory: 'Professional Registration',
+        name: 'Professional Technologist (Ts.)',
+        recognizedBy: { '@type': 'Organization', name: 'Malaysia Board of Technologists (MBOT)' },
       },
     ],
-    worksFor: {
-      '@type': 'Organization',
-      name: 'Swift',
-      description: 'Global provider of secure financial messaging services',
-    },
-  }
+  };
 
-  // Professional Service Schema
-  const professionalServiceSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'ProfessionalService',
-    name: 'Muhammad Suzaril Shah - Cloud & DevOps Engineering',
-    url: baseUrl,
-    description: 'Cloud architecture, DevOps consulting, Azure solutions, Kubernetes implementation, and platform engineering services. Specializing in enterprise cloud migration, infrastructure automation, CI/CD pipelines, and IoT cloud solutions.',
-    serviceType: [
-      'Cloud Architecture',
-      'DevOps Engineering',
-      'Azure Solutions Architecture',
-      'Kubernetes Consulting',
-      'Platform Engineering',
-      'Infrastructure as Code',
-      'CI/CD Pipeline Design',
-      'IoT Cloud Solutions',
-      'Azure AI Integration',
-      'Technical Speaking',
-      'Community Advocacy',
-    ],
-    areaServed: {
-      '@type': 'Place',
-      name: 'Worldwide',
-    },
-    provider: {
-      '@type': 'Person',
-      name: 'Muhammad Suzaril Shah',
-      jobTitle: 'Senior IT Systems & Customer Engineer',
-    },
-    audience: {
-      '@type': 'Audience',
-      audienceType: 'Enterprise Technology Teams',
-    },
-    knowsAbout: [
-      'Microsoft Azure',
-      'Kubernetes',
-      'Docker',
-      'DevOps',
-      'Cloud Native',
-      'Infrastructure Automation',
-    ],
-  }
-
-  // Website Schema
-  const websiteSchema = {
-    '@context': 'https://schema.org',
+  const website = {
     '@type': 'WebSite',
-    name: 'Muhammad Suzaril Shah - Portfolio',
-    url: baseUrl,
-    description: 'Professional portfolio of Muhammad Suzaril Shah - Microsoft MVP, Docker Captain, Engineering Technologist specializing in Azure Cloud, Kubernetes, DevOps, and IoT solutions.',
-    author: {
-      '@type': 'Person',
-      name: 'Muhammad Suzaril Shah',
-    },
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${baseUrl}/?q={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
-  }
+    '@id': LD_IDS.website,
+    url: SITE_URL,
+    name: PERSON.name,
+    alternateName: 'Suzaril Shah Portfolio',
+    inLanguage: 'en',
+    publisher: { '@id': LD_IDS.person },
+    author: { '@id': LD_IDS.person },
+  };
 
-  // BreadcrumbList Schema
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Home',
-        item: baseUrl,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'About',
-        item: `${baseUrl}#about`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: 'Experience',
-        item: `${baseUrl}#experience`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 4,
-        name: 'Awards',
-        item: `${baseUrl}#awards`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 5,
-        name: 'Publications',
-        item: `${baseUrl}#publications`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 6,
-        name: 'Community',
-        item: `${baseUrl}#community`,
-      },
-    ],
-  }
+  const profilePage = {
+    '@type': 'ProfilePage',
+    '@id': LD_IDS.profilePage,
+    url: SITE_URL,
+    name: `${PERSON.name} — Portfolio`,
+    description: description ? sanitizeString(description) : undefined,
+    inLanguage: 'en',
+    isPartOf: { '@id': LD_IDS.website },
+    mainEntity: { '@id': LD_IDS.person },
+    about: { '@id': LD_IDS.person },
+    dateModified,
+  };
 
-  const renderSchema = () => {
-    switch (type) {
-      case 'person':
-        return personSchema
-      case 'professional-service':
-        return professionalServiceSchema
-      case 'all':
-      default:
-        return [personSchema, professionalServiceSchema, websiteSchema, breadcrumbSchema]
-    }
-  }
-
-  const schemaData = renderSchema()
-
-  return (
-    <>
-      {Array.isArray(schemaData) ? (
-        schemaData.map((schema, index) => (
-          <script
-            key={index}
-            type="application/ld+json"
-            dangerouslySetInnerHTML={{
-              __html: JSON.stringify(schema),
-            }}
-          />
-        ))
-      ) : (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(schemaData),
-          }}
-        />
-      )}
-    </>
-  )
+  return <JsonLd data={{ '@context': 'https://schema.org', '@graph': [profilePage, person, website] }} />;
 }
 
 // Event Schema Generator for Community Section
@@ -262,8 +185,8 @@ export function EventSchema({ event }: { event: any }) {
   const eventSchema = {
     '@context': 'https://schema.org',
     '@type': 'Event',
-    name: event.name,
-    description: event.description,
+    name: sanitizeString(event.name),
+    description: sanitizeString(event.description),
     startDate: event.startsAt,
     endDate: event.endsAt,
     eventStatus: 'https://schema.org/EventScheduled',
@@ -271,33 +194,16 @@ export function EventSchema({ event }: { event: any }) {
       ? 'https://schema.org/OnlineEventAttendanceMode'
       : 'https://schema.org/OfflineEventAttendanceMode',
     location: event.isOnline
-      ? {
-          '@type': 'VirtualLocation',
-          url: event.url,
-        }
-      : {
-          '@type': 'Place',
-          name: event.location,
-        },
-    performer: {
-      '@type': 'Person',
-      name: 'Muhammad Suzaril Shah',
-      url: 'https://www.suzarilshah.uk',
-    },
+      ? { '@type': 'VirtualLocation', url: event.url }
+      : { '@type': 'Place', name: sanitizeString(event.location) },
+    performer: { '@id': LD_IDS.person, '@type': 'Person', name: PERSON.name, url: SITE_URL },
     organizer: {
       '@type': 'Organization',
       name: sanitizeString(event.organizerName) || 'Event Organizer',
     },
-  }
+  };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(eventSchema),
-      }}
-    />
-  )
+  return <JsonLd data={eventSchema} />;
 }
 
 // Article Schema Generator for Publications Section
@@ -309,24 +215,13 @@ export function ArticleSchema({ article }: { article: any }) {
     description: sanitizeString(article.description),
     url: article.url,
     datePublished: article.publishedDate,
-    author: {
-      '@type': 'Person',
-      name: 'Muhammad Suzaril Shah',
-      url: 'https://www.suzarilshah.uk',
-    },
+    author: { '@id': LD_IDS.person, '@type': 'Person', name: PERSON.name, url: SITE_URL },
     publisher: {
       '@type': 'Organization',
       name: sanitizeString(article.publisher) || 'Publisher',
     },
     keywords: article.keywords?.map((k: any) => sanitizeString(k)).join(', '),
-  }
+  };
 
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{
-        __html: JSON.stringify(articleSchema),
-      }}
-    />
-  )
+  return <JsonLd data={articleSchema} />;
 }

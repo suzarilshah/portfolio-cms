@@ -1,5 +1,40 @@
 # SEO Implementation Guide
 
+> **v2 (2026-12) — search engine & AI-agent reachability.** Read this block
+> first; it supersedes parts of v1 below (robots.txt, sitemap, structured data).
+
+## v2: what changed and why
+
+| Area | Before | Now |
+| --- | --- | --- |
+| robots.txt | `app/robots.ts` **and** `public/robots.txt` (conflicting); `/_next/` disallowed, which hid the CSS/JS crawlers need to render the page | One source, `app/robots.ts`. `/_next/` allowed. Search + AI crawlers (Googlebot, Bingbot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended…) named explicitly |
+| Sitemap | 10 `#fragment` URLs (search engines drop fragments → duplicates/errors) | One canonical URL, `lastmod` = latest CMS edit |
+| Structured data | 4 unlinked blobs; a fake `SearchAction` (`/?q=` does nothing); breadcrumbs of fragments; `ProfessionalService` with no address | One `@graph`: `ProfilePage` → `Person` ← `WebSite`, shared `@id`s, `alternateName` for every spelling of the name, credentials, both employers. Output is `<`-escaped |
+| Agents | Nothing machine-readable beyond HTML | `/llms.txt` (index, per llmstxt.org), `/llms-full.txt` (whole site as markdown, generated live from the CMS, hidden sections excluded), `Accept: text/markdown` on `/` returns the markdown, `<link rel="alternate" type="text/markdown">` in the head |
+| Bing / Microsoft | No verification, no Clarity | `msvalidate.01` meta via `BING_SITE_VERIFICATION`, Microsoft Clarity via `NEXT_PUBLIC_CLARITY_PROJECT_ID`, IndexNow pings on every CMS save via `INDEXNOW_KEY` |
+| Analytics | GA4 configured but **blocked by the CSP** | CSP allows GA4 + Clarity; IDs validated before being put in inline scripts |
+
+Single source of truth for the canonical URL and identity: `lib/site.ts`.
+
+## v2 go-live checklist (owner actions — code can't do these)
+
+1. **Vercel env vars** (Production): `BING_SITE_VERIFICATION`, `GOOGLE_SITE_VERIFICATION` (or keep DNS verification), `NEXT_PUBLIC_CLARITY_PROJECT_ID`, `INDEXNOW_KEY` (`openssl rand -hex 16`). Redeploy.
+2. **Domains:** in Vercel → Domains, make `suzarilshah.uk` 308-redirect to `www.suzarilshah.uk` (the canonical). Confirm with `curl -I https://suzarilshah.uk`.
+3. **Google Search Console:** add a *Domain* property (DNS TXT), submit `https://www.suzarilshah.uk/sitemap.xml`, then URL Inspection → *Request indexing* on the home page.
+4. **Bing Webmaster Tools:** *Import from Google Search Console* (fastest), or verify with the meta tag; submit the sitemap. Bing results also feed Copilot, DuckDuckGo and several AI search tools, so this matters as much as Google.
+5. **Microsoft Clarity:** create a project for `www.suzarilshah.uk`, paste the ID into the env var, and link it to Bing Webmaster Tools (Clarity → Settings → Bing Webmaster Tools).
+6. **Validate:** [Rich Results Test](https://search.google.com/test/rich-results) (expect *Profile page*), [Schema validator](https://validator.schema.org), `curl https://www.suzarilshah.uk/llms.txt`.
+7. **Entity signals:** make sure LinkedIn, GitHub, MVP, Docker Captain, Sessionize and the blog all link back to `https://www.suzarilshah.uk` — those `sameAs` links only work if they point both ways.
+
+Ranking is earned, not configured: these changes remove every technical
+blocker and make the site easy to index and to cite, but position for
+competitive terms depends on backlinks, content and time. Name searches
+("Muhammad Suzaril Shah", "Suzarilshah") are the realistic first wins.
+
+---
+
+# v1 (2025-01)
+
 ## Overview
 
 This portfolio has been optimized for maximum visibility to recruiters, CTOs, and stakeholders in the cloud computing and DevOps industry. This guide outlines all SEO implementations and next steps for ongoing optimization.
@@ -16,7 +51,7 @@ This portfolio has been optimized for maximum visibility to recruiters, CTOs, an
   - Includes proper changeFrequency and priority settings
   - Accessible at: `https://www.suzarilshah.uk/sitemap.xml`
 
-- ✅ **Robots.txt** (`/public/robots.txt`)
+- ✅ **Robots.txt** (`/app/robots.ts` — see v2)
   - Allows crawling of all public pages
   - Blocks admin and API routes
   - References sitemap location

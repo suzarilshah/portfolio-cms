@@ -1,88 +1,35 @@
-import { MetadataRoute } from 'next'
-import { secureDb } from '@/lib/security/database'
+import { MetadataRoute } from 'next';
+import { secureDb } from '@/lib/security/database';
+import { SITE_URL } from '@/lib/site';
 
-async function getAllUrls(): Promise<{ url: string; lastmod?: string; changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never'; priority?: number }[]> {
-  const baseUrl = 'https://www.suzarilshah.uk'
-  const currentDate = new Date().toISOString().split('T')[0]
+// The site is one page. Search engines drop `#fragment` URLs, so listing
+// `/#about`, `/#project-8` and so on only produced duplicate entries that
+// Search Console reports as errors. One canonical URL, with a truthful
+// lastModified taken from the most recent CMS edit, is the correct sitemap.
+export const dynamic = 'force-dynamic';
 
-  const urls = [
-    {
-      url: baseUrl,
-      lastmod: currentDate,
-      changefreq: 'weekly' as const,
-      priority: 1.0,
-    },
-    {
-      url: `${baseUrl}#about`,
-      lastmod: currentDate,
-      changefreq: 'monthly' as const,
-      priority: 0.9,
-    },
-    {
-      url: `${baseUrl}#experience`,
-      lastmod: currentDate,
-      changefreq: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}#education`,
-      lastmod: currentDate,
-      changefreq: 'yearly' as const,
-      priority: 0.7,
-    },
-    {
-      url: `${baseUrl}#awards`,
-      lastmod: currentDate,
-      changefreq: 'monthly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}#publications`,
-      lastmod: currentDate,
-      changefreq: 'monthly' as const,
-      priority: 0.7,
-    },
-    // No #blog: the section was removed, so this advertised a fragment that
-    // resolves to nothing. A sitemap entry for a non-existent anchor is a
-    // crawl error, not a ranking signal.
-    {
-      url: `${baseUrl}#community`,
-      lastmod: currentDate,
-      changefreq: 'weekly' as const,
-      priority: 0.8,
-    },
-    {
-      url: `${baseUrl}#contact`,
-      lastmod: currentDate,
-      changefreq: 'monthly' as const,
-      priority: 0.6,
-    },
-  ]
-
-  // Add dynamic project URLs from database
+async function lastContentChange(): Promise<Date> {
   try {
-    const projects = await secureDb.query('SELECT id, title, updated_at FROM projects ORDER BY created_at DESC LIMIT 10');
-    for (const project of projects) {
-      urls.push({
-        url: `${baseUrl}#project-${project.id}`,
-        lastmod: project.updated_at ? new Date(project.updated_at).toISOString().split('T')[0] : currentDate,
-        changefreq: 'monthly' as const,
-        priority: 0.7,
-      });
-    }
-  } catch (error) {
-    console.log('Could not fetch projects for sitemap');
+    const rows = await secureDb.query(
+      'SELECT GREATEST((SELECT MAX(updated_at) FROM content_sections), (SELECT MAX(updated_at) FROM projects)) AS last FROM site_settings WHERE id = $1',
+      [1]
+    );
+    const last = rows?.[0]?.last;
+    if (last) return new Date(last);
+  } catch {
+    // Fall through: a sitemap without a precise date beats a 500.
   }
-
-  return urls
+  return new Date();
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const urls = await getAllUrls()
-  return urls.map(item => ({
-    url: item.url,
-    lastModified: item.lastmod ? new Date(item.lastmod) : new Date(),
-    changeFrequency: item.changefreq,
-    priority: item.priority,
-  }))
+  const lastModified = await lastContentChange();
+  return [
+    {
+      url: SITE_URL,
+      lastModified,
+      changeFrequency: 'weekly',
+      priority: 1,
+    },
+  ];
 }
