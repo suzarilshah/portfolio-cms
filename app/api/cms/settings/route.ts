@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
+import { schedulePublicContentChanged } from '@/lib/seo/indexnow';
 
 export const GET = createSecureAPIHandler(async () => {
   try {
@@ -80,6 +81,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       ]
     );
 
+    schedulePublicContentChanged();
     return NextResponse.json(result[0]);
   } catch (error) {
     console.error('Database error:', error);

@@ -6,8 +6,13 @@ interface AnalyticsProps {
   measurementId?: string;
 }
 
+// IDs come from the CMS settings table and are interpolated into inline
+// scripts, so they are checked against their documented shapes first.
+const GA_ID = /^G-[A-Z0-9]{4,20}$/i;
+const CLARITY_ID = /^[a-z0-9]{6,20}$/i;
+
 export function GoogleAnalytics({ measurementId }: AnalyticsProps) {
-  if (!measurementId) {
+  if (!measurementId || !GA_ID.test(measurementId)) {
     return null;
   }
 
@@ -33,6 +38,33 @@ export function GoogleAnalytics({ measurementId }: AnalyticsProps) {
         }}
       />
     </>
+  );
+}
+
+/**
+ * Microsoft Clarity: session heatmaps, plus the Bing-side signal Microsoft
+ * uses alongside Bing Webmaster Tools. Project ID from clarity.microsoft.com
+ * → Settings → Setup.
+ */
+export function MicrosoftClarity({ projectId }: { projectId?: string }) {
+  if (!projectId || !CLARITY_ID.test(projectId)) {
+    return null;
+  }
+
+  return (
+    <Script
+      id="microsoft-clarity"
+      strategy="afterInteractive"
+      dangerouslySetInnerHTML={{
+        __html: `
+          (function(c,l,a,r,i,t,y){
+            c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+            t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+            y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+          })(window, document, "clarity", "script", "${projectId}");
+        `,
+      }}
+    />
   );
 }
 

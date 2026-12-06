@@ -17,11 +17,13 @@ export class SecurityHeadersBuilder {
   withCSP(): this {
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.credly.com https://*.stack.inc https://*.stack-auth.com",
+      // googletagmanager / clarity.ms: GA4 and Microsoft Clarity. Without
+      // these the analytics tags were configured but silently blocked.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.credly.com https://*.stack.inc https://*.stack-auth.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.stack.inc https://*.stack-auth.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: https: blob:",
-      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://ep-orange-fire-a85s6psf-pooler.eastus2.azure.neon.tech https://*.stack.inc https://*.stack-auth.com https://sessionize.com https://*.sessionize.com",
+      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://ep-orange-fire-a85s6psf-pooler.eastus2.azure.neon.tech https://*.stack.inc https://*.stack-auth.com https://sessionize.com https://*.sessionize.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
       "frame-src 'self' https://*.stack.inc https://*.stack-auth.com https://www.credly.com",
       // The CMS previews the live page in an iframe, so the page must be
       // framable — but only by us. This is the modern half of the pair with

@@ -5,7 +5,8 @@ import { stackServerApp } from "../stack";
 import './globals.css';
 import pool from '@/lib/db';
 import { StructuredData } from '@/components/StructuredData';
-import { GoogleAnalytics } from '@/lib/analytics';
+import { GoogleAnalytics, MicrosoftClarity } from '@/lib/analytics';
+import { SITE_URL, PERSON } from '@/lib/site';
 import BackgroundPattern from "./components/BackgroundPattern";
 import OfflineIndicator from "./components/OfflineIndicator";
 
@@ -30,6 +31,29 @@ async function getSettings() {
   } catch (e) {
     return {};
   }
+}
+
+async function getLastModified(): Promise<string | undefined> {
+  try {
+    const res = await pool.query('SELECT MAX(updated_at) AS last FROM content_sections');
+    const last = res.rows[0]?.last;
+    return last ? new Date(last).toISOString() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+// Search-engine ownership tokens. A settings column wins if one exists; the
+// env vars mean no migration is needed to verify Bing, Yandex or Google.
+function verificationTokens(settings: Record<string, any>) {
+  const google = settings.google_verification || process.env.GOOGLE_SITE_VERIFICATION;
+  const bing = settings.bing_verification || process.env.BING_SITE_VERIFICATION;
+  const yandex = settings.yandex_verification || process.env.YANDEX_SITE_VERIFICATION;
+  return {
+    google: google || undefined,
+    yandex: yandex || undefined,
+    other: bing ? { 'msvalidate.01': bing } : undefined,
+  };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,18 +92,19 @@ export async function generateMetadata(): Promise<Metadata> {
       ];
   
   // Default OpenGraph Image or fallback
-  const ogImage = settings.seo_og_image || 'https://www.suzarilshah.uk/opengraph-image';
+  const ogImage = settings.seo_og_image || `${SITE_URL}/opengraph-image`;
 
   return {
-    metadataBase: new URL('https://www.suzarilshah.uk'),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: title,
       template: `%s | ${title?.split('|')[0]?.trim() || 'Muhammad Suzaril Shah'}`
     },
     description,
     keywords,
-    authors: [{ name: 'Muhammad Suzaril Shah', url: 'https://www.suzarilshah.uk' }],
-    creator: 'Muhammad Suzaril Shah',
+    authors: [{ name: PERSON.name, url: SITE_URL }],
+    creator: PERSON.name,
+    publisher: PERSON.name,
     icons: settings.favicon_url ? {
       icon: settings.favicon_url,
       shortcut: settings.favicon_url,
@@ -88,10 +113,13 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      url: 'https://www.suzarilshah.uk',
-      siteName: 'Suzaril Shah Portfolio',
+      url: SITE_URL,
+      siteName: PERSON.name,
       locale: 'en_US',
-      type: 'website',
+      type: 'profile',
+      firstName: 'Muhammad Suzaril',
+      lastName: 'Shah',
+      username: 'suzarilshah',
       images: [
         {
           url: ogImage,
@@ -105,7 +133,8 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      creator: '@suzarilshah',
+      creator: PERSON.twitter,
+      site: PERSON.twitter,
       images: [ogImage],
     },
     robots: {
@@ -119,11 +148,11 @@ export async function generateMetadata(): Promise<Metadata> {
         'max-snippet': -1,
       },
     },
-    verification: {
-      google: settings.google_verification || undefined,
-    },
+    verification: verificationTokens(settings),
     alternates: {
-      canonical: 'https://www.suzarilshah.uk',
+      canonical: SITE_URL,
+      // Points agents at the markdown rendering of this page.
+      types: { 'text/markdown': `${SITE_URL}/llms-full.txt` },
     },
     category: 'technology',
     classification: 'Cloud Computing, DevOps, Software Engineering',
@@ -139,13 +168,20 @@ export default async function RootLayout({
   const accent = settings?.accent_color || 'primary';
   const pattern = settings?.background_pattern || 'dots';
   const gaId = settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const clarityId = settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
+  const dateModified = await getLastModified();
 
   return (
     <html lang="en" className="scroll-smooth" data-accent={accent} suppressHydrationWarning>
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased relative min-h-screen`} suppressHydrationWarning>
         {/* SEO Structured Data & Analytics (client-safe in body) */}
-        <StructuredData type="all" profilePhotoUrl={settings.profile_photo_url} />
+        <StructuredData
+          profilePhotoUrl={settings.profile_photo_url}
+          description={settings.seo_description}
+          dateModified={dateModified}
+        />
         <GoogleAnalytics measurementId={gaId} />
+        <MicrosoftClarity projectId={clarityId} />
         {/* Global Background Pattern */}
         <BackgroundPattern pattern={pattern} />
 

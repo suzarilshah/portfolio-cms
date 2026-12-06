@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { SecurityValidator } from '@/lib/security/validation';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
+import { schedulePublicContentChanged } from '@/lib/seo/indexnow';
 
 export const GET = createSecureAPIHandler(async (request: Request) => {
   const { searchParams } = new URL(request.url);
@@ -54,6 +55,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         [sanitized.sectionKey, JSON.stringify(sanitized.content)]
     );
 
+    schedulePublicContentChanged();
     return NextResponse.json(result[0]);
   } catch (error) {
     console.error('Database error:', error);
