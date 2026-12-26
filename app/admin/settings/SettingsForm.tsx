@@ -253,7 +253,6 @@ export default function SettingsForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSaveError('');
     try {
       await saveSettings();
     } catch (error) {
@@ -264,6 +263,7 @@ export default function SettingsForm() {
   const saveSettings = async (payload?: any) => {
     try {
       setSaving(true);
+      setSaveError('');
       const res = await fetch('/api/cms/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -678,7 +678,7 @@ export default function SettingsForm() {
                     type="range"
                     min="0"
                     max="100"
-                    step="2"
+                    step="1"
                     value={settings.background_grid_intensity}
                     onChange={(e) => setSettings({...settings, background_grid_intensity: parseInt(e.target.value)})}
                     className="w-full h-2 bg-[var(--raised)] rounded-[4px] appearance-none cursor-pointer accent-blue-600"
