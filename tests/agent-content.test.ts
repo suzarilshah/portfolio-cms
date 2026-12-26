@@ -28,6 +28,11 @@ describe('agent text', () => {
     expect(text).not.toMatch(/cta|Talk to me|See the work|SHAH|curved/i);
   });
 
+  it('keeps a button that leads to another site', () => {
+    const text = sectionToMarkdown({ secondary_cta: { label: 'Read the blog', href: 'https://blog.example' } });
+    expect(text).toBe('Read the blog: <https://blog.example>');
+  });
+
   it('leaves out the line above a heading and the size of a list', () => {
     const text = sectionToMarkdown({
       eyebrow: 'Selected work',
