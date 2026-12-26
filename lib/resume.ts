@@ -1,7 +1,7 @@
 import { parseBadge, activeCertifications } from '@/lib/badges';
 import { stripHtml } from '@/lib/agent-content';
-import { allRoles, isCurrent } from '@/lib/faq';
-import { PERSON, SITE_URL } from '@/lib/site';
+import { allRoles, contactEmail, isCurrent, ownerName } from '@/lib/faq';
+import { SITE_URL } from '@/lib/site';
 import type { ProjectRow } from '@/lib/projects';
 
 const text = (value: unknown) => (typeof value === 'string' ? stripHtml(value) || undefined : undefined);
@@ -37,10 +37,10 @@ export function buildResume({
   return {
     $schema: 'https://raw.githubusercontent.com/jsonresume/resume-schema/v1.0.0/schema.json',
     basics: {
-      name: text(identity.name) || PERSON.name,
+      name: ownerName(settings),
       label: text(identity.job_title),
       image: text(settings.profile_photo_url),
-      email: text(identity.email) || PERSON.email,
+      email: contactEmail(content),
       url: SITE_URL,
       summary: text(content.about?.bio) || text(settings.seo_description),
       location: { city: text(identity.locality), countryCode: text(identity.country) },

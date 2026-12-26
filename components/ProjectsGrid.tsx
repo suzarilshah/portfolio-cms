@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useRef, useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import SpotlightCard from './motion/SpotlightCard';
 import CmsImage from './CmsImage';
@@ -194,16 +194,33 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
   const image = project.thumbnail_url || project.snapshot_url;
   const href = project.project_url || project.link;
 
-  // Escape closes, and the page behind must not scroll while it is open.
+  const dialog = useRef<HTMLDivElement>(null);
+
+  // Escape closes, Tab stays inside, and the page behind must not scroll.
+  // Focus starts in the dialog and goes back to the card that opened it.
   useEffect(() => {
+    const opener = document.activeElement;
+    dialog.current?.focus();
+
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose();
+      if (event.key !== 'Tab' || !dialog.current) return;
+      const stops = dialog.current.querySelectorAll<HTMLElement>('a[href], button');
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const active = document.activeElement;
+      const inside = active !== dialog.current && dialog.current.contains(active);
+      if (event.shiftKey ? !inside || active === first : !inside || active === last) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     };
     document.addEventListener('keydown', onKey);
     document.body.style.overflow = 'hidden';
     return () => {
       document.removeEventListener('keydown', onKey);
       document.body.style.overflow = '';
+      if (opener instanceof HTMLElement) opener.focus({ preventScroll: true });
     };
   }, [onClose]);
 
@@ -216,14 +233,16 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
       onClick={onClose}
     >
       <motion.div
+        ref={dialog}
         role="dialog"
+        tabIndex={-1}
         aria-modal="true"
         aria-label={project.title}
         initial={{ y: 24, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         exit={{ y: 24, opacity: 0 }}
         transition={{ duration: 0.22 }}
-        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
+        className="max-h-[90vh] w-full max-w-3xl overflow-y-auto outline-none rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <header className="sticky top-0 z-10 flex items-start justify-between gap-4 border-b border-slate-100 bg-white px-5 py-4 sm:px-6">

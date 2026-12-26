@@ -9,11 +9,19 @@ import { getClientIdentifier, apiRateLimiter, createRateLimitResponse, shouldRat
  */
 export function wantsMarkdown(accept: string | null): boolean {
   if (!accept) return false;
-  const types = accept.toLowerCase().split(',').map((t) => t.trim().split(';')[0]);
-  const md = types.indexOf('text/markdown');
-  if (md === -1) return false;
-  const html = types.indexOf('text/html');
-  return html === -1 || md < html;
+  const types = accept
+    .toLowerCase()
+    .split(',')
+    .map((entry, order) => {
+      const [type, ...params] = entry.split(';').map((part) => part.trim());
+      const quality = Number(params.find((param) => param.startsWith('q='))?.slice(2) ?? 1);
+      return { type, order, quality: Number.isNaN(quality) ? 1 : quality };
+    });
+  const md = types.find(({ type }) => type === 'text/markdown');
+  if (!md || md.quality === 0) return false;
+  const html = types.find(({ type }) => type === 'text/html');
+  if (!html) return true;
+  return md.quality === html.quality ? md.order < html.order : md.quality > html.quality;
 }
 
 /** Pages that also exist as markdown. */
@@ -40,6 +48,8 @@ export function middleware(request: NextRequest) {
   const response = preflight ? new NextResponse(null, { status: 204 }) : NextResponse.next();
 
   addFullSecurityHeaders(response);
+  // The same address also answers in markdown, so a cache must not mix them up.
+  if (twin) response.headers.append('Vary', 'Accept');
   if (isApi) addCORSHeaders(response, request.headers.get('origin'));
   return response;
 }

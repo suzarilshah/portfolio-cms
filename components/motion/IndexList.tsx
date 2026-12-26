@@ -142,10 +142,15 @@ export default function IndexList({
                   {item.title}
                 </span>
 
-                {/* Touch and reduced motion never see the panel, so the
-                    detail is rendered here instead of being lost. */}
-                {!interactive && item.detail && (
-                  <span className="mt-2 block max-w-[60ch] text-[14px] leading-relaxed text-slate-600">
+                {/* The panel is for a mouse on a wide screen, and is hidden
+                    from screen readers. Everyone else reads the detail here,
+                    crawlers included. */}
+                {item.detail && (
+                  <span
+                    className={`mt-2 block max-w-[60ch] text-[14px] leading-relaxed text-slate-600 ${
+                      interactive ? 'lg:sr-only' : ''
+                    }`}
+                  >
                     {item.detail}
                   </span>
                 )}

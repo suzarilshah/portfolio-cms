@@ -75,7 +75,7 @@ export default async function FaqPage() {
           ))}
         </dl>
       </main>
-      <Footer content={settings.footer} settings={settings} />
+      <Footer content={settings.footer} settings={settings} sectionBase="/" />
     </>
   );
 }

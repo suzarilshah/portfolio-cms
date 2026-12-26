@@ -1,7 +1,7 @@
 import { projectsToMarkdown, sectionTitle, sectionToMarkdown, stripHtml, type AgentProject } from '@/lib/agent-content';
-import { parseBadge } from '@/lib/badges';
+import { activeCertifications } from '@/lib/badges';
 import { BLOG_URL } from '@/lib/blog';
-import { allRoles, buildFaq, faqToMarkdown, isCurrent } from '@/lib/faq';
+import { allRoles, buildFaq, contactEmail, faqToMarkdown, isCurrent, ownerName } from '@/lib/faq';
 import { mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
@@ -36,12 +36,12 @@ function header({ settings, content, lastModified }: Loaded): string[] {
     ['Recognition', credentials.map((c: any) => stripHtml(String(c.label))).join(', ')],
     ['Based in', [identity.locality, identity.country].filter(Boolean).join(', ')],
     ['Website', SITE_URL],
-    ['Email', PERSON.email],
+    ['Email', contactEmail(content)],
     ['Book a session', booking],
     ['Last updated', lastModified?.toISOString().slice(0, 10)],
   ];
   return [
-    `# ${PERSON.name}`,
+    `# ${ownerName(settings)}`,
     '',
     `> ${stripHtml(String(settings.seo_description || DEFAULT_DESCRIPTION))}`,
     '',
@@ -58,11 +58,10 @@ export async function buildFullDocument(): Promise<string> {
   for (const [key, section] of Object.entries(content)) {
     const parts = [sectionToMarkdown(section)];
     if (key === 'projects') parts.push(projectsToMarkdown(projects as AgentProject[]));
-    if (key === 'awards' && badges.length) {
-      const rows = badges
-        .map((badge) => parseBadge(badge.title))
-        .filter((badge) => badge.name)
-        .map((badge) => `- ${badge.name}${badge.issuer ? ` — ${badge.issuer}` : ''}`);
+    // Current ones only: an assistant would repeat an expired badge as held.
+    const current = key === 'awards' ? activeCertifications(badges) : [];
+    if (current.length) {
+      const rows = current.map((badge) => `- ${badge.name}${badge.issuer ? ` — ${badge.issuer}` : ''}`);
       parts.push(`### Credentials & badges\n\n${rows.join('\n')}`);
     }
     const body = parts.filter((part) => part.trim()).join('\n\n');
@@ -122,7 +121,7 @@ export async function buildIndexDocument(): Promise<string> {
 /** /faq.md, the markdown twin of /faq. */
 export async function buildFaqDocument(): Promise<string> {
   const data = await load();
-  return `# Questions and answers: ${PERSON.name}\n\n${faqToMarkdown(buildFaq(data), SITE_URL)}\n\n---\nSource: ${SITE_URL}/faq\n`;
+  return `# Questions and answers: ${ownerName(data.settings)}\n\n${faqToMarkdown(buildFaq(data), SITE_URL)}\n\n---\nSource: ${SITE_URL}/faq\n`;
 }
 
 // No Cache-Control here. The routes are ISR, so Next sets it, and a CMS save

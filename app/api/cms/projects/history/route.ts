@@ -93,7 +93,8 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         title = $1, tagline = $2, challenge = $3, solution = $4,
         impact = $5, technologies = $6, category = $7,
         icon_name = $8, year = $9, link = $10,
-        project_url = COALESCE($11, project_url), thumbnail_url = COALESCE($12, thumbnail_url),
+        project_url = CASE WHEN $14::boolean THEN $11::text ELSE project_url END,
+        thumbnail_url = CASE WHEN $15::boolean THEN $12::text ELSE thumbnail_url END,
         updated_at = NOW()
        WHERE id = $13
        RETURNING *`,
@@ -108,13 +109,17 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         safeSnapshot.icon_name || '',
         safeSnapshot.year || new Date().getFullYear(),
         safeSnapshot.link || '',
-        // Null keeps the current value: early snapshots predate these columns.
         safeSnapshot.project_url ?? null,
         safeSnapshot.thumbnail_url ?? null,
-        parseInt(String(projectId))
+        parseInt(String(projectId)),
+        // Early snapshots predate these two columns, so a missing key keeps the
+        // current value. A key that is present and null is a real empty value.
+        'project_url' in safeSnapshot,
+        'thumbnail_url' in safeSnapshot
       ]
     );
 
+    publicContentChanged();
     const restoredProject = result[0];
 
     // Save a new history record indicating this restoration
@@ -123,7 +128,6 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       [parseInt(String(projectId)), JSON.stringify(restoredProject)]
     );
 
-    publicContentChanged();
     return NextResponse.json(restoredProject);
   } catch (error) {
     console.error('Database error:', error);

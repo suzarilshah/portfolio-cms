@@ -39,6 +39,9 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       ]
     );
 
+    // Before the history insert, so a failure there cannot leave a stale page.
+    publicContentChanged();
+
     // Save initial history snapshot
     const newProject = result[0];
     await secureDb.query(
@@ -46,7 +49,6 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         [newProject.id, JSON.stringify(newProject)]
     );
     
-    publicContentChanged();
     return NextResponse.json(newProject);
   } catch (error) {
     console.error('Database error:', error);
@@ -82,6 +84,8 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
         const query = `UPDATE projects SET ${fields.join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`;
         const result = await secureDb.query(query, [id, ...values]);
         
+        publicContentChanged();
+
         // Save history snapshot
         const updatedProject = result[0];
         await secureDb.query(
@@ -89,7 +93,6 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
             [updatedProject.id, JSON.stringify(updatedProject)]
         );
 
-        publicContentChanged();
         return NextResponse.json(updatedProject);
     } catch (error) {
         console.error('Database error:', error);

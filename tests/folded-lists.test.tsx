@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import AwardsSection from '@/app/components/AwardsSection';
 import CommunitySection from '@/app/components/CommunitySection';
+import Footer from '@/app/components/Footer';
 
 // A crawler that does not run JavaScript cannot press "show all".
 describe('folded lists', () => {
@@ -25,6 +26,21 @@ describe('folded lists', () => {
     for (const award of items) expect(html).toContain(award.title);
     expect(html.match(/ hidden=""/g)).toHaveLength(2);
     expect(html).toContain('View More Recognition');
+  });
+});
+
+describe('links and details', () => {
+  it('put event details in the HTML, and no "undefined" for a missing role', () => {
+    const communityEvents = [{ id: 1, title: 'Talk', type: 'upcoming', topic: 'Agents', venue: 'Penang', date: '2026' }];
+    const html = renderToStaticMarkup(<CommunitySection content={{ communityEvents }} />);
+    expect(html).toContain('Agents · Penang');
+    expect(html).not.toContain('undefined');
+  });
+
+  it('send footer section links to the home page from other pages', () => {
+    const content = { links: [{ label: 'Contact', href: '#contact' }] };
+    expect(renderToStaticMarkup(<Footer content={content} sectionBase="/" />)).toContain('href="/#contact"');
+    expect(renderToStaticMarkup(<Footer content={content} />)).toContain('href="#contact"');
   });
 });
 

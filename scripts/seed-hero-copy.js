@@ -57,9 +57,12 @@ const REPLACE_IF_UNCHANGED = {
 };
 
 async function seed() {
+  const client = await pool.connect();
   try {
-    const { rows } = await pool.query(
-      'SELECT content FROM content_sections WHERE section_key = $1',
+    await client.query('BEGIN');
+    // Locked, so an edit made in the CMS meanwhile cannot be overwritten.
+    const { rows } = await client.query(
+      'SELECT content FROM content_sections WHERE section_key = $1 FOR UPDATE',
       ['hero']
     );
     if (rows.length === 0) {
@@ -90,13 +93,11 @@ async function seed() {
       }
     }
 
-    // Retired by the rebuilt hero. Dropping them keeps the row honest about
-    // what the page can actually render.
-    for (const dead of ['typing_phrases', 'curved_text', 'subheadline']) {
-      if (dead in next) {
-        delete next[dead];
-        changed.push(`${dead} (removed, no longer rendered)`);
-      }
+    // The hero no longer renders this one. It does render `typing_phrases` and
+    // `subheadline`, so those stay.
+    if ('curved_text' in next) {
+      delete next.curved_text;
+      changed.push('curved_text (removed, no longer rendered)');
     }
 
     if (changed.length === 0) {
@@ -104,10 +105,15 @@ async function seed() {
       return;
     }
 
-    await pool.query(
+    await client.query('INSERT INTO content_history (section_key, content) VALUES ($1, $2::jsonb)', [
+      'hero',
+      JSON.stringify(current),
+    ]);
+    await client.query(
       'UPDATE content_sections SET content = $1::jsonb, updated_at = NOW() WHERE section_key = $2',
       [JSON.stringify(next), 'hero']
     );
+    await client.query('COMMIT');
 
     console.log('Updated hero:');
     changed.forEach((c) => console.log(`  ✓ ${c}`));
@@ -116,6 +122,9 @@ async function seed() {
     console.error('Seed failed:', e);
     process.exitCode = 1;
   } finally {
+    // Undoes a failed run, and does nothing after a commit.
+    await client.query('ROLLBACK').catch(() => {});
+    client.release();
     await pool.end();
   }
 }

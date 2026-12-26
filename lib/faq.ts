@@ -24,8 +24,14 @@ const join = (parts: string[]) =>
   parts.length < 2 ? parts.join('') : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 const sentence = (value: string) => (/[.!?]$/.test(value) ? value : `${value}.`);
 
-export const allRoles = (content: Record<string, any>) =>
-  list(content.experience?.work_experience ?? content.experience?.jobs);
+/** Both tracks of the experience section. */
+export const allRoles = (content: Record<string, any>) => [
+  ...list(content.experience?.work_experience ?? content.experience?.jobs),
+  ...list(content.experience?.project_management),
+];
+export const ownerName = (settings: Record<string, any>) => text(settings.identity?.name) || PERSON.name;
+/** The address in the visible contact section. */
+export const contactEmail = (content: Record<string, any>) => text(content.contact?.email) || PERSON.email;
 export const isCurrent = (role: any) => /present|current/i.test(text(role?.period));
 
 /**
@@ -40,7 +46,7 @@ export function buildFaq({ settings, content, projects, badges }: FaqSource): Fa
   const add = (question: string, answer: string, link?: FaqItem['link']) => {
     if (answer) items.push({ question, answer, link });
   };
-  const name = text(settings.identity?.name) || PERSON.name;
+  const name = ownerName(settings);
 
   add(`Who is ${name}?`, text(settings.identity?.description) || text(settings.seo_description));
 
@@ -59,7 +65,10 @@ export function buildFaq({ settings, content, projects, badges }: FaqSource): Fa
   add(
     `Which professional recognitions does ${name} hold?`,
     credentials.length ? sentence(join(credentials)) : '',
-    { label: 'See the awards', href: '/#awards' }
+    // They come from the hero, so they can outlive a hidden awards section.
+    content.awards
+      ? { label: 'See the awards', href: '/#awards' }
+      : { label: 'See the portfolio', href: '/' }
   );
 
   const certifications = content.awards ? activeCertifications(badges) : [];
@@ -101,7 +110,7 @@ export function buildFaq({ settings, content, projects, badges }: FaqSource): Fa
   );
 
   const contact = content.contact ?? {};
-  const email = text(contact.email) || PERSON.email;
+  const email = contactEmail(content);
   const booking = text(contact.bookingUrl) || text(contact.booking_url);
   add(
     `How do I contact ${name} or book a session?`,

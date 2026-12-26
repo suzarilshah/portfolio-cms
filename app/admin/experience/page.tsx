@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { migrateRoles } from '@/lib/content/experience';
 import SectionEditor from '../components/SectionEditor';
 import {
   Plus, Trash2, GripVertical, ChevronUp, ChevronDown, X,
@@ -115,7 +116,7 @@ interface ExperienceContent {
   typing_phrases: string[];
   curved_text: string;
   curved_text_repeat: number;
-  work_experience: Job[];
+  work_experience?: Job[];
   project_management: Job[];
   show_typing_effect: boolean;
   show_curved_text: boolean;
@@ -138,9 +139,9 @@ const defaultExperience: ExperienceContent = {
   show_typing_effect: true,
   show_curved_text: true,
   show_parallax_background: true,
-  // Empty on purpose. These are merged under the saved content, so a sample job
-  // here is one save away from being published as a real one.
-  work_experience: [],
+  // These are merged under the saved content, so a sample job here is one save
+  // away from being published. `work_experience` is left out, because an empty
+  // list would hide that a row still has its roles in the older `jobs` field.
   project_management: [],
 };
 
@@ -406,15 +407,11 @@ export default function ExperiencePage() {
       title="Experience Section"
       description="Manage your career timeline with separate Work Experience and Project Management tracks."
       defaultContent={defaultExperience}
-      // Roles used to be stored as `jobs`. The validator drops that key, so
-      // without this a save from this screen would delete every role.
-      migrate={({ jobs, ...content }) => ({
-        ...content,
-        work_experience: content.work_experience?.length ? content.work_experience : jobs ?? [],
-      })}
+      // Without this, a save from this screen would delete roles stored as `jobs`.
+      migrate={migrateRoles}
       renderForm={(content, onChange) => {
         // Ensure content has the new structure
-        const normalizedContent: ExperienceContent = {
+        const normalizedContent: ExperienceContent & { work_experience: Job[] } = {
           ...defaultExperience,
           ...content,
           work_experience: content.work_experience || [],

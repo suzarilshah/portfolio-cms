@@ -147,7 +147,8 @@
     animation: marquee-x var(--marquee-duration, 40s) linear infinite;
     will-change: transform;
   }
-  .marquee-paused:hover .marquee-track {
+  .marquee-paused:hover .marquee-track,
+  .marquee-track:focus-within {
     animation-play-state: paused;
   }
 

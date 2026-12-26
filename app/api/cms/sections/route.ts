@@ -49,13 +49,16 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       [sanitized.sectionKey, JSON.stringify(sanitized.content)]
     );
 
+    // The live row has changed now, so clear the cache before the history
+    // insert: if that fails, visitors must still get the new content.
+    publicContentChanged();
+
     // Save to History
     await secureDb.query(
         `INSERT INTO content_history (section_key, content) VALUES ($1, $2)`,
         [sanitized.sectionKey, JSON.stringify(sanitized.content)]
     );
 
-    publicContentChanged();
     return NextResponse.json(result[0]);
   } catch (error) {
     console.error('Database error:', error);

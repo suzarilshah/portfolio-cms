@@ -214,7 +214,7 @@ export default function CommunitySection({ content, index }: { content?: any; in
                       items={displayCommunityEvents.map((event: any, idx: number) => ({
                         id: String(event.id ?? idx),
                         title: event.title,
-                        kicker: event.type === 'upcoming' ? `Upcoming · ${event.role}` : event.role,
+                        kicker: [event.type === 'upcoming' && 'Upcoming', event.role].filter(Boolean).join(' · '),
                         meta: event.date,
                         detail: [event.topic, event.venue].filter(Boolean).join(' · '),
                         href: event.link || null,

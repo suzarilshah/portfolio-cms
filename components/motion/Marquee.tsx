@@ -51,7 +51,11 @@ export default function Marquee({
   const half = (
     <div className="flex shrink-0 items-stretch">
       {Array.from({ length: Math.max(1, repeat) }, (_, i) => (
-        <div key={i} aria-hidden={i > 0 || undefined} className="flex shrink-0 items-stretch">
+        <div
+          key={i}
+          aria-hidden={i > 0 || undefined}
+          className={`flex shrink-0 items-stretch ${i > 0 ? 'motion-reduce:hidden' : ''}`}
+        >
           {children}
         </div>
       ))}
@@ -60,7 +64,8 @@ export default function Marquee({
 
   return (
     <div
-      className={`relative overflow-hidden ${pauseOnHover ? 'marquee-paused' : ''} ${className}`}
+      // Without motion the strip stands still, so it scrolls by hand instead.
+      className={`relative overflow-hidden motion-reduce:overflow-x-auto ${pauseOnHover ? 'marquee-paused' : ''} ${className}`}
       style={
         fade
           ? {
@@ -81,7 +86,7 @@ export default function Marquee({
       >
         {half}
         {/* The duplicate is decorative; it would otherwise be read twice. */}
-        <div aria-hidden>{half}</div>
+        <div aria-hidden className="motion-reduce:hidden">{half}</div>
       </div>
     </div>
   );

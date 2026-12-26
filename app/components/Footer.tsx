@@ -19,9 +19,11 @@ export interface FooterContent {
 interface FooterProps {
   content?: FooterContent | null;
   settings?: { logo_text?: string; logo_highlight?: string } | null;
+  /** Where the `#section` links live. Set it on every page except the home page. */
+  sectionBase?: string;
 }
 
-export default function Footer({ content, settings }: FooterProps) {
+export default function Footer({ content, settings, sectionBase = '' }: FooterProps) {
   const logoText = settings?.logo_text || 'SUZARIL';
   const logoHighlight = settings?.logo_highlight || 'SHAH';
 
@@ -49,7 +51,7 @@ export default function Footer({ content, settings }: FooterProps) {
                 {links.map((link) => (
                   <li key={link.href + link.label}>
                     <a
-                      href={link.href}
+                      href={link.href.startsWith('#') ? sectionBase + link.href : link.href}
                       {...(link.href.startsWith('#')
                         ? {}
                         : { target: '_blank', rel: 'noreferrer' })}

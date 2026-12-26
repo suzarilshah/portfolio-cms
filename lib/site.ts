@@ -44,7 +44,7 @@ export const LD_IDS = {
 export function mergeProfiles(cms: unknown): string[] {
   const seen = new Set<string>();
   return [...(Array.isArray(cms) ? cms : []), ...PERSON.sameAs].filter((url): url is string => {
-    if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return false;
+    if (typeof url !== 'string' || !/^https?:\/\//.test(url) || !URL.canParse(url)) return false;
     const key = url
       .toLowerCase()
       .replace(/^https?:\/\/(www\.)?/, '')
