@@ -47,6 +47,6 @@ describe('frame policy', () => {
         .headers.get('Content-Security-Policy')
         ?.includes("'unsafe-eval'");
     for (const path of ['/admin', '/admin/hero', '/handler/sign-in']) expect(allows(path)).toBe(true);
-    for (const path of ['/', '/faq', '/work/octo-8', '/administrator', '/api/upload']) expect(allows(path)).toBe(false);
+    for (const path of ['/', '/faq', '/resume', '/work/octo-8', '/administrator', '/api/upload']) expect(allows(path)).toBe(false);
   });
 });

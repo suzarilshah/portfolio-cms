@@ -113,7 +113,8 @@ describe('menu', () => {
   it('uses the standard links only when none were ever saved', () => {
     expect(html(<Navigation settings={{ nav_items: null }} />)).toContain('>Publications</a>');
     const empty = html(<Navigation settings={{ nav_items: [] }} />);
-    expect(empty.match(/<a /g)).toHaveLength(1); // The logo.
+    expect(empty.match(/<a /g)).toHaveLength(2); // The logo and the Resume button.
+    expect(empty).toContain('href="/resume"');
     expect(empty).not.toContain('Open menu');
   });
 });

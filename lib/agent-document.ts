@@ -87,6 +87,7 @@ export async function buildIndexDocument(): Promise<string> {
     '',
     `- [Full profile in markdown](${SITE_URL}/llms-full.txt): every section as plain text${sections ? ` (${sections})` : ''}`,
     `- [Questions and answers](${SITE_URL}/faq.md): short answers about roles, certifications, projects and contact`,
+    `- [Resume](${SITE_URL}/resume): the career on one page for people, made to print`,
     `- [CV as JSON](${SITE_URL}/resume.json): JSON Resume format`,
     `- [Website](${SITE_URL}): the page for people`,
   ];
