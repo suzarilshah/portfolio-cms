@@ -1,7 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import robots from '@/app/robots';
-import { NextRequest } from 'next/server';
-import { middleware, wantsMarkdown } from '@/middleware';
+import { wantsMarkdown } from '@/middleware';
 import { sectionToMarkdown, projectsToMarkdown, stripHtml } from '@/lib/agent-content';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { buildIndexNowPayload } from '@/lib/seo/indexnow';
@@ -54,11 +53,6 @@ describe('markdown content negotiation', () => {
     expect(wantsMarkdown('text/markdown;q=0, text/html')).toBe(false);
     expect(wantsMarkdown('text/html;q=0.2, text/markdown;q=1')).toBe(true);
     expect(wantsMarkdown('text/markdown;q=0.4, text/html;q=0.9')).toBe(false);
-  });
-
-  it('tells caches that HTML pages also exist as markdown', () => {
-    const page = middleware(new NextRequest('https://site.example/faq', { headers: { accept: 'text/html' } }));
-    expect(page.headers.get('Vary')).toContain('Accept');
   });
 });
 

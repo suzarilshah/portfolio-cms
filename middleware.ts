@@ -32,9 +32,9 @@ export function middleware(request: NextRequest) {
 
   const twin = MARKDOWN_TWINS[pathname];
   if (twin && request.method === 'GET' && wantsMarkdown(request.headers.get('accept'))) {
-    const rewritten = NextResponse.rewrite(new URL(twin, request.url));
-    rewritten.headers.set('Vary', 'Accept');
-    return rewritten;
+    // No `Vary: Accept` here or on the HTML: Next replaces the header. Vercel
+    // runs this before its cache, so each client still gets the right format.
+    return NextResponse.rewrite(new URL(twin, request.url));
   }
 
   // The global API budget. Page routes and Stack Auth are exempt.
@@ -48,8 +48,6 @@ export function middleware(request: NextRequest) {
   const response = preflight ? new NextResponse(null, { status: 204 }) : NextResponse.next();
 
   addFullSecurityHeaders(response);
-  // The same address also answers in markdown, so a cache must not mix them up.
-  if (twin) response.headers.append('Vary', 'Accept');
   if (isApi) addCORSHeaders(response, request.headers.get('origin'));
   return response;
 }
