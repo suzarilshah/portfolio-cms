@@ -13,18 +13,24 @@ export interface SecurityHeaders {
 export class SecurityHeadersBuilder {
   private headers: SecurityHeaders = {};
 
-  // Content Security Policy
-  withCSP(): this {
+  /**
+   * Content Security Policy.
+   *
+   * `allowEval` is for the sign-in and admin pages: Stack Auth builds code from
+   * text and stops without it. The development server needs it for React
+   * Refresh. A public page never gets it.
+   */
+  withCSP({ allowEval = process.env.NODE_ENV === 'development' } = {}): this {
     const csp = [
       "default-src 'self'",
       // googletagmanager / clarity.ms: GA4 and Microsoft Clarity. Without
       // these the analytics tags were configured but silently blocked.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.credly.com https://*.stack.inc https://*.stack-auth.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms",
+      `script-src 'self' 'unsafe-inline'${allowEval ? " 'unsafe-eval'" : ''} https://*.stack.inc https://*.stack-auth.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.stack.inc https://*.stack-auth.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: https: blob:",
-      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://*.stack.inc https://*.stack-auth.com https://sessionize.com https://*.sessionize.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
-      "frame-src 'self' https://*.stack.inc https://*.stack-auth.com https://www.credly.com",
+      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://*.stack.inc https://*.stack-auth.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
+      "frame-src 'self' https://*.stack.inc https://*.stack-auth.com",
       // The CMS previews the live page in an iframe, so the page must be
       // framable — but only by us. This is the modern half of the pair with
       // X-Frame-Options below; both say the same thing for old and new agents.
@@ -86,9 +92,10 @@ export class SecurityHeadersBuilder {
     return this;
   }
 
-  // XSS protection (legacy)
+  // Off, on purpose. This filter of old browsers could be used to break a page,
+  // and the policy above does its work in a browser of today.
   withXSSProtection(): this {
-    this.headers['X-XSS-Protection'] = '1; mode=block';
+    this.headers['X-XSS-Protection'] = '0';
     return this;
   }
 
@@ -120,9 +127,9 @@ export function addDefaultSecurityHeaders(response: NextResponse): NextResponse 
 }
 
 // Full security headers for web pages
-export function addFullSecurityHeaders(response: NextResponse): NextResponse {
+export function addFullSecurityHeaders(response: NextResponse, csp?: { allowEval?: boolean }): NextResponse {
   return new SecurityHeadersBuilder()
-    .withCSP()
+    .withCSP(csp)
     .withFrameOptions()
     .withContentTypeOptions()
     .withReferrerPolicy()

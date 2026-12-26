@@ -595,7 +595,7 @@ export default function SettingsForm() {
                         { value: 'cubes', label: '3D Cubes', preview: `url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%239C92AC' fill-opacity='0.2' fill-rule='evenodd'%3E%3Cpath d='M0 40L40 0H20L0 20M40 40V20L20 40'/%3E%3C/g%3E%3C/svg%3E")` },
                         { value: 'texture', label: 'Noise Texture', preview: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.2'/%3E%3C/svg%3E")` },
                         { value: 'dots', label: 'Minimal Dots', preview: 'radial-gradient(#94a3b8 2px, transparent 2px)' },
-                        { value: 'none', label: 'Clean White', preview: 'none' },
+                        { value: 'none', label: 'Lines', preview: 'linear-gradient(to right, #cbd5e1 1px, transparent 1px)' },
                     ].map((pattern) => (
                         <button
                             key={pattern.value}
@@ -607,7 +607,7 @@ export default function SettingsForm() {
                                 className="absolute inset-0"
                                 style={{
                                     backgroundImage: pattern.preview !== 'none' ? pattern.preview : 'none',
-                                    backgroundSize: pattern.value === 'dots' ? '24px 24px' : 'auto',
+                                    backgroundSize: pattern.value === 'dots' || pattern.value === 'none' ? '24px 24px' : 'auto',
                                     backgroundColor: '#f8fafc'
                                 }}
                             />
@@ -636,7 +636,7 @@ export default function SettingsForm() {
             {/* SVG Grid Color */}
             <div className="space-y-3">
                 <label className="block text-sm font-medium text-[var(--dim)]">Grid Pattern Color</label>
-                <p className="text-xs text-[var(--faint)]">Choose the color for the animated grid background pattern.</p>
+                <p className="text-xs text-[var(--faint)]">The colour of the pattern behind the first screen.</p>
                 <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-3">
                     {[
                         { value: 'blue', label: 'Blue', hue: 210, color: 'bg-[var(--accent)]' },

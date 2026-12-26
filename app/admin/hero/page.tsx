@@ -9,7 +9,7 @@ import { heroForEditor } from '@/lib/content/hero';
 /**
  * The hero editor.
  *
- * It edits what the hero renders: a headline, a strapline, rotating phrases, up
+ * It edits what the hero renders: a headline, a strapline, focus phrases, up
  * to four credentials, a paragraph and two CTAs. Curved text is gone from this
  * screen: it had outlived the component that drew it, so the CMS was offering
  * control over something the page could not render.
@@ -144,7 +144,7 @@ export default function HeroEditor() {
 
             <Field
               label="Strapline"
-              hint="The small line above the headline, set in mono caps."
+              hint="The caption below your photo. Without a photo it is a line under the text."
             >
               <Input
                 value={content.subheadline || ''}
@@ -153,8 +153,8 @@ export default function HeroEditor() {
             </Field>
 
             <Field
-              label="Rotating phrases"
-              hint="One per line. These cycle under the headline in the typing animation."
+              label="Focus phrases"
+              hint="One per line. They are one row of plain text below your credentials. A phrase that is also a credential is shown once."
             >
               <Textarea
                 rows={5}
@@ -221,7 +221,7 @@ export default function HeroEditor() {
               )}
             </div>
 
-            <Field label="Supporting paragraph" hint="Context under the fold line. Two sentences is plenty.">
+            <Field label="Supporting paragraph" hint="Below your name, headline and job. Two sentences is plenty.">
               <Textarea
                 rows={4}
                 value={content.description || ''}

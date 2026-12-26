@@ -1,22 +1,19 @@
-'use client';
+import { ListHeading, SectionHeading } from '@/components/layout/SectionFrame';
+import Ledger from '@/components/public/Ledger';
+import TextLink from '@/components/public/TextLink';
+import type { BlogPost } from '@/lib/blog';
+import { newestFirst } from '@/lib/dates';
 
-import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { FileText, ExternalLink, BookOpen, ArrowUpRight, ChevronDown, Rss, Calendar, Tag, Loader2 } from 'lucide-react';
-import { SectionHeading } from '@/components/layout/SectionFrame';
-import IndexList from '@/components/motion/IndexList';
-
-interface BlogPost {
+interface Publication {
   title: string;
-  link: string;
-  pubDate: string;
-  description: string;
-  categories: string[];
-  thumbnail?: string;
+  publisher?: string;
+  date?: string;
+  year?: string;
+  link?: string;
+  doi?: string;
 }
 
-// Default articles for fallback
-const defaultArticles = [
+const defaultArticles: Publication[] = [
   {
     title: 'Deploying GPT-4o AI Chat app on Azure via Azure AI Services – a step-by-step guide',
     publisher: 'Microsoft Tech Community',
@@ -73,8 +70,7 @@ const defaultArticles = [
   }
 ];
 
-// Default journals for fallback
-const defaultJournals = [
+const defaultJournals: Publication[] = [
   {
     title: 'LoRa Network-Based Wearable Tracker - A Preliminary Work',
     publisher: 'IEEE',
@@ -91,370 +87,83 @@ const defaultJournals = [
   }
 ];
 
-// Helper to sort items by year (most recent first)
-const sortByYear = (items: any[]) => {
-  return [...items].sort((a, b) => {
-    const yearA = parseInt(a.date || a.year || '0');
-    const yearB = parseInt(b.date || b.year || '0');
-    return yearB - yearA; // Descending order (newest first)
-  });
-};
+const heading = ({ title, link }: Publication) => (
+  <p className="max-w-[60ch] text-pretty font-semibold text-ink [overflow-wrap:anywhere]">
+    {link ? <TextLink href={link}>{title}</TextLink> : title}
+  </p>
+);
 
-export default function PublicationsSection({ content, index }: { content?: any; index?: number }) {
-  // Use content from database, or fall back to rich defaults
-  // Sort by year (most recent first)
-  const rawArticles = content?.articles?.length > 0 ? content.articles : defaultArticles;
-  const rawJournals = content?.journals?.length > 0 ? content.journals : defaultJournals;
-  const articles = sortByYear(rawArticles);
-  const journals = sortByYear(rawJournals);
-  const title = content?.title || "Publications & Thought Leadership";
-  const description = content?.description || "Sharing knowledge through technical articles, academic research, and blog posts.";
-  const blogSettings = content?.blog || { showCategories: true, maxPosts: 6, blogUrl: 'https://blog.suzarilshah.uk' };
+const source = ({ publisher, doi }: Publication) =>
+  (publisher || doi) && (
+    <p className="mt-0.5 text-note text-muted [overflow-wrap:anywhere] lg:mt-0">
+      {[publisher, doi && `DOI ${doi}`].filter(Boolean).join(', ')}
+    </p>
+  );
 
-  const [activeTab, setActiveTab] = useState<'articles' | 'journals' | 'blog'>('articles');
-  const [showAllPublications, setShowAllPublications] = useState(false);
+const articleRow = (item: Publication) => ({ when: item.date || item.year, body: heading(item), aside: source(item) });
 
-  // Blog posts state
-  const [blogPosts, setBlogPosts] = useState<BlogPost[]>([]);
-  const [blogLoading, setBlogLoading] = useState(false);
-  const [blogError, setBlogError] = useState<string | null>(null);
-  const [blogUrl, setBlogUrl] = useState('https://blog.suzarilshah.uk');
+const paperRow = (item: Publication) => ({
+  when: item.date || item.year,
+  body: (
+    <>
+      {heading(item)}
+      {source(item)}
+    </>
+  ),
+});
 
-  // Fetch blog posts when blog tab is selected
-  useEffect(() => {
-    if (activeTab === 'blog' && blogPosts.length === 0 && !blogLoading) {
-      setBlogLoading(true);
-      fetch('/api/blog')
-        .then(res => res.json())
-        .then(data => {
-          if (data.posts && data.posts.length > 0) {
-            setBlogPosts(data.posts.slice(0, blogSettings.maxPosts || 6));
-          }
-          if (data.blogUrl) {
-            setBlogUrl(data.blogUrl);
-          }
-          if (data.error) {
-            setBlogError(data.error);
-          }
-        })
-        .catch(() => {
-          setBlogError('Failed to load blog posts');
-        })
-        .finally(() => {
-          setBlogLoading(false);
-        });
-    }
-  }, [activeTab, blogPosts.length, blogLoading, blogSettings.maxPosts]);
+const postMonth = (date: string) =>
+  Number.isNaN(Date.parse(date))
+    ? ''
+    : new Intl.DateTimeFormat('en-GB', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(date));
 
-  // Reset show all when tab changes
-  useEffect(() => {
-    setShowAllPublications(false);
-  }, [activeTab]);
-
-  // Helper to determine tab counts for badge
-  const articleCount = articles.length;
-  const journalCount = journals.length;
-
-  const formatDate = (dateString: string) => {
-    if (!dateString) return '';
-    try {
-      const date = new Date(dateString);
-      return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-      });
-    } catch {
-      return dateString;
-    }
-  };
-
-  // Get current items based on active tab
-  const getCurrentItems = () => {
-    if (activeTab === 'articles') return articles;
-    if (activeTab === 'journals') return journals;
-    return [];
-  };
-
-  const currentItems = getCurrentItems();
-  const showViewMore = currentItems.length > 6 && !showAllPublications;
-
-  // Tab configuration for cleaner rendering
-  const tabs = [
-    {
-      id: 'articles' as const,
-      label: 'Technical Articles',
-      description: 'Microsoft Tech Community',
-      icon: FileText,
-      count: articleCount,
-      color: 'blue',
-      gradient: 'from-blue-500 to-blue-600'
-    },
-    {
-      id: 'journals' as const,
-      label: 'Research Journals',
-      description: 'IEEE & Academic',
-      icon: BookOpen,
-      count: journalCount,
-      color: 'purple',
-      gradient: 'from-purple-500 to-purple-600'
-    },
-    {
-      id: 'blog' as const,
-      label: 'Blog Posts',
-      description: 'blog.suzarilshah.uk',
-      icon: Rss,
-      count: null,
-      color: 'orange',
-      gradient: 'from-orange-500 to-orange-600'
-    }
-  ];
+export default function PublicationsSection({ content, posts = [] }: { content?: any; posts?: BlogPost[] }) {
+  const articles = newestFirst<Publication>(content?.articles ?? defaultArticles);
+  const journals = newestFirst<Publication>(content?.journals ?? defaultJournals);
+  const latest = posts.slice(0, content?.blog?.maxPosts || 6);
+  const showCategories = content?.blog?.showCategories !== false;
 
   return (
-    <section id="publications" className="scroll-mt-28 py-20 sm:py-24">
-      <div className="river">
-        <SectionHeading index={index} title={title} standfirst={description} />
-        <div className="grid lg:grid-cols-12 gap-12">
+    <section id="publications" className="river py-12 sm:py-16">
+      <SectionHeading
+        title={content?.title || 'Publications & Thought Leadership'}
+        standfirst={
+          content?.description || 'Sharing knowledge through technical articles, academic research, and blog posts.'
+        }
+      />
 
-          {/* Header Column (Left) */}
-          <motion.div
-            initial={{ opacity: 0, x: -30 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="lg:col-span-4"
-          >
-            <div className="sticky top-32">
+      {articles.length > 0 && <Ledger items={articles.map(articleRow)} visible={5} noun="articles" />}
 
-              {/* Beautiful Vertical Tab Switcher */}
-              <div className="space-y-3 mb-8">
-                {tabs.map((tab) => {
-                  const Icon = tab.icon;
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`w-full group relative overflow-hidden rounded-2xl transition-all duration-300 ${
-                        isActive
-                          ? 'bg-gradient-to-r ' + tab.gradient + ' text-white shadow-lg shadow-' + tab.color + '-500/25'
-                          : 'bg-white border border-slate-200 hover:border-' + tab.color + '-300 hover:shadow-md'
-                      }`}
-                    >
-                      <div className="relative z-10 flex items-center gap-4 p-4">
-                        <div className={`flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center transition-colors ${
-                          isActive
-                            ? 'bg-white/20'
-                            : 'bg-' + tab.color + '-50 text-' + tab.color + '-600 group-hover:bg-' + tab.color + '-100'
-                        }`}>
-                          <Icon size={24} className={isActive ? 'text-white' : ''} />
-                        </div>
-                        <div className="flex-1 text-left">
-                          <div className={`font-semibold ${isActive ? 'text-white' : 'text-slate-900'}`}>
-                            {tab.label}
-                          </div>
-                          <div className={`text-sm ${isActive ? 'text-white/80' : 'text-slate-500'}`}>
-                            {tab.description}
-                          </div>
-                        </div>
-                        {tab.count !== null && (
-                          <div className={`flex-shrink-0 px-3 py-1 rounded-full text-sm font-bold ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-slate-100 text-slate-600'
-                          }`}>
-                            {tab.count}
-                          </div>
-                        )}
-                        {tab.count === null && (
-                          <div className={`flex-shrink-0 px-3 py-1 rounded-full text-xs font-medium ${
-                            isActive
-                              ? 'bg-white/20 text-white'
-                              : 'bg-' + tab.color + '-100 text-' + tab.color + '-600'
-                          }`}>
-                            Live
-                          </div>
-                        )}
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <a
-                href={blogUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 text-sm font-medium text-slate-900 hover:text-primary-600 transition-colors group"
-              >
-                Visit My Full Blog <ArrowUpRight size={16} className="group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform" />
-              </a>
-            </div>
-          </motion.div>
-
-          {/* Content Column (Right) */}
-          <div className="lg:col-span-8 min-h-[500px]">
-            <AnimatePresence mode='wait'>
-              {/* Articles & Journals Tab Content */}
-              {(activeTab === 'articles' || activeTab === 'journals') && (
-                <motion.div
-                  key={activeTab}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  {/* An index, not a two-column card grid. These are
-                      citations: a title, where it ran, and when. That is a
-                      bibliography, and a bibliography is a list. */}
-                  <IndexList
-                    visibleCount={showViewMore ? 6 : undefined}
-                    items={currentItems.map((item: any, i: number) => ({
-                      id: `${activeTab}-${i}`,
-                      title: item.title,
-                      kicker: item.publisher || item.platform,
-                      meta: item.date || item.year,
-                      detail: item.doi ? `DOI: ${item.doi}` : undefined,
-                      href: item.link && item.link.startsWith('http') ? item.link : null,
-                    }))}
-                  />
-
-                  {currentItems.length > 6 && (
-                    <button
-                      onClick={() => setShowAllPublications(!showAllPublications)}
-                      className="group mt-7 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-slate-500 transition-colors hover:text-slate-900"
-                    >
-                      <span className="relative">
-                        {showAllPublications
-                          ? 'Show fewer'
-                          : `All ${currentItems.length} ${activeTab}`}
-                        <span className="absolute -bottom-0.5 left-0 h-px w-full origin-right scale-x-100 bg-current transition-transform duration-500 group-hover:origin-left group-hover:scale-x-0" />
-                      </span>
-                      <ChevronDown
-                        size={13}
-                        className={`transition-transform duration-300 ${
-                          showAllPublications ? 'rotate-180' : ''
-                        }`}
-                      />
-                    </button>
-                  )}
-                </motion.div>
-              )}
-
-              {/* Blog Tab Content */}
-              {activeTab === 'blog' && (
-                <motion.div
-                  key="blog"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.3 }}
-                >
-                  {/* Loading State */}
-                  {blogLoading && (
-                    <div className="flex flex-col items-center justify-center py-16 text-slate-500">
-                      <Loader2 className="w-8 h-8 animate-spin mb-4" />
-                      <p>Loading latest posts...</p>
-                    </div>
-                  )}
-
-                  {/* Error or No Posts State */}
-                  {!blogLoading && (blogPosts.length === 0 || blogError) && (
-                    <div className="text-center py-16">
-                      <div className="w-16 h-16 bg-orange-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                        <Rss className="w-8 h-8 text-orange-600" />
-                      </div>
-                      <h3 className="text-xl font-bold text-slate-900 mb-2">
-                        Check out my blog
-                      </h3>
-                      <p className="text-slate-600 mb-6 max-w-md mx-auto">
-                        I write about cloud architecture, DevOps practices, and lessons learned from building scalable systems.
-                      </p>
-                      <a
-                        href={blogUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 text-white rounded-full font-medium hover:bg-primary-600 transition-colors"
-                      >
-                        Visit blog.suzarilshah.uk
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                    </div>
-                  )}
-
-                  {/* Blog Posts Grid */}
-                  {!blogLoading && blogPosts.length > 0 && (
-                    <div className="grid md:grid-cols-2 gap-5">
-                      {blogPosts.map((post, index) => (
-                        <motion.div
-                          key={post.link}
-                          initial={{ opacity: 0, y: 20 }}
-                          animate={{ opacity: 1, y: 0 }}
-                          transition={{ delay: index * 0.05 }}
-                        >
-                          <a
-                            href={post.link}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="group flex flex-col justify-between p-6 bg-white border border-slate-200 rounded-2xl hover:border-orange-200 hover:shadow-xl hover:shadow-orange-900/5 transition-all duration-300 relative overflow-hidden h-full"
-                          >
-                            <div className="absolute top-0 right-0 p-5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 transform translate-x-2 group-hover:translate-x-0">
-                              <ExternalLink className="text-orange-500" size={20} />
-                            </div>
-
-                            <div className="mb-6">
-                              <div className="inline-flex p-3 rounded-xl mb-4 transition-colors bg-orange-50 text-orange-600 group-hover:bg-orange-100">
-                                <Rss size={24} />
-                              </div>
-                              <h3 className="font-display font-bold text-slate-900 group-hover:text-orange-600 transition-colors text-lg leading-snug line-clamp-3">
-                                {post.title}
-                              </h3>
-                              {post.description && (
-                                <p className="text-sm text-slate-500 mt-2 line-clamp-2">
-                                  {post.description}
-                                </p>
-                              )}
-                            </div>
-
-                            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-medium text-slate-500 border-t border-slate-50 pt-4 mt-auto">
-                              {post.pubDate && (
-                                <span className="flex items-center gap-1">
-                                  <Calendar size={12} />
-                                  {formatDate(post.pubDate)}
-                                </span>
-                              )}
-                              {blogSettings.showCategories !== false && post.categories?.length > 0 && (
-                                <span className="flex items-center gap-1">
-                                  <Tag size={12} />
-                                  {post.categories.slice(0, 2).join(', ')}
-                                </span>
-                              )}
-                            </div>
-                          </a>
-                        </motion.div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* View All Link */}
-                  {!blogLoading && blogPosts.length > 0 && (
-                    <div className="mt-8 flex justify-center">
-                      <a
-                        href={blogUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group flex items-center gap-2 px-8 py-3 bg-white border border-slate-200 rounded-full shadow-lg text-slate-900 font-medium hover:border-orange-500 hover:text-orange-600 transition-all duration-300 hover:-translate-y-1"
-                      >
-                        View all posts on blog.suzarilshah.uk
-                        <ArrowUpRight size={16} className="group-hover:-translate-y-0.5 group-hover:translate-x-0.5 transition-transform" />
-                      </a>
-                    </div>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
+      <div className="mt-14 grid gap-x-16 gap-y-12 lg:grid-cols-2">
+        {journals.length > 0 && (
+          <div>
+            <ListHeading>Research papers</ListHeading>
+            <Ledger items={journals.map(paperRow)} visible={5} noun="papers" narrow />
           </div>
-
-        </div>
+        )}
+        {latest.length > 0 && (
+          <div>
+            <ListHeading>From the blog</ListHeading>
+            <Ledger
+              narrow
+              visible={3}
+              noun="posts"
+              items={latest.map((post) => ({
+                when: postMonth(post.pubDate),
+                body: (
+                  <>
+                    <p className="text-pretty font-semibold text-ink [overflow-wrap:anywhere]">
+                      <TextLink href={post.link}>{post.title}</TextLink>
+                    </p>
+                    {showCategories && post.categories.length > 0 && (
+                      <p className="mt-0.5 text-note text-muted">{post.categories.slice(0, 3).join(', ')}</p>
+                    )}
+                  </>
+                ),
+              }))}
+            />
+          </div>
+        )}
       </div>
     </section>
   );

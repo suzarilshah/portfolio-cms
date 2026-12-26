@@ -1,617 +1,258 @@
+@import '../tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: 255 255 255;
-    --foreground: 15 23 42;
-    /* Default (primary) palette as CSS vars for dynamic theming */
-    --p-50: 239 246 255;
-    --p-100: 219 234 254;
-    --p-200: 191 219 254;
-    --p-300: 147 197 253;
-    --p-400: 96 165 250;
-    --p-500: 59 130 246;
-    --p-600: 37 99 235;
-    --p-700: 29 78 216;
-    --p-800: 30 64 175;
-    --p-900: 30 58 138;
-  }
+/* Accent ------------------------------------------------------------------
+ * The CMS picks one with `data-accent` on <html>. The public page reads it
+ * through tokens.css, and /admin through studio.css.
+ */
+:root {
+  --p-50: 239 246 255;
+  --p-100: 219 234 254;
+  --p-200: 191 219 254;
+  --p-300: 147 197 253;
+  --p-400: 96 165 250;
+  --p-500: 59 130 246;
+  --p-600: 37 99 235;
+  --p-700: 29 78 216;
+  --p-800: 30 64 175;
+  --p-900: 30 58 138;
+}
 
+/* Indigo theme */
+html[data-accent="indigo"] {
+  --p-50: 238 242 255;
+  --p-100: 224 231 255;
+  --p-200: 199 210 254;
+  --p-300: 165 180 252;
+  --p-400: 129 140 248;
+  --p-500: 99 102 241;
+  --p-600: 79 70 229;
+  --p-700: 67 56 202;
+  --p-800: 55 48 163;
+  --p-900: 49 46 129;
+}
+
+/* Violet theme */
+html[data-accent="violet"] {
+  --p-50: 245 243 255;
+  --p-100: 237 233 254;
+  --p-200: 221 214 254;
+  --p-300: 196 181 253;
+  --p-400: 167 139 250;
+  --p-500: 139 92 246;
+  --p-600: 124 58 237;
+  --p-700: 109 40 217;
+  --p-800: 91 33 182;
+  --p-900: 76 29 149;
+}
+
+/* Emerald theme */
+html[data-accent="emerald"] {
+  --p-50: 236 253 245;
+  --p-100: 209 250 229;
+  --p-200: 167 243 208;
+  --p-300: 110 231 183;
+  --p-400: 52 211 153;
+  --p-500: 16 185 129;
+  --p-600: 5 150 105;
+  --p-700: 4 120 87;
+  --p-800: 6 95 70;
+  --p-900: 6 78 59;
+}
+
+/* Slate theme */
+html[data-accent="slate"] {
+  --p-50: 248 250 252;
+  --p-100: 241 245 249;
+  --p-200: 226 232 240;
+  --p-300: 203 213 225;
+  --p-400: 148 163 184;
+  --p-500: 100 116 139;
+  --p-600: 71 85 105;
+  --p-700: 51 65 85;
+  --p-800: 30 41 59;
+  --p-900: 15 23 42;
+}
+
+/* Orange theme */
+html[data-accent="orange"] {
+  --p-50: 255 247 237;
+  --p-100: 255 237 213;
+  --p-200: 254 215 170;
+  --p-300: 253 186 116;
+  --p-400: 251 146 60;
+  --p-500: 249 115 22;
+  --p-600: 234 88 12;
+  --p-700: 194 65 12;
+  --p-800: 154 52 18;
+  --p-900: 124 45 18;
+}
+
+/* Cyan theme */
+html[data-accent="cyan"] {
+  --p-50: 236 254 255;
+  --p-100: 207 250 254;
+  --p-200: 165 243 252;
+  --p-300: 103 232 249;
+  --p-400: 34 211 238;
+  --p-500: 6 182 212;
+  --p-600: 8 145 178;
+  --p-700: 14 116 144;
+  --p-800: 21 94 117;
+  --p-900: 22 78 99;
+}
+
+/* Rose theme */
+html[data-accent="rose"] {
+  --p-50: 255 241 242;
+  --p-100: 255 228 230;
+  --p-200: 254 205 211;
+  --p-300: 253 164 175;
+  --p-400: 251 113 133;
+  --p-500: 244 63 94;
+  --p-600: 225 29 72;
+  --p-700: 190 18 60;
+  --p-800: 159 18 57;
+  --p-900: 136 19 55;
+}
+
+/* Teal theme */
+html[data-accent="teal"] {
+  --p-50: 240 253 250;
+  --p-100: 204 251 241;
+  --p-200: 153 246 228;
+  --p-300: 94 234 212;
+  --p-400: 45 212 191;
+  --p-500: 20 184 166;
+  --p-600: 13 148 136;
+  --p-700: 15 118 110;
+  --p-800: 17 94 89;
+  --p-900: 19 78 74;
+}
+
+/* Amber theme */
+html[data-accent="amber"] {
+  --p-50: 255 251 235;
+  --p-100: 254 243 199;
+  --p-200: 253 230 138;
+  --p-300: 252 211 77;
+  --p-400: 251 191 36;
+  --p-500: 245 158 11;
+  --p-600: 217 119 6;
+  --p-700: 180 83 9;
+  --p-800: 146 64 14;
+  --p-900: 120 53 15;
+}
+
+@layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
-  /* The nav floats over the page, so an anchor that scrolls a heading to
-   * y=0 parks it underneath the nav. Every section opts out of that here
-   * rather than each component remembering to. */
-  section[id],
-  [data-section-key] > section[id] {
-    scroll-margin-top: 6rem;
+  body {
+    background: var(--color-paper);
+    color: var(--color-body);
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Smooth scrolling is a preference, not a given. Honouring this also stops
-   * the entrance animations from running for anyone who asked them not to. */
+  * {
+    @apply border-rule;
+  }
+
+  /* `hidden` must win over a display class. Folded lists depend on it. */
+  [hidden] {
+    display: none !important;
+  }
+
+  /* The menu floats over the page, so a heading must stop below it. */
+  section[id] {
+    scroll-margin-top: 5.5rem;
+  }
+
+  :where(a, button, summary, input, textarea, select):focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  /* iOS zooms the page when the text of a field is smaller than this. */
+  @media (max-width: 767px) {
+    input:not([type='checkbox'], [type='radio'], [type='range']),
+    textarea {
+      font-size: 16px !important;
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     html {
       scroll-behavior: auto;
     }
 
-    /* Belt and braces: any keyframe animation below is decorative. */
-    .marquee-track,
-    .hero-rise,
-    .hero-lift,
-    .hero-fade,
-    .nav-drop {
+    .hero-rise {
       animation: none !important;
     }
   }
 }
 
 /* Layout ------------------------------------------------------------------
- * `.river` is the shared measure for the sections that use SectionHeading:
- * Projects, Education, Publications, Community and Contact.
- *
- * Deliberately outside `@layer components`.
- *
- * Tailwind only emits rules inside a layer when it decides they are used, and
- * it dropped this entire block — including the `:root` custom properties,
- * which are not class-shaped and so match nothing it scans for. The markup
- * kept the `.river` class, the stylesheet had no `.river` rule, and every
- * converted section silently ran full-bleed with zero padding. Plain CSS is
- * always emitted. */
-:root {
-  --river-pad: 1.5rem;
-}
-
+ * `.river` is the one width of the public page. It stays outside `@layer`,
+ * because Tailwind drops a layered rule that it does not see in use.
+ */
 .river {
   width: 100%;
-  max-width: 76rem;
-  /* Centred again. It hung off the left edge to sit beside the fixed index
-     rail; with the rail gone, left-aligned content would leave a growing
-     band of dead space on the right of a wide screen. */
+  max-width: 74rem;
   margin-inline: auto;
-  padding-left: var(--river-pad);
-  padding-right: var(--river-pad);
+  padding-inline: clamp(1.25rem, 4vw, 2.5rem);
 }
 
-@media (min-width: 640px) {
-  :root {
-    --river-pad: 2rem;
-  }
+/* The texture behind the first screen. components/GridBackground.tsx sets its
+ * hue, pattern and strength from the CMS. */
+.hero-grid {
+  position: absolute;
+  inset: 0 0 auto;
+  height: min(100svh, 56rem);
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent 88%);
+  mask-image: linear-gradient(to bottom, #000, transparent 88%);
 }
 
-@media (min-width: 1280px) {
-  :root {
-    --river-pad: 3.5rem;
-  }
+.hero-grid-lines,
+.hero-grid-pattern {
+  --grid-color: oklch(62% 0.09 var(--grid-hue) / 0.2);
+  position: absolute;
+  inset: 0;
+}
 
-  .river {
-    max-width: 78rem;
-  }
+.hero-grid-lines {
+  background-image:
+    linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+  background-size: 72px 72px;
+  background-position: top center;
+}
+
+/* A pattern covers much more of the area than thin lines, so it is fainter. */
+.hero-grid-pattern {
+  --grid-color: oklch(62% 0.09 var(--grid-hue) / 0.08);
+  background-color: var(--grid-color);
 }
 
 /* Motion ------------------------------------------------------------------
- * These run on the compositor rather than through React, so the background
- * can move continuously without costing the main thread anything.
+ * One entrance, on the first screen. It moves the text and never hides it, so
+ * the browser counts the text as painted at once.
  */
-@layer utilities {
-  /* The hero and the navbar enter in CSS, not in script, so they start at the
-   * first paint instead of after hydration. The opacity starts just above zero
-   * because a browser does not count an invisible element as painted, and the
-   * hero text is the largest thing on the first screen. */
-  @keyframes hero-rise {
-    from {
-      opacity: 0.01;
-      transform: translate3d(0, 20px, 0);
-    }
-  }
-  @keyframes hero-lift {
-    from {
-      transform: translate3d(0, 12px, 0);
-    }
-  }
-  @keyframes hero-fade {
-    from {
-      opacity: 0.01;
-    }
-  }
-  @keyframes nav-drop {
-    from {
-      transform: translate3d(0, -100px, 0);
-    }
-  }
-  .hero-rise {
-    animation: hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay, 0s) backwards;
-  }
-  .hero-lift {
-    animation: hero-lift 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-  .hero-fade {
-    animation: hero-fade 0.6s ease-out var(--rise-delay, 0s) backwards;
-  }
-  .nav-drop {
-    animation: nav-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
-  }
-
-  @keyframes marquee-x {
-    from {
-      transform: translate3d(0, 0, 0);
-    }
-    to {
-      transform: translate3d(-50%, 0, 0);
-    }
-  }
-  .marquee-track {
-    animation: marquee-x var(--marquee-duration, 40s) linear infinite;
-    will-change: transform;
-  }
-  .marquee-paused:hover .marquee-track,
-  .marquee-track:focus-within {
-    animation-play-state: paused;
-  }
-
-  /* Indigo theme */
-  html[data-accent="indigo"] {
-    --p-50: 238 242 255;
-    --p-100: 224 231 255;
-    --p-200: 199 210 254;
-    --p-300: 165 180 252;
-    --p-400: 129 140 248;
-    --p-500: 99 102 241;
-    --p-600: 79 70 229;
-    --p-700: 67 56 202;
-    --p-800: 55 48 163;
-    --p-900: 49 46 129;
-  }
-
-  /* Violet theme */
-  html[data-accent="violet"] {
-    --p-50: 245 243 255;
-    --p-100: 237 233 254;
-    --p-200: 221 214 254;
-    --p-300: 196 181 253;
-    --p-400: 167 139 250;
-    --p-500: 139 92 246;
-    --p-600: 124 58 237;
-    --p-700: 109 40 217;
-    --p-800: 91 33 182;
-    --p-900: 76 29 149;
-  }
-
-  /* Emerald theme */
-  html[data-accent="emerald"] {
-    --p-50: 236 253 245;
-    --p-100: 209 250 229;
-    --p-200: 167 243 208;
-    --p-300: 110 231 183;
-    --p-400: 52 211 153;
-    --p-500: 16 185 129;
-    --p-600: 5 150 105;
-    --p-700: 4 120 87;
-    --p-800: 6 95 70;
-    --p-900: 6 78 59;
-  }
-
-  /* Slate theme */
-  html[data-accent="slate"] {
-    --p-50: 248 250 252;
-    --p-100: 241 245 249;
-    --p-200: 226 232 240;
-    --p-300: 203 213 225;
-    --p-400: 148 163 184;
-    --p-500: 100 116 139;
-    --p-600: 71 85 105;
-    --p-700: 51 65 85;
-    --p-800: 30 41 59;
-    --p-900: 15 23 42;
-  }
-
-  /* Orange theme */
-  html[data-accent="orange"] {
-    --p-50: 255 247 237;
-    --p-100: 255 237 213;
-    --p-200: 254 215 170;
-    --p-300: 253 186 116;
-    --p-400: 251 146 60;
-    --p-500: 249 115 22;
-    --p-600: 234 88 12;
-    --p-700: 194 65 12;
-    --p-800: 154 52 18;
-    --p-900: 124 45 18;
-  }
-
-  /* Cyan theme */
-  html[data-accent="cyan"] {
-    --p-50: 236 254 255;
-    --p-100: 207 250 254;
-    --p-200: 165 243 252;
-    --p-300: 103 232 249;
-    --p-400: 34 211 238;
-    --p-500: 6 182 212;
-    --p-600: 8 145 178;
-    --p-700: 14 116 144;
-    --p-800: 21 94 117;
-    --p-900: 22 78 99;
-  }
-
-  /* Rose theme */
-  html[data-accent="rose"] {
-    --p-50: 255 241 242;
-    --p-100: 255 228 230;
-    --p-200: 254 205 211;
-    --p-300: 253 164 175;
-    --p-400: 251 113 133;
-    --p-500: 244 63 94;
-    --p-600: 225 29 72;
-    --p-700: 190 18 60;
-    --p-800: 159 18 57;
-    --p-900: 136 19 55;
-  }
-
-  /* Teal theme */
-  html[data-accent="teal"] {
-    --p-50: 240 253 250;
-    --p-100: 204 251 241;
-    --p-200: 153 246 228;
-    --p-300: 94 234 212;
-    --p-400: 45 212 191;
-    --p-500: 20 184 166;
-    --p-600: 13 148 136;
-    --p-700: 15 118 110;
-    --p-800: 17 94 89;
-    --p-900: 19 78 74;
-  }
-
-  /* Amber theme */
-  html[data-accent="amber"] {
-    --p-50: 255 251 235;
-    --p-100: 254 243 199;
-    --p-200: 253 230 138;
-    --p-300: 252 211 77;
-    --p-400: 251 191 36;
-    --p-500: 245 158 11;
-    --p-600: 217 119 6;
-    --p-700: 180 83 9;
-    --p-800: 146 64 14;
-    --p-900: 120 53 15;
-  }
-
-  * {
-    @apply border-slate-200;
-  }
-
-  body {
-    @apply bg-white text-slate-900;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  /* Custom scrollbar */
-  ::-webkit-scrollbar {
-    width: 12px;
-  }
-
-  ::-webkit-scrollbar-track {
-    @apply bg-slate-50;
-  }
-
-  ::-webkit-scrollbar-thumb {
-    @apply bg-slate-300 rounded-full;
-  }
-
-  ::-webkit-scrollbar-thumb:hover {
-    @apply bg-slate-400;
+@keyframes hero-rise {
+  from {
+    transform: translate3d(0, 12px, 0);
   }
 }
 
-@layer components {
-  /* Typing cursor animation */
-  @keyframes typing-cursor {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0; }
-  }
-
-  .typing-cursor::after {
-    content: '|';
-    animation: typing-cursor 0.8s step-end infinite;
-    margin-left: 2px;
-    @apply text-primary-500;
-  }
-
-  /* Professional gradient background */
-  .gradient-mesh {
-    background: linear-gradient(135deg, #f8fafc 0%, #ffffff 25%, #f1f5f9 50%, #ffffff 75%, #f8fafc 100%);
-    background-size: 400% 400%;
-  }
-
-  /* Subtle border effect */
-  .subtle-border {
-    @apply border border-slate-200 transition-all duration-300;
-  }
-
-  .subtle-border:hover {
-    @apply border-primary-300 shadow-md;
-  }
-
-  /* Text gradient - professional blue */
-  .text-gradient {
-    @apply bg-gradient-to-r from-primary-600 via-primary-500 to-primary-700 bg-clip-text text-transparent;
-  }
-
-  /* Modern card design */
-  .card-elevated {
-    @apply relative overflow-hidden rounded-xl border border-slate-200 bg-white transition-all duration-300;
-    box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
-  }
-
-  .card-elevated:hover {
-    box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
-    @apply border-slate-300;
-  }
-
-  /* Section header style */
-  .section-header {
-    @apply font-display text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight mb-8 text-slate-900;
-  }
-
-  /* Subtle decorative elements */
-  .particles {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: 0.3;
-  }
-
-  .particle {
-    position: absolute;
-    width: 2px;
-    height: 2px;
-    background: radial-gradient(circle, rgba(59, 130, 246, 0.3), transparent);
-    border-radius: 50%;
-  }
-
-  /* Timeline connector */
-  .timeline-line {
-    @apply absolute left-6 top-0 bottom-0 w-0.5 bg-gradient-to-b from-primary-500 via-primary-300 to-transparent;
-  }
-
-  /* Animated underline */
-  .link-underline {
-    @apply relative;
-  }
-
-  .link-underline::after {
-    content: '';
-    @apply absolute bottom-0 left-0 w-0 h-0.5 bg-accent-primary transition-all duration-300;
-  }
-
-  .link-underline:hover::after {
-    @apply w-full;
-  }
-
-  /* Badge style */
-  .badge {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium;
-    @apply bg-slate-50 border border-slate-200 text-slate-700;
-    @apply transition-all duration-300 hover:border-primary-300 hover:bg-primary-50 hover:text-primary-700;
-  }
-
-  /* Button styles */
-  .btn-primary {
-    @apply relative px-8 py-4 rounded-lg font-sans font-semibold text-lg;
-    @apply bg-primary-600 text-white;
-    @apply transition-all duration-200 hover:bg-primary-700;
-    @apply shadow-sm hover:shadow-md active:scale-[0.98];
-  }
-
-  .btn-secondary {
-    @apply relative px-8 py-4 rounded-lg font-sans font-semibold text-lg;
-    @apply border-2 border-slate-300 text-slate-700 bg-white;
-    @apply transition-all duration-200 hover:border-slate-400 hover:bg-slate-50;
-    @apply shadow-sm hover:shadow-md;
-  }
-
-  /* Icon animation */
-  .icon-float {
-    @apply transition-transform duration-300 hover:scale-110 hover:-translate-y-1;
-  }
-
-  /* Grid pattern background */
-  .grid-pattern {
-    background-image: 
-      linear-gradient(rgba(148, 163, 184, 0.1) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(148, 163, 184, 0.1) 1px, transparent 1px);
-    background-size: 50px 50px;
-  }
-
-  /* Subtle hover effect */
-  .spotlight {
-    @apply relative overflow-hidden transition-all duration-300;
-  }
-
-  .spotlight:hover {
-    @apply bg-slate-50/50;
-  }
-
-  /* Animated Background Blobs */
-  @keyframes blob {
-    0% { transform: translate(0px, 0px) scale(1); }
-    33% { transform: translate(30px, -50px) scale(1.1); }
-    66% { transform: translate(-20px, 20px) scale(0.9); }
-    100% { transform: translate(0px, 0px) scale(1); }
-  }
-
-  .animate-blob {
-    animation: blob 7s infinite;
-  }
-
-  .animation-delay-2000 {
-    animation-delay: 2s;
-  }
-
-  .animation-delay-4000 {
-    animation-delay: 4s;
-  }
-
-  /* Glassmorphism utilities */
-  .glass-card {
-    @apply bg-white/70 backdrop-blur-lg border border-white/20 shadow-xl;
-  }
-  
-  .glass-card-hover {
-    @apply hover:bg-white/80 hover:shadow-2xl hover:border-white/40 transition-all duration-300;
-  }
-
-  /* Project case study modal (CSS :target) */
-  .project-modal {
-    position: fixed;
-    inset: 0;
-    z-index: 50;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    padding: 1rem;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 200ms ease;
-  }
-
-  @media (min-width: 640px) {
-    .project-modal {
-      align-items: center;
-      padding: 2rem;
-    }
-  }
-
-  .project-modal:target {
-    opacity: 1;
-    pointer-events: auto;
-  }
-
-  .project-modal__backdrop {
-    position: absolute;
-    inset: 0;
-    background: rgba(2, 6, 23, 0.62);
-    backdrop-filter: blur(10px);
-  }
-
-  .project-modal__panel {
-    position: relative;
-    width: 100%;
-    max-width: 56rem;
-    max-height: calc(100vh - 2rem);
-    overflow: auto;
-    border-radius: 1.5rem;
-    background: rgba(255, 255, 255, 0.92);
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .project-modal {
-      transition: none;
-    }
-  }
-
-  /* Hide navbar when project modal is open */
-  body.modal-open nav {
-    transform: translateY(-150%);
-    opacity: 0;
-    pointer-events: none;
-  }
-
-  body.modal-open nav .project-modal {
-    z-index: 60;
-  }
-
-  /* Custom Scrollbar for Badge Selector */
-  .custom-scrollbar::-webkit-scrollbar {
-    width: 6px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-track {
-    background: rgba(0, 0, 0, 0.02);
-    border-radius: 10px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb {
-    background: rgba(0, 0, 0, 0.1);
-    border-radius: 10px;
-  }
-
-  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 0, 0, 0.2);
-  }
-}
-
-@layer utilities {
-  /* Mobile touch target optimization - minimum 44px touch targets (WCAG 2.1) */
-  .touch-target {
-    min-height: 44px;
-    min-width: 44px;
-  }
-
-  /* Touch-friendly spacing between interactive elements */
-  .touch-safe {
-    margin-bottom: 12px;
-  }
-
-  /* Mobile-friendly button with adequate touch target */
-  .btn-mobile {
-    @apply px-6 py-3 min-h-[48px] min-w-[48px];
-  }
-
-  /* Prevent text selection on touch interactions */
-  .no-touch-select {
-    -webkit-user-select: none;
-    user-select: none;
-  }
-
-  /* Mobile viewport height fixes */
-  .mobile-safe-h {
-    min-height: -webkit-fill-available;
-  }
-
-  /* Responsive text sizing */
-  .text-mobile-lg {
-    @apply text-lg leading-relaxed;
-  }
-
-  @media (min-width: 768px) {
-    .text-mobile-lg {
-      @apply text-xl;
-    }
-  }
-
-  /* Smooth tap highlight for mobile */
-  .tap-highlight-none {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  /* Better touch scrolling */
-  .touch-scroll-y {
-    -webkit-overflow-scrolling: touch;
-  }
-
-  /* Mobile-safe focus states */
-  .focus-mobile {
-    @apply focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2;
-  }
-
-  /* Prevent iOS zoom on input focus */
-  @media screen and (max-width: 768px) {
-    input[type="text"],
-    input[type="email"],
-    input[type="password"],
-    input[type="search"],
-    input[type="tel"],
-    input[type="url"],
-    textarea {
-      font-size: 16px !important;
-    }
-  }
+.hero-rise {
+  animation: hero-rise var(--dur-enter) var(--ease-out) backwards;
 }

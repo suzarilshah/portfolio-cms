@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { NextRequest } from 'next/server';
+import { middleware } from '@/middleware';
 import { SecurityHeadersBuilder } from '@/lib/security/headers';
 
 /**
@@ -30,5 +32,21 @@ describe('frame policy', () => {
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("base-uri 'self'");
     expect(csp).toContain("form-action 'self'");
+  });
+
+  it('lets no page turn text into script', () => {
+    const headers = new SecurityHeadersBuilder().withCSP().withXSSProtection().build();
+    expect(headers['Content-Security-Policy']).not.toContain('unsafe-eval');
+    expect(headers['Content-Security-Policy']).not.toContain('credly.com');
+    expect(headers['X-XSS-Protection']).toBe('0');
+  });
+
+  it('gives eval to the pages with Stack Auth, and to no other', () => {
+    const allows = (path: string) =>
+      middleware(new NextRequest(`https://www.suzarilshah.uk${path}`))
+        .headers.get('Content-Security-Policy')
+        ?.includes("'unsafe-eval'");
+    for (const path of ['/admin', '/admin/hero', '/handler/sign-in']) expect(allows(path)).toBe(true);
+    for (const path of ['/', '/faq', '/work/octo-8', '/administrator', '/api/upload']) expect(allows(path)).toBe(false);
   });
 });

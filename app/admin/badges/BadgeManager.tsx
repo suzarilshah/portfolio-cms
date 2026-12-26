@@ -3,7 +3,6 @@
 import { useState, useEffect } from 'react';
 import { Trash2, Plus, GripVertical, Award, CheckCircle2, ExternalLink, Loader2, LayoutList, Grid3X3 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import Script from 'next/script';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 
 interface Badge {
@@ -53,21 +52,6 @@ export default function BadgeManager() {
         setLoading(false);
       });
   }, []);
-
-  useEffect(() => {
-    // Refresh Credly embeds whenever badges change
-    if (typeof window !== 'undefined') {
-      // @ts-ignore
-      if (window.credly && window.credly.embed) {
-        // @ts-ignore
-        window.credly.embed.refresh();
-      } else {
-        // If script isn't loaded yet, it might load later via lazyOnload.
-        // But if we navigated here, it might need a nudge if it was already loaded elsewhere?
-        // Usually next/script handles this but for dynamic content, .refresh() is key.
-      }
-    }
-  }, [badges]);
 
   const addBadge = async () => {
     if (!newBadgeId) return;
@@ -131,8 +115,6 @@ export default function BadgeManager() {
 
   return (
     <div className="space-y-8">
-      <Script src="//cdn.credly.com/assets/utilities/embed.js" strategy="lazyOnload" />
-      
       {/* Hero / Add Section */}
       <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-[4px] p-8 text-white overflow-hidden relative">
         <div className="absolute top-0 right-0 p-12 opacity-10">
@@ -268,7 +250,7 @@ export default function BadgeManager() {
                             </div>
                           </div>
 
-                          {/* Credly Embed or Static Image */}
+                          {/* The saved picture, or a link when there is none */}
                           {badge.image_url && !imageError[badge.id] ? (
                             <div className="flex flex-col items-center text-center">
                               <img 
@@ -289,14 +271,14 @@ export default function BadgeManager() {
                               )}
                             </div>
                           ) : (
-                            <div 
-                              data-iframe-width="150" 
-                              data-iframe-height="270" 
-                              data-share-badge-id={badge.badge_id} 
-                              data-share-badge-host="https://www.credly.com"
-                              className="transform transition-transform group-hover:scale-105 duration-500"
-                              key={`embed-${badge.id}-${badge.badge_id}-${badge.image_url || 'noimg'}`}
-                            ></div>
+                            <a
+                              href={`https://www.credly.com/badges/${encodeURIComponent(badge.badge_id)}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-center text-sm text-[var(--dim)] underline underline-offset-4"
+                            >
+                              No picture saved. Open it on Credly
+                            </a>
                           )}
                         </div>
                         

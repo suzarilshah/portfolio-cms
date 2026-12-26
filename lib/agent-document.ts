@@ -1,12 +1,11 @@
+import { projectPath } from '@/lib/projects';
 import { projectsToMarkdown, sectionTitle, sectionToMarkdown, stripHtml, type AgentProject } from '@/lib/agent-content';
 import { activeCertifications } from '@/lib/badges';
 import { BLOG_URL } from '@/lib/blog';
 import { allRoles, buildFaq, contactEmail, faqToMarkdown, isCurrent, ownerName } from '@/lib/faq';
 import { mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
+import { siteSummary } from '@/lib/summary';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
-
-const DEFAULT_DESCRIPTION =
-  'Senior IT Systems & Customer Engineer at Swift, Microsoft AI MVP and Docker Captain, specialising in Azure cloud architecture, Kubernetes, DevOps and AI.';
 
 /** The same rows a visitor sees; hidden sections stay hidden. */
 async function load() {
@@ -43,7 +42,7 @@ function header({ settings, content, lastModified }: Loaded): string[] {
   return [
     `# ${ownerName(settings)}`,
     '',
-    `> ${stripHtml(String(settings.seo_description || DEFAULT_DESCRIPTION))}`,
+    `> ${siteSummary(settings, content)}`,
     '',
     ...facts.filter(([, value]) => value).map(([label, value]) => `- ${label}: ${value}`),
   ];
@@ -92,10 +91,10 @@ export async function buildIndexDocument(): Promise<string> {
     `- [Website](${SITE_URL}): the page for people`,
   ];
 
-  const linked = content.projects ? projects.filter((p) => p.project_url || p.link) : [];
+  const linked = content.projects ? projects : [];
   if (linked.length) {
     out.push('', '## Projects', '');
-    out.push(...linked.map((p) => `- [${p.title}](${p.project_url || p.link}): ${stripHtml(p.tagline ?? '')}`));
+    out.push(...linked.map((p) => `- [${p.title}](${SITE_URL}${projectPath(p)}): ${stripHtml(p.tagline ?? '')}`));
   }
 
   out.push(

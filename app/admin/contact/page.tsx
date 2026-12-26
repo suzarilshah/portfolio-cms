@@ -1,104 +1,51 @@
 'use client';
 
 import SectionEditor from '../components/SectionEditor';
-import { Mail, Calendar, Github, Linkedin, Twitter, Globe } from 'lucide-react';
+import { Field, Input, Textarea } from '../components/ui';
+import { contactDetails, type ContactContent } from '@/lib/content/contact';
 
-interface ContactContent {
-  bookingUrl: string;
-  email: string;
-  linkedin: string;
-  github: string;
-  twitter: string;
-  website: string;
-}
-
-const defaultContact: ContactContent = {
-  bookingUrl: 'https://suzarilshah.youcanbook.me',
-  email: 'shah@suzarilshah.uk',
-  linkedin: 'https://linkedin.com/in/suzarilshah',
-  github: 'https://github.com/suzarilshah',
-  twitter: 'https://x.com/suzarilshah',
-  website: 'https://blog.suzarilshah.uk/'
-};
+const LINKS: { key: keyof ContactContent; label: string; hint?: string }[] = [
+  { key: 'bookingUrl', label: 'Booking page', hint: 'The main button. Leave it empty to hide the button.' },
+  { key: 'linkedin', label: 'LinkedIn' },
+  { key: 'github', label: 'GitHub' },
+  { key: 'twitter', label: 'X' },
+  { key: 'website', label: 'Blog' },
+];
 
 export default function ContactPage() {
   return (
     <SectionEditor<ContactContent>
       sectionKey="contact"
-      title="Contact Section"
-      description="Manage your contact information and social links."
-      defaultContent={defaultContact}
-      renderForm={(content, onChange) => (
-        <div className="space-y-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-4">
-                <h3 className="text-sm font-bold text-[var(--text)] border-b border-[var(--line)] pb-2 flex items-center gap-2">
-                    <Calendar size={16} /> Booking & Email
-                </h3>
-                <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--faint)]">Booking URL (YouCanBook.me)</label>
-                    <input 
-                        type="text" 
-                        value={content.bookingUrl} 
-                        onChange={(e) => onChange({ ...content, bookingUrl: e.target.value })}
-                        className="studio-input"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--faint)]">Email Address</label>
-                    <input 
-                        type="email" 
-                        value={content.email} 
-                        onChange={(e) => onChange({ ...content, email: e.target.value })}
-                        className="studio-input"
-                    />
-                </div>
-            </div>
-
-            <div className="space-y-4">
-                <h3 className="text-sm font-bold text-[var(--text)] border-b border-[var(--line)] pb-2 flex items-center gap-2">
-                    <Globe size={16} /> Social Profiles
-                </h3>
-                <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--faint)] flex items-center gap-2"><Linkedin size={12} /> LinkedIn URL</label>
-                    <input 
-                        type="text" 
-                        value={content.linkedin} 
-                        onChange={(e) => onChange({ ...content, linkedin: e.target.value })}
-                        className="studio-input"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--faint)] flex items-center gap-2"><Github size={12} /> GitHub URL</label>
-                    <input 
-                        type="text" 
-                        value={content.github} 
-                        onChange={(e) => onChange({ ...content, github: e.target.value })}
-                        className="studio-input"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--faint)] flex items-center gap-2"><Twitter size={12} /> Twitter/X URL</label>
-                    <input 
-                        type="text" 
-                        value={content.twitter} 
-                        onChange={(e) => onChange({ ...content, twitter: e.target.value })}
-                        className="studio-input"
-                    />
-                </div>
-                <div className="space-y-2">
-                    <label className="text-xs font-medium text-[var(--faint)] flex items-center gap-2"><Globe size={12} /> Website/Blog URL</label>
-                    <input 
-                        type="text" 
-                        value={content.website} 
-                        onChange={(e) => onChange({ ...content, website: e.target.value })}
-                        className="studio-input"
-                    />
-                </div>
-            </div>
+      title="Contact"
+      description="The last thing a visitor reads: an invitation, your address and a way to book a time."
+      // `contactDetails` fills in what was never saved, and reads the older names.
+      defaultContent={{} as ContactContent}
+      migrate={contactDetails}
+      renderForm={(content, onChange) => {
+        const set = (key: keyof ContactContent) => (event: { target: { value: string } }) =>
+          onChange({ ...content, [key]: event.target.value });
+        return (
+          <div className="space-y-5">
+            <Field label="Small line above the heading" hint="Leave it empty to hide it.">
+              <Input value={content.eyebrow || ''} onChange={set('eyebrow')} />
+            </Field>
+            <Field label="Heading">
+              <Input value={content.heading || ''} onChange={set('heading')} />
+            </Field>
+            <Field label="Text" hint="Say what kind of work you want.">
+              <Textarea rows={3} value={content.description || ''} onChange={set('description')} />
+            </Field>
+            <Field label="Email address" hint="Large, with a copy button.">
+              <Input type="email" value={content.email || ''} onChange={set('email')} />
+            </Field>
+            {LINKS.map(({ key, label, hint }) => (
+              <Field key={key} label={label} hint={hint ?? 'https://… Leave it empty to hide the link.'}>
+                <Input type="url" value={content[key] || ''} onChange={set(key)} />
+              </Field>
+            ))}
           </div>
-        </div>
-      )}
+        );
+      }}
     />
   );
 }

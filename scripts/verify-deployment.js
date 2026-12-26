@@ -1,7 +1,6 @@
 const assert = require('node:assert/strict');
 const { execFile } = require('node:child_process');
 const { promisify } = require('node:util');
-const { load } = require('cheerio');
 const exec = promisify(execFile);
 const base = process.argv[2];
 if (!base) throw new Error('Usage: node scripts/verify-deployment.js https://deployment-url');
@@ -25,15 +24,14 @@ async function main() {
   const home = await request('/');
   assert.equal(home.status, 200, 'Homepage must render');
   assert(!/https?:[^\s"<>]*appwrite\.io/i.test(home.text), 'Homepage still references old storage');
-  const $ = load(home.text);
-  assert($('title').text().includes('Suzaril'), 'Missing portfolio metadata');
+  assert(/<title>[^<]*Suzaril/.test(home.text), 'Missing portfolio metadata');
   const assets = new Set();
-  $('img[src], link[rel="icon"], meta[name="twitter:image"]').each((_, el) => {
-    const url = $(el).attr('src') || $(el).attr('href') || $(el).attr('content');
-    if (!url?.includes('.public.blob.vercel-storage.com')) return;
+  for (const [, address] of home.text.matchAll(/\b(?:src|href|content)="([^"]+)"/g)) {
+    const url = address.replaceAll('&amp;', '&');
+    if (!url.includes('.public.blob.vercel-storage.com')) continue;
     // Optimised images carry the original address in the `url` parameter.
     assets.add(url.startsWith('/_next/image') ? new URL(url, base).searchParams.get('url') : url);
-  });
+  }
   assert(assets.size >= 3, 'Expected migrated profile, favicon, and social-preview images');
   for (const url of assets) {
     const response = await fetch(url, { method: 'HEAD' });

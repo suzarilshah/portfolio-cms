@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import TextLink from '@/components/public/TextLink';
 import Footer from '../components/Footer';
+import Navigation from '../components/Navigation';
 import { buildFaq, faqJsonLd } from '@/lib/faq';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { LD_IDS, PERSON, SITE_URL } from '@/lib/site';
@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   alternates: { canonical: URL, types: { 'text/markdown': `${URL}.md` } },
-  openGraph: { title: `${TITLE} | ${PERSON.name}`, description: DESCRIPTION, url: URL, type: 'website' },
+  openGraph: { title: `${TITLE} | ${PERSON.name}`, description: DESCRIPTION, url: URL, type: 'website', images: ['/opengraph-image'] },
 };
 
 export default async function FaqPage() {
@@ -35,40 +35,20 @@ export default async function FaqPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd(items, URL, LD_IDS.person)) }}
       />
-      <main className="river min-h-screen pb-20 pt-10 sm:pb-24 sm:pt-14">
-        <Link
-          href="/"
-          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-primary-700"
-        >
-          <ArrowLeft size={16} aria-hidden />
-          {PERSON.name}
-        </Link>
+      <Navigation settings={settings} sectionBase="/" />
+      <main id="content" className="river pb-20 pt-28 sm:pt-36">
+        <h1 className="max-w-[17ch] text-balance text-display font-bold text-ink">{TITLE}</h1>
 
-        <h1 className="mt-8 max-w-[18ch] text-balance font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-slate-900 md:text-6xl">
-          {TITLE}
-        </h1>
-
-        <dl className="mt-12 border-t border-slate-900/10 sm:mt-16">
+        <dl className="mt-12 border-b border-rule">
           {items.map(({ question, answer, link }) => (
-            <div
-              key={question}
-              className="grid gap-3 border-b border-slate-900/10 py-8 lg:grid-cols-12 lg:gap-12 lg:py-10"
-            >
-              <dt className="text-balance font-display text-xl font-semibold leading-snug tracking-[-0.01em] text-slate-900 lg:col-span-5">
-                {question}
-              </dt>
-              <dd className="lg:col-span-7">
-                <p className="max-w-[65ch] text-pretty text-base leading-relaxed text-slate-600 [overflow-wrap:anywhere]">
-                  {answer}
-                </p>
+            <div key={question} className="grid gap-x-12 gap-y-2 border-t border-rule py-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <dt className="max-w-[34ch] text-balance text-heading font-bold text-ink">{question}</dt>
+              <dd>
+                <p className="max-w-[65ch] text-pretty [overflow-wrap:anywhere]">{answer}</p>
                 {link && (
-                  <a
-                    href={link.href}
-                    className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-primary-700 underline-offset-4 hover:underline"
-                  >
+                  <TextLink href={link.href} className="mt-1 inline-flex min-h-11 items-center font-semibold text-ink">
                     {link.label}
-                    <ArrowUpRight size={14} aria-hidden />
-                  </a>
+                  </TextLink>
                 )}
               </dd>
             </div>

@@ -1,13 +1,10 @@
-'use client';
-
-import { motion } from 'framer-motion';
-import CmsImage from '@/components/CmsImage';
-import { interestIcon, type AboutInterestIcon } from '@/lib/content/about';
-import { PERSON } from '@/lib/site';
+import { Fragment } from 'react';
 import {
-  BookOpen, Camera, Code, Coffee, Dumbbell, Gamepad, Heart, Music, Plane, Sparkles, Tv, User,
+  BookOpen, Camera, Coffee, Dumbbell, Gamepad, Music, Plane, Sparkles, Tv,
   type LucideIcon,
 } from 'lucide-react';
+import { ListHeading, SectionHeading } from '@/components/layout/SectionFrame';
+import { interestIcon, type AboutInterestIcon } from '@/lib/content/about';
 
 const skills = [
   'Azure Cloud', 'DevOps', 'Docker', 'Kubernetes', 'CI/CD',
@@ -59,125 +56,68 @@ export const DEFAULT_ABOUT = {
   ],
 };
 
-export default function AboutSection({ content, settings }: { content?: AboutContent, settings?: any }) {
+export default function AboutSection({ content }: { content?: AboutContent }) {
   const bio = content?.bio || DEFAULT_ABOUT.bio;
+  const eyebrow = content?.eyebrow || DEFAULT_ABOUT.eyebrow;
+  const heading = content?.heading?.trim();
   // Defaults are for a field that was never saved. An empty list or quote was
   // cleared by the owner, so its block is left out.
   const skillsList = content?.skills ?? skills;
-  const eyebrow = content?.eyebrow || DEFAULT_ABOUT.eyebrow;
-  const heading = content?.heading?.trim();
   const quote = content?.quote ?? DEFAULT_ABOUT.quote;
-  const interestList = (content?.interests ?? DEFAULT_ABOUT.interests).map((item) => ({
-    label: item.label || '',
-    icon: INTEREST_ICONS[interestIcon(item.icon)],
-  }));
-  const profilePhoto = settings?.profile_photo_url;
+  const interests = content?.interests ?? DEFAULT_ABOUT.interests;
 
   return (
-    <section id="about" className="py-16 md:py-24 bg-white relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-          {/* Left Column - Image/Profile */}
-          <motion.div
-            initial={{ opacity: 0, x: -50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            className="relative"
-          >
-            <div className="aspect-square rounded-2xl overflow-hidden bg-slate-100 relative mb-8 shadow-2xl shadow-slate-200/50">
-              {profilePhoto ? (
-                <CmsImage
-                  src={profilePhoto}
-                  alt={`Portrait of ${PERSON.name}`}
-                  sizes="(min-width: 1280px) 584px, (min-width: 1024px) 46vw, calc(100vw - 48px)"
-                  className="object-cover"
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-slate-300">
-                  <User size={64} />
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary-500/10 to-transparent pointer-events-none" />
+    <section id="about" className="river py-12 sm:py-16">
+      {/* Without a heading of its own, the section is called by its short name. */}
+      <SectionHeading title={heading || eyebrow} eyebrow={heading ? eyebrow : undefined} className="mb-8" />
+
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)] lg:gap-20">
+        <div>
+          <div className="max-w-[65ch] whitespace-pre-line text-pretty text-lead">{bio}</div>
+          {quote.text?.trim() && (
+            <blockquote className="mt-10 max-w-[52ch]">
+              <p className="text-pretty text-heading font-semibold text-ink">“{quote.text}”</p>
+              {quote.attribution && <footer className="mt-1 text-note text-muted">{quote.attribution}</footer>}
+            </blockquote>
+          )}
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-10 sm:grid-cols-2 lg:grid-cols-1">
+          {skillsList.length > 0 && (
+            <div>
+              <ListHeading>Technical Expertise</ListHeading>
+              <ul className="columns-2 gap-4">
+                {skillsList.map((skill) => (
+                  <li key={skill} className="break-inside-avoid pb-1.5">
+                    {/* A long pair such as "JavaScript/TypeScript" can break after the slash. */}
+                    {skill.split('/').map((part, index) => (
+                      <Fragment key={index}>
+                        {index > 0 && <>/<wbr /></>}
+                        {part}
+                      </Fragment>
+                    ))}
+                  </li>
+                ))}
+              </ul>
             </div>
-            
-            {/* Quote Card */}
-            {quote.text?.trim() && (
-              <div className="absolute -bottom-8 -right-8 max-w-xs bg-white p-6 rounded-xl shadow-xl border border-slate-100 hidden md:block">
-                <p className="font-serif italic text-slate-700 mb-2">
-                  &quot;{quote.text}&quot;
-                </p>
-                {quote.attribution && (
-                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-                    {quote.attribution}
-                  </p>
-                )}
-              </div>
-            )}
-          </motion.div>
+          )}
 
-          {/* Right Column - Content */}
-          <motion.div
-            initial={{ opacity: 0, x: 50 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-          >
-            <div className="flex items-center gap-2 mb-4">
-              <span className="h-px w-8 bg-primary-500" />
-              <span className="text-primary-600 font-medium uppercase tracking-wider text-sm">{eyebrow}</span>
+          {interests.length > 0 && (
+            <div>
+              <ListHeading>Beyond Tech</ListHeading>
+              <ul className="flex flex-wrap gap-x-6 gap-y-2">
+                {interests.map((item, index) => {
+                  const Icon = INTEREST_ICONS[interestIcon(item.icon)];
+                  return (
+                    <li key={index} className="flex items-center gap-2">
+                      <Icon size={18} className="text-muted" aria-hidden />
+                      {item.label}
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-
-            {/* A heading set in the CMS renders plain; with the field empty
-                the original two-tone sentence stands, so clearing it in the
-                editor never leaves a bare section. */}
-            <h2 className="font-display text-3xl md:text-4xl font-bold text-slate-900 mb-6">
-              {heading || (
-                <>
-                  Bridging the gap between <span className="text-primary-600">Complex Systems</span> and <span className="text-primary-600">Human Experience</span>.
-                </>
-              )}
-            </h2>
-
-            <div className="space-y-6 text-slate-600 text-base md:text-lg leading-relaxed mb-8 whitespace-pre-line">
-              {bio}
-            </div>
-
-            {/* Skills */}
-            {skillsList.length > 0 && (
-              <div className="mb-10">
-                <h3 className="font-display text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Code size={20} className="text-primary-500" />
-                  Technical Expertise
-                </h3>
-                <div className="flex flex-wrap gap-2">
-                  {skillsList.map((skill: string) => (
-                    <span key={skill} className="badge">
-                      {skill}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Personal Interests */}
-            {interestList.length > 0 && (
-              <div>
-                <h3 className="font-display text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                  <Heart size={20} className="text-primary-500" />
-                  Beyond Tech
-                </h3>
-                <div className={`flex gap-6 ${interestList.length > 4 ? 'flex-wrap' : ''}`}>
-                  {interestList.map((item, index) => (
-                    <div key={index} className="flex flex-col items-center gap-2 text-slate-500 hover:text-primary-600 transition-colors group">
-                      <div className="p-3 rounded-full bg-slate-50 group-hover:bg-primary-50 transition-colors">
-                        <item.icon size={20} />
-                      </div>
-                      <span className="text-xs font-medium">{item.label}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </motion.div>
+          )}
         </div>
       </div>
     </section>

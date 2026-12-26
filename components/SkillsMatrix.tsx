@@ -1,17 +1,14 @@
-'use client';
-
-import { motion } from 'framer-motion';
 import {
-  Cloud,
-  Container,
-  Code2,
-  Blocks,
   Award,
-  Workflow,
+  Blocks,
+  Cloud,
+  Code2,
+  Container,
   Database,
   Terminal,
-  Zap,
+  Workflow,
 } from 'lucide-react';
+import { SectionHeading } from '@/components/layout/SectionFrame';
 
 /** Icons cannot round-trip through JSON, so content stores a key. */
 export const SKILL_ICONS = {
@@ -136,136 +133,40 @@ export const DEFAULT_SKILLS: SkillsContent = {
   ],
 };
 
-const colorClasses: Record<string, { badge: string; dot: string }> = {
-  primary: { badge: 'bg-primary-100 text-primary-600', dot: 'bg-primary-500' },
-  indigo: { badge: 'bg-indigo-100 text-indigo-600', dot: 'bg-indigo-500' },
-  violet: { badge: 'bg-violet-100 text-violet-600', dot: 'bg-violet-500' },
-  emerald: { badge: 'bg-emerald-100 text-emerald-600', dot: 'bg-emerald-500' },
+const ICON_COLORS: Record<SkillColor, string> = {
+  primary: 'text-accent',
+  indigo: 'text-indigo-700',
+  violet: 'text-violet-700',
+  emerald: 'text-emerald-700',
 };
 
 export default function SkillsMatrix({ content }: { content?: Partial<SkillsContent> | null }) {
   const data: SkillsContent = {
     ...DEFAULT_SKILLS,
     ...(content || {}),
-    categories:
-      content?.categories && content.categories.length > 0
-        ? content.categories
-        : DEFAULT_SKILLS.categories,
-  };
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.1,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-      },
-    },
+    categories: content?.categories?.length ? content.categories : DEFAULT_SKILLS.categories,
   };
 
   return (
-    <section id="skills" className="py-20 sm:py-24 bg-slate-50/50">
-      <div className="max-w-7xl mx-auto px-6">
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full mb-4">
-            <Zap className="w-4 h-4" />
-            <span className="font-mono text-sm font-semibold uppercase tracking-wider">
-              {data.eyebrow}
-            </span>
-          </div>
-          <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 mb-6">
-            {data.heading}
-          </h2>
-          <p className="text-xl text-slate-600 max-w-3xl mx-auto">{data.intro}</p>
-        </motion.div>
-
-        {/* Skills Grid */}
-        <motion.div
-          variants={containerVariants}
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-        >
-          {data.categories.map((category, index) => {
-            const Icon = SKILL_ICONS[category.icon] || Cloud;
-            return (
-              <motion.div
-                key={`${category.title}-${index}`}
-                variants={itemVariants}
-                className="group relative bg-white rounded-2xl p-6 shadow-sm hover:shadow-xl transition-all duration-300 border border-slate-100 hover:border-primary-200"
-              >
-                {/* Category Header */}
-                <div className="flex items-center gap-3 mb-4">
-                  <div
-                    className={`p-3 rounded-xl group-hover:scale-110 transition-transform duration-300 ${
-                      colorClasses[category.color]?.badge || 'bg-primary-100 text-primary-600'
-                    }`}
-                  >
-                    <Icon className="w-6 h-6" />
-                  </div>
-                  <h3 className="font-semibold text-lg text-slate-900">{category.title}</h3>
-                </div>
-
-                {/* Skills List */}
-                <ul className="space-y-2">
-                  {(category.skills || []).map((skill, skillIndex) => (
-                    <li
-                      key={skillIndex}
-                      className="flex items-center gap-2 text-slate-600 text-sm"
-                    >
-                      <div
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          colorClasses[category.color]?.dot || 'bg-primary-500'
-                        }`}
-                      />
-                      <span>{skill}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {/* Hover Effect Border */}
-                <div className="absolute inset-0 rounded-2xl bg-gradient-to-br from-primary-400/20 to-primary-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300 -z-10 blur-xl" />
-              </motion.div>
-            );
-          })}
-        </motion.div>
-
-        {/* SEO-Optimized Skills Summary (Hidden but crawlable) */}
-        <div className="sr-only" aria-label="Complete Skills List">
-          <h3>Cloud & DevOps Expertise</h3>
-          <p>
-            Expert in Microsoft Azure Cloud Architecture, Azure AI, Azure OpenAI, Azure Machine Learning,
-            Kubernetes container orchestration, Docker containerization, Infrastructure as Code with Terraform,
-            CI/CD pipelines, DevOps automation, GitOps, Python programming, TypeScript development,
-            PostgreSQL databases, monitoring and observability, Platform Engineering, and cloud native solutions.
-          </p>
-          <p>
-            Certified Microsoft MVP for AI & Azure, Docker Captain, with deep expertise in
-            enterprise cloud migration, Kubernetes cluster management, Azure DevOps, GitHub Actions,
-            Infrastructure automation, container registry management, Helm charts, service mesh architecture,
-            and IoT cloud solutions.
-          </p>
-        </div>
-      </div>
+    <section id="skills" className="river py-12 sm:py-16">
+      <SectionHeading title={data.heading} eyebrow={data.eyebrow} standfirst={data.intro} />
+      <ul className="border-b border-rule">
+        {data.categories.map((category, index) => {
+          const Icon = SKILL_ICONS[category.icon] || Cloud;
+          return (
+            <li
+              key={`${category.title}-${index}`}
+              className="grid gap-x-6 gap-y-1 border-t border-rule py-5 md:grid-cols-[19rem_minmax(0,1fr)]"
+            >
+              <h3 className="flex items-start gap-3 font-semibold text-ink">
+                <Icon size={20} className={`mt-0.5 shrink-0 ${ICON_COLORS[category.color] || ICON_COLORS.primary}`} aria-hidden />
+                {category.title}
+              </h3>
+              <p className="max-w-[65ch] text-pretty">{(category.skills || []).join(', ')}</p>
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

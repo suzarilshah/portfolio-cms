@@ -44,7 +44,7 @@ export default function AboutPage() {
 
             <Field
               label="Biography"
-              hint="Leave a blank line between paragraphs. The first one is set larger, so make it carry the point."
+              hint="Leave a blank line between paragraphs. Make the first one carry the point."
             >
               <Textarea
                 rows={10}
@@ -55,7 +55,7 @@ export default function AboutPage() {
 
             <Field
               label="What you work with"
-              hint="Press Enter after each. These render as the chips under your bio."
+              hint="Press Enter after each. They are a list beside your bio."
             >
               <TagInput
                 values={content.skills ?? []}

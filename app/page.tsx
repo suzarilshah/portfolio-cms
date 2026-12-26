@@ -1,8 +1,12 @@
+import { isActiveBadge } from '@/lib/badges';
+import { getBlogPosts } from '@/lib/blog';
+import { getSpeakerSessions } from '@/lib/sessionize';
 import { getBadges, getSections, getSettings } from '@/lib/site-data';
 import Navigation from './components/Navigation';
 import PageSections from './components/PageSections';
 import ProjectsShowcase from '@/components/ProjectsShowcaseWrapper';
 import Footer from './components/Footer';
+import type { Badge } from './components/AwardsSection';
 import GridBackground from '@/components/GridBackground';
 
 // Cached at the edge; see the note in app/layout.tsx. The CMS preview still sees
@@ -20,7 +24,7 @@ async function getData() {
     accent_color: 'primary',
     resume_url: null,
     background_svg_color: 'blue',
-    background_overlay_opacity: 30,
+    background_pattern: 'none',
     // Chrome that used to be hardcoded in components. Null means "the
     // component decides", which keeps the page rendering if the migration
     // has not run against this database yet.
@@ -52,7 +56,7 @@ async function getData() {
     accent_color: s.accent_color || defaultSettings.accent_color,
     resume_url: s.resume_url || defaultSettings.resume_url,
     background_svg_color: s.background_svg_color || defaultSettings.background_svg_color,
-    background_overlay_opacity: s.background_overlay_opacity ?? defaultSettings.background_overlay_opacity,
+    background_pattern: s.background_pattern || defaultSettings.background_pattern,
     background_grid_intensity:
       s.background_grid_intensity ?? defaultSettings.background_grid_intensity,
     nav_items: s.nav_items ?? defaultSettings.nav_items,
@@ -60,50 +64,47 @@ async function getData() {
     identity: s.identity ?? defaultSettings.identity,
   };
 
-  return { sectionData, renderOrder, badges, settings };
+  // Two other sites. Each gives an empty list when it does not answer, and is
+  // left alone when its section is hidden.
+  const [posts, sessions] = await Promise.all([
+    renderOrder.includes('publications') ? getBlogPosts() : [],
+    renderOrder.includes('community') ? getSpeakerSessions() : [],
+  ]);
+
+  return { sectionData, renderOrder, badges: badges.filter((badge) => isActiveBadge(badge)) as Badge[], settings, posts, sessions };
 }
 
 export default async function Home() {
-  const { sectionData, renderOrder, badges, settings } = await getData();
+  const { sectionData, renderOrder, badges, settings, posts, sessions } = await getData();
 
   return (
-    // `overflow-x-clip` rather than `overflow-hidden`. Both stop the credential
-    // belt causing a horizontal scrollbar, but `hidden` on one axis forces the
-    // other to `auto`, which makes this element a scroll container, and a
-    // scroll container ancestor silently disables `position: sticky` in
-    // everything inside it. The sticky column in Awards depends on that.
-    <main className="relative min-h-screen overflow-x-clip selection:bg-primary-100 selection:text-primary-900">
+    <div className="relative min-h-screen overflow-x-clip selection:bg-primary-100 selection:text-primary-900">
       {/* The logo and the Home link point here when the hero is hidden. */}
       {!renderOrder.includes('hero') && <span id="home" className="absolute top-0" />}
 
-      {/* Global Grid Background with Parallax. Its controls stay
-          database-driven, so they are still set from Design & SEO in the CMS. */}
       <GridBackground
-        svgColor={settings.background_svg_color}
-        overlayOpacity={settings.background_overlay_opacity}
-        gridIntensity={settings.background_grid_intensity}
+        pattern={settings.background_pattern}
+        color={settings.background_svg_color}
+        intensity={settings.background_grid_intensity}
       />
-
-      {/* Navigation */}
       <Navigation settings={settings} />
 
-      {/* Main content. The key → component map lives in PageSections so the
-          CMS can swap content in without a round trip; see lib/preview. */}
-      <PageSections
-        sectionData={sectionData}
-        renderOrder={renderOrder}
-        badges={badges}
-        settings={settings}
-        projectsSlot={
-          <ProjectsShowcase
-            content={sectionData.projects}
-            index={renderOrder.filter((key) => key !== 'hero').indexOf('projects') + 1}
-          />
-        }
-      />
+      {/* The key → component map lives in PageSections, so the CMS can swap
+          content in without a round trip; see lib/preview. */}
+      <main id="content">
+        <PageSections
+          sectionData={sectionData}
+          renderOrder={renderOrder}
+          badges={badges}
+          settings={settings}
+          projectsSlot={<ProjectsShowcase content={sectionData.projects} />}
+          posts={posts}
+          sessions={sessions}
+          today={new Date().toISOString()}
+        />
+      </main>
 
-      {/* Footer */}
       <Footer content={settings.footer} settings={settings} />
-    </main>
+    </div>
   );
 }

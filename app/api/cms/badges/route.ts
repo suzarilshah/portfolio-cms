@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
 import { publicContentChanged } from '@/lib/publish';
-import * as cheerio from 'cheerio';
+import { fetchCredlyBadge } from '@/lib/credly';
 
 // SSRF Protection: Validate badge_id to allow alphanumeric characters and hyphens (for UUID format)
 // Prevents SSRF by disallowing URL schemes, path separators, and other dangerous characters
@@ -52,24 +52,11 @@ export const PATCH = createSecureAPIHandler(async (request: Request) => {
       }, { status: 400 });
     }
 
-    let title = '';
-    let image_url = '';
-    let issuer = '';
-
-    try {
-      const res = await fetch(`https://www.credly.com/badges/${badge_id}`, {
-        headers: { 'User-Agent': 'Mozilla/5.0 (compatible; PortfolioBot/1.0)' }
-      });
-      if (res.ok) {
-        const html = await res.text();
-        const $ = cheerio.load(html);
-        const fullTitle = $('meta[property="og:title"]').attr('content') || '';
-        image_url = $('meta[property="og:image"]').attr('content') || '';
-        title = fullTitle.split(' was issued to')[0] || fullTitle;
-      }
-    } catch (e) {
-      console.error('Failed to refetch Credly metadata:', e);
-    }
+    // Credly sometimes does not answer. The saved name must survive that.
+    const fresh = await fetchCredlyBadge(badge_id);
+    const title = fresh?.title || current[0].title || '';
+    const image_url = fresh?.image_url || current[0].image_url || '';
+    const issuer = current[0].issuer || '';
 
     const updated = await secureDb.query(
       'UPDATE badges SET title = $1, image_url = $2, issuer = $3 WHERE id = $4 RETURNING *',
@@ -107,32 +94,8 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       return NextResponse.json({ error: 'Invalid sort order' }, { status: 400 });
     }
 
-    // Fetch Credly Metadata
-    let title = '';
-    let image_url = '';
-    let issuer = '';
-
-    try {
-        console.log(`Fetching metadata for badge: ${badge_id}`);
-        const res = await fetch(`https://www.credly.com/badges/${badge_id}`, {
-            headers: {
-                'User-Agent': 'Mozilla/5.0 (compatible; PortfolioBot/1.0)'
-            }
-        });
-        if (res.ok) {
-            const html = await res.text();
-            const $ = cheerio.load(html);
-
-            // OpenGraph Tags
-            const fullTitle = $('meta[property="og:title"]').attr('content') || '';
-            image_url = $('meta[property="og:image"]').attr('content') || '';
-
-            // Clean title: usually "Badge Name was issued to Name" or similar
-            title = fullTitle.split(' was issued to')[0] || fullTitle;
-        }
-    } catch (e) {
-        console.error('Failed to fetch Credly metadata:', e);
-    }
+    const { title = '', image_url = '' } = (await fetchCredlyBadge(badge_id)) ?? {};
+    const issuer = '';
 
     const result = await secureDb.query(
       `INSERT INTO badges (badge_id, sort_order, title, image_url, issuer) VALUES ($1, $2, $3, $4, $5) RETURNING *`,

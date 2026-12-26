@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { siteSummary } from '@/lib/summary';
 import { activeCertifications, parseBadge } from '@/lib/badges';
 import { buildFaq, faqToMarkdown } from '@/lib/faq';
 import { buildFeed } from '@/lib/feed';
@@ -128,5 +129,24 @@ describe('CMS images', () => {
     expect(canOptimise('https://images.credly.com/a.png')).toBe(true);
     expect(canOptimise('https://images.credly.com.evil.example/a.png')).toBe(false);
     expect(canOptimise('/local.png')).toBe(false);
+  });
+});
+
+describe('siteSummary', () => {
+  const settings = { identity: { name: 'Ada Example', job_title: 'Engineer', employer: 'Acme Bank', locality: 'Ipoh' } };
+
+  it('is the saved text when there is one', () => {
+    expect(siteSummary({ ...settings, seo_description: ' Saved <b>text</b> ' }, {})).toBe('Saved text');
+  });
+
+  it('comes from the saved job, credentials and skills', () => {
+    const content = { hero: { credentials: [{ label: 'Docker Captain' }, {}] }, about: { skills: ['Azure', 'Go'] } };
+    expect(siteSummary(settings, content)).toBe('Ada Example, Engineer at Acme Bank, Ipoh. Docker Captain. Azure, Go.');
+    expect(siteSummary({}, {})).toMatch(/^[^.]+\.$/);
+  });
+
+  it('stays short enough for a search result', () => {
+    const content = { hero: { credentials: [{ label: 'x'.repeat(90) }] }, about: { skills: ['y'.repeat(90)] } };
+    expect(siteSummary(settings, content).length).toBeLessThanOrEqual(201);
   });
 });
