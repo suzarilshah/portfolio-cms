@@ -1,5 +1,6 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useUser } from '@stackframe/stack';
 import { LogOut } from 'lucide-react';
 
@@ -8,7 +9,21 @@ interface UserProps {
   primaryEmail?: string | null;
 }
 
-export default function UserMenu({ user }: { user: UserProps }) {
+function SignOutButton({ onClick }: { onClick?: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={!onClick}
+      title="Sign out"
+      aria-label="Sign out"
+      className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--on-dark-muted)] transition-colors hover:bg-white/10 hover:text-[var(--on-dark)]"
+    >
+      <LogOut size={15} />
+    </button>
+  );
+}
+
+function SignOut() {
   const userObj = useUser({ or: 'return-null' });
 
   const handleSignOut = async () => {
@@ -17,6 +32,10 @@ export default function UserMenu({ user }: { user: UserProps }) {
     }
   };
 
+  return <SignOutButton onClick={handleSignOut} />;
+}
+
+export default function UserMenu({ user }: { user: UserProps }) {
   const initial = (user.displayName || user.primaryEmail || 'A').trim()[0]?.toUpperCase() ?? 'A';
 
   return (
@@ -33,14 +52,12 @@ export default function UserMenu({ user }: { user: UserProps }) {
           {user.primaryEmail}
         </p>
       </div>
-      <button
-        onClick={handleSignOut}
-        title="Sign out"
-        aria-label="Sign out"
-        className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[var(--on-dark-muted)] transition-colors hover:bg-white/10 hover:text-[var(--on-dark)]"
-      >
-        <LogOut size={15} />
-      </button>
+      {/* useUser suspends on the server. This menu sits in the admin layout,
+          which app/admin/loading.tsx does not wrap, so without a boundary here
+          every CMS page is a 500. */}
+      <Suspense fallback={<SignOutButton />}>
+        <SignOut />
+      </Suspense>
     </div>
   );
 }
