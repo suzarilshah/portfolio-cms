@@ -4,6 +4,7 @@ import SectionEditor from '../components/SectionEditor';
 import { Button, Field, Input, Label, Meta, Textarea } from '../components/ui';
 import { Award, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { DEFAULT_HERO, type HeroContent, type HeroCredential } from '@/app/components/HeroSection';
+import { heroForEditor } from '@/lib/content/hero';
 
 /**
  * The hero editor.
@@ -16,7 +17,6 @@ import { DEFAULT_HERO, type HeroContent, type HeroCredential } from '@/app/compo
 
 const defaultHero: HeroContent = {
   headline: DEFAULT_HERO.headline,
-  tagline: DEFAULT_HERO.tagline,
   description: DEFAULT_HERO.description,
   credentials: DEFAULT_HERO.credentials,
   primary_cta: DEFAULT_HERO.primary_cta,
@@ -122,6 +122,7 @@ export default function HeroEditor() {
       title="Hero"
       description="The first screen. Lead with proof, not adjectives."
       defaultContent={defaultHero}
+      migrate={heroForEditor}
       renderForm={(content, onChange) => {
         const credentials = content.credentials ?? [];
 
@@ -146,7 +147,7 @@ export default function HeroEditor() {
               hint="The small line above the headline, set in mono caps."
             >
               <Input
-                value={content.subheadline ?? content.tagline ?? ''}
+                value={content.subheadline || ''}
                 onChange={(e) => onChange({ ...content, subheadline: e.target.value })}
               />
             </Field>

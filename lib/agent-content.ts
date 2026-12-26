@@ -21,8 +21,9 @@ const SECTION_TITLES: Record<string, string> = {
   contact: 'Contact',
 };
 
-// Presentation-only keys that carry no meaning for a reader.
-const SKIP_KEY = /^(id|icon|icon_name|color|accent|theme|layout|variant|sort_order|order|is_visible|visible|show_.*|typing_phrases|.*_color|.*_opacity|has_snapshot|snapshot_url|thumbnail_url|image|image_url|logo|logo_url|photo|photo_url|avatar|.*_image|created_at|updated_at|badge_id)$/i;
+// Presentation-only keys that carry no meaning for a reader: styling, the
+// line above a heading, how many items a list shows.
+const SKIP_KEY = /^(id|eyebrow|curved_text.*|max_?posts|icon|icon_name|color|accent|theme|layout|variant|sort_order|order|is_visible|visible|show_.*|typing_phrases|.*_color|.*_opacity|has_snapshot|snapshot_url|thumbnail_url|image|image_url|logo|logo_url|photo|photo_url|avatar|.*_image|created_at|updated_at|badge_id)$/i;
 
 // Keys that name an item, in order of preference.
 const TITLE_KEYS = ['title', 'name', 'role', 'position', 'degree', 'headline', 'label', 'metric'];
@@ -180,6 +181,14 @@ export function sectionToMarkdown(content: unknown): string {
   const obj = content as Record<string, unknown>;
   for (const [key, value] of Object.entries(obj)) {
     if (SKIP_KEY.test(key) || value == null || value === '') continue;
+    // A button inside the page is decoration. One to another site is a link.
+    if (/_cta$/i.test(key)) {
+      const { label, href } = value as { label?: unknown; href?: unknown };
+      if (isSafeUrl(href)) out.push(`${scalarText(label) || 'Link'}: <${href}>`);
+      continue;
+    }
+    // The hero falls back to `tagline` only without a subheadline.
+    if (key === 'tagline' && obj.subheadline) continue;
     if (typeof value === 'string') {
       const text = stripHtml(value);
       if (!text) continue;
