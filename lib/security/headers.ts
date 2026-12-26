@@ -23,7 +23,7 @@ export class SecurityHeadersBuilder {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.stack.inc https://*.stack-auth.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: https: blob:",
-      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://ep-orange-fire-a85s6psf-pooler.eastus2.azure.neon.tech https://*.stack.inc https://*.stack-auth.com https://sessionize.com https://*.sessionize.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
+      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://*.stack.inc https://*.stack-auth.com https://sessionize.com https://*.sessionize.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
       "frame-src 'self' https://*.stack.inc https://*.stack-auth.com https://www.credly.com",
       // The CMS previews the live page in an iframe, so the page must be
       // framable — but only by us. This is the modern half of the pair with
@@ -139,15 +139,29 @@ export interface CORSConfig {
   credentials?: boolean;
 }
 
-export function addCORSHeaders(response: NextResponse, config: CORSConfig = {}): NextResponse {
+/**
+ * Allow a cross-origin caller only if its origin is listed.
+ *
+ * The header takes a single origin, so the request's own origin is echoed
+ * back. Sending the whole list, as this once did, matches no browser.
+ */
+export function addCORSHeaders(
+  response: NextResponse,
+  requestOrigin: string | null,
+  config: CORSConfig = {}
+): NextResponse {
   const {
-    origins = ['http://localhost:3000', 'https://www.suzarilshah.uk'],
-    methods = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+    origins = ['https://www.suzarilshah.uk', 'https://suzarilshah.uk'],
+    methods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     headers = ['Content-Type', 'Authorization', 'X-Requested-With'],
     credentials = true
   } = config;
 
-  response.headers.set('Access-Control-Allow-Origin', origins.join(', '));
+  // The answer depends on Origin, so a shared cache must key on it.
+  response.headers.append('Vary', 'Origin');
+  if (!requestOrigin || !origins.includes(requestOrigin)) return response;
+
+  response.headers.set('Access-Control-Allow-Origin', requestOrigin);
   response.headers.set('Access-Control-Allow-Methods', methods.join(', '));
   response.headers.set('Access-Control-Allow-Headers', headers.join(', '));
   

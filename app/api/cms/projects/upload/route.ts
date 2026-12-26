@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { head } from '@vercel/blob';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
 import { secureDb } from '@/lib/security/database';
+import { publicContentChanged } from '@/lib/publish';
 import { getUploadPolicy } from '@/lib/storage-policy';
 
 export const runtime = 'nodejs';
@@ -33,6 +34,7 @@ export const POST = createSecureAPIHandler(async (request) => {
     );
     if (!updated.length) return NextResponse.json({ error: 'Project not found' }, { status: 404 });
 
+    publicContentChanged();
     return NextResponse.json({ thumbnail_url: blob.url, success: true });
   } catch (error) {
     console.error('Thumbnail save failed:', error);

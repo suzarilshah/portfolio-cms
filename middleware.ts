@@ -16,55 +16,31 @@ export function wantsMarkdown(accept: string | null): boolean {
   return html === -1 || md < html;
 }
 
+/** Pages that also exist as markdown. */
+const MARKDOWN_TWINS: Record<string, string> = { '/': '/llms-full.txt', '/faq': '/faq.md' };
+
 export function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname === '/' && request.method === 'GET' && wantsMarkdown(request.headers.get('accept'))) {
-    const rewritten = NextResponse.rewrite(new URL('/llms-full.txt', request.url));
+  const { pathname } = request.nextUrl;
+
+  const twin = MARKDOWN_TWINS[pathname];
+  if (twin && request.method === 'GET' && wantsMarkdown(request.headers.get('accept'))) {
+    const rewritten = NextResponse.rewrite(new URL(twin, request.url));
     rewritten.headers.set('Vary', 'Accept');
     return rewritten;
   }
 
-  const response = NextResponse.next();
-
-  // Get client identifier for rate limiting
-  const identifier = getClientIdentifier(request);
-
-  // Apply rate limiting to API routes (excluding auth routes)
-  if (shouldRateLimit(request.nextUrl.pathname)) {
-    const rateLimitResult = apiRateLimiter.check(identifier);
-    if (!rateLimitResult.allowed) {
-      return createRateLimitResponse(rateLimitResult.resetTime);
-    }
+  // The global API budget. Page routes and Stack Auth are exempt.
+  if (shouldRateLimit(pathname)) {
+    const result = apiRateLimiter.check(getClientIdentifier(request));
+    if (!result.allowed) return createRateLimitResponse(result.resetTime);
   }
 
-  // Add security headers to all responses
-  if (request.nextUrl.pathname.startsWith('/admin')) {
-    // Enhanced security for admin routes
-    addFullSecurityHeaders(response);
-  } else {
-    // Basic security for public routes
-    addFullSecurityHeaders(response);
-  }
-  
-  // Add CORS headers for API routes
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    addCORSHeaders(response, {
-      origins: [
-        'http://localhost:3000',
-        'http://localhost:3001',
-        'https://www.suzarilshah.uk',
-        'https://suzarilshah.uk'
-      ],
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      headers: ['Content-Type', 'Authorization', 'X-Requested-With'],
-      credentials: true
-    });
-  }
-  
-  // Handle preflight requests
-  if (request.method === 'OPTIONS') {
-    return new NextResponse(null, { status: 200 });
-  }
-  
+  const isApi = pathname.startsWith('/api/');
+  const preflight = isApi && request.method === 'OPTIONS';
+  const response = preflight ? new NextResponse(null, { status: 204 }) : NextResponse.next();
+
+  addFullSecurityHeaders(response);
+  if (isApi) addCORSHeaders(response, request.headers.get('origin'));
   return response;
 }
 

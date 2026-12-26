@@ -2,8 +2,6 @@ import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { SecurityValidator } from '@/lib/security/validation';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
-import { getClientIdentifier, apiRateLimiter, createRateLimitResponse } from '@/lib/security/rate-limiter';
-import { addDefaultSecurityHeaders } from '@/lib/security/headers';
 import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async () => {
@@ -14,7 +12,7 @@ export const GET = createSecureAPIHandler(async () => {
     console.error('Database error:', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
-});
+}, { requireAdmin: true });
 
 export const POST = createSecureAPIHandler(async (request: Request) => {
   try {

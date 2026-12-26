@@ -11,7 +11,7 @@ export const GET = createSecureAPIHandler(async () => {
     console.error('Database error:', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
-});
+}, { requireAdmin: true });
 
 export const POST = createSecureAPIHandler(async (request: Request) => {
   try {

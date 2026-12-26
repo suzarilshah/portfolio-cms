@@ -2,7 +2,7 @@
 import { uploadPortfolioFile } from '@/lib/upload-client';
 
 import { useState, useEffect } from 'react';
-import { Save, Loader2, Plus, Trash2, Edit2, ExternalLink, Code, Cloud, Zap, Server, Globe, History, RotateCcw, Camera, Upload, Image, Settings } from 'lucide-react';
+import { Save, Loader2, Plus, Trash2, Edit2, ExternalLink, Code, Cloud, Zap, Server, Globe, History, RotateCcw, Upload, Image, Settings } from 'lucide-react';
 
 interface Project {
     id?: number;
@@ -59,7 +59,6 @@ export default function ProjectsAdminPage() {
     const [selectedProjectForHistory, setSelectedProjectForHistory] = useState<number | null>(null);
 
     // Snapshot and Upload State
-    const [snapshotLoading, setSnapshotLoading] = useState(false);
     const [uploadLoading, setUploadLoading] = useState(false);
 
     useEffect(() => {
@@ -69,8 +68,9 @@ export default function ProjectsAdminPage() {
     const fetchProjects = async () => {
         try {
             const res = await fetch('/api/cms/projects');
+            if (!res.ok) throw new Error(`Could not load projects (${res.status})`);
             const data = await res.json();
-            setProjects(data || []);
+            setProjects(Array.isArray(data) ? data : []);
         } catch (e) {
             console.error(e);
         } finally {
@@ -83,7 +83,7 @@ export default function ProjectsAdminPage() {
         try {
             const res = await fetch(`/api/cms/projects/history?projectId=${projectId}`);
             const data = await res.json();
-            setHistoryRecords(data || []);
+            setHistoryRecords(Array.isArray(data) ? data : []);
         } catch (e) {
             console.error(e);
         } finally {
@@ -105,15 +105,14 @@ export default function ProjectsAdminPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ history_id: historyId })
             });
-            if (res.ok) {
-                const restored = await res.json();
-                alert('Version restored successfully!');
-                setHistoryOpen(false);
-                fetchProjects();
-                // If we were editing this project, update the form
-                if (editingId === restored.id) {
-                    setFormData(restored);
-                }
+            if (!res.ok) throw new Error(`Restore failed (${res.status})`);
+            const restored = await res.json();
+            alert('Version restored successfully!');
+            setHistoryOpen(false);
+            fetchProjects();
+            // If we were editing this project, update the form
+            if (editingId === restored.id) {
+                setFormData(restored);
             }
         } catch (e) {
             alert('Failed to restore version');
@@ -133,7 +132,8 @@ export default function ProjectsAdminPage() {
 
     const handleDelete = async (id: number) => {
         if (!confirm('Are you sure you want to delete this project?')) return;
-        await fetch(`/api/cms/projects?id=${id}`, { method: 'DELETE' });
+        const res = await fetch(`/api/cms/projects?id=${id}`, { method: 'DELETE' });
+        if (!res.ok) alert('Failed to delete project');
         fetchProjects();
     };
 
@@ -144,12 +144,13 @@ export default function ProjectsAdminPage() {
             const method = editingId ? 'PUT' : 'POST';
             const payload = editingId ? { ...formData, id: editingId } : formData;
             
-            await fetch('/api/cms/projects', {
+            const res = await fetch('/api/cms/projects', {
                 method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            
+            if (!res.ok) throw new Error(`Save failed (${res.status})`);
+
             handleCancel();
             fetchProjects();
         } catch (e) {
@@ -418,43 +419,8 @@ export default function ProjectsAdminPage() {
                                 </div>
                             </div>
 
-                            {/* Snapshot and Upload Actions */}
+                            {/* Upload Actions */}
                             <div className="flex gap-3 pt-4 border-t">
-                                {formData.project_url && (
-                                    <button
-                                        type="button"
-                                        onClick={async () => {
-                                            if (!editingId) {
-                                                alert('Save project first before capturing snapshot');
-                                                return;
-                                            }
-                                            setSnapshotLoading(true);
-                                            try {
-                                                const res = await fetch('/api/cms/projects/snapshot', {
-                                                    method: 'POST',
-                                                    headers: { 'Content-Type': 'application/json' },
-                                                    body: JSON.stringify({ project_id: editingId, url: formData.project_url })
-                                                });
-                                                const data = await res.json();
-                                                if (data.snapshot_url) {
-                                                    setFormData({ ...formData, snapshot_url: data.snapshot_url, has_snapshot: true });
-                                                    alert('Snapshot captured successfully!');
-                                                }
-                                            } catch (e) {
-                                                alert('Failed to capture snapshot');
-                                            } finally {
-                                                setSnapshotLoading(false);
-                                            }
-                                        }}
-                                        disabled={snapshotLoading}
-                                        className="px-6 py-3 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-[4px] hover:from-purple-700 hover:to-purple-800 flex items-center gap-2 transform hover:scale-105 transition-all duration-300 disabled:opacity-50"
-                                    >
-                                        {snapshotLoading && <Loader2 size={16} className="animate-spin" />}
-                                        <Camera size={16} />
-                                        <span className="font-bold">Capture Snapshot</span>
-                                    </button>
-                                )}
-
                                 <label className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-[4px] hover:from-green-700 hover:to-emerald-700 flex items-center gap-2 cursor-pointer transform hover:scale-105 transition-all duration-300">
                                     {uploadLoading && <Loader2 size={16} className="animate-spin" />}
                                     <Upload size={16} />
