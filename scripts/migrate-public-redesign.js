@@ -74,7 +74,7 @@ async function migrate() {
              nav_items                 = COALESCE(nav_items, $2::jsonb),
              footer                    = COALESCE(footer, $3::jsonb),
              identity                  = COALESCE(identity, $4::jsonb)`,
-      [14, JSON.stringify(DEFAULT_NAV), JSON.stringify(DEFAULT_FOOTER), JSON.stringify(DEFAULT_IDENTITY)]
+      [55, JSON.stringify(DEFAULT_NAV), JSON.stringify(DEFAULT_FOOTER), JSON.stringify(DEFAULT_IDENTITY)]
     );
 
     const { rows } = await pool.query(

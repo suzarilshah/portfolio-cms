@@ -24,7 +24,7 @@ async function getData() {
     // Chrome that used to be hardcoded in components. Null means "the
     // component decides", which keeps the page rendering if the migration
     // has not run against this database yet.
-    background_grid_intensity: 14,
+    background_grid_intensity: 55,
     nav_items: null,
     footer: null,
     identity: null,
@@ -73,12 +73,15 @@ export default async function Home() {
     // scroll container ancestor silently disables `position: sticky` in
     // everything inside it. The sticky column in Awards depends on that.
     <main className="relative min-h-screen overflow-x-clip selection:bg-primary-100 selection:text-primary-900">
-      {/* Global Grid Background with Parallax. Both of its controls stay
-          database-driven, so the colour and the wash are still set from
-          Design & SEO in the CMS. */}
+      {/* The logo and the Home link point here when the hero is hidden. */}
+      {!renderOrder.includes('hero') && <span id="home" className="absolute top-0" />}
+
+      {/* Global Grid Background with Parallax. Its controls stay
+          database-driven, so they are still set from Design & SEO in the CMS. */}
       <GridBackground
         svgColor={settings.background_svg_color}
         overlayOpacity={settings.background_overlay_opacity}
+        gridIntensity={settings.background_grid_intensity}
       />
 
       {/* Navigation */}

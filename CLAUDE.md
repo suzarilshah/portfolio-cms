@@ -172,6 +172,12 @@ silently dropped from the sanitized payload. Closed sets — the Skills section'
 `icon` and `color`, for instance — are validated against the same lists the
 renderer looks up, and fall back rather than erroring.
 
+**Empty is not the same as unset.** A default is for a field that was never
+saved. An empty list or text means that the owner cleared it, so the page leaves
+that block out (`??`, not `||` or `.length`). A field in an editor must change the
+page: `tests/cms-fields.test.tsx` covers the ones that once did not. A URL that is
+too long is an error; never cut one.
+
 ## Conventions
 
 - API routes are always wrapped in `createSecureAPIHandler`. Don't export a bare

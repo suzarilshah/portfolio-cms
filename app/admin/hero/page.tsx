@@ -8,10 +8,9 @@ import { DEFAULT_HERO, type HeroContent, type HeroCredential } from '@/app/compo
 /**
  * The hero editor.
  *
- * It edits what the hero now renders: a headline, one fixed tagline, up to
- * four credentials, a paragraph and two CTAs. The old fields it replaced —
- * typing phrases and curved text — are gone from this screen; curved text in
- * particular had outlived the component that drew it, so the CMS was offering
+ * It edits what the hero renders: a headline, a strapline, rotating phrases, up
+ * to four credentials, a paragraph and two CTAs. Curved text is gone from this
+ * screen: it had outlived the component that drew it, so the CMS was offering
  * control over something the page could not render.
  */
 
@@ -162,8 +161,7 @@ export default function HeroEditor() {
                 onChange={(e) =>
                   onChange({
                     ...content,
-                    // Split on save rather than on every keystroke would drop
-                    // the blank line you are mid-way through typing.
+                    // Blank lines stay while you type. The save removes them.
                     typing_phrases: e.target.value.split('\n'),
                   })
                 }

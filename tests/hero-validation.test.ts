@@ -87,6 +87,24 @@ describe('hero credentials', () => {
   });
 });
 
+// A URL cut at the limit can still look valid, or stop being one.
+describe('hero links that are too long', () => {
+  const long = `https://x.example/${'a'.repeat(500)}`;
+
+  it('are refused, not cut', () => {
+    for (const content of [{ credentials: [{ label: 'MVP', url: long }] }, { primary_cta: { label: 'Go', href: long } }]) {
+      const { isValid, errors } = hero(content);
+      expect(isValid).toBe(false);
+      expect(errors.join()).toMatch(/max 500 characters/);
+    }
+  });
+
+  it('are kept whole at the limit', () => {
+    const url = long.slice(0, 500);
+    expect(hero({ credentials: [{ label: 'MVP', url }] }).sanitized.credentials[0].url).toBe(url);
+  });
+});
+
 describe('hero tagline and CTAs', () => {
   it('keeps a tagline', () => {
     expect(hero({ tagline: 'Azure at scale.' }).sanitized.tagline).toBe('Azure at scale.');

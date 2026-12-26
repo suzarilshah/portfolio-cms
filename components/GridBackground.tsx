@@ -7,7 +7,13 @@ interface GridBackgroundProps {
   className?: string;
   svgColor?: string;
   overlayOpacity?: number;
+  /** 0 to 100, from Design & SEO in the CMS. Zero removes the grid. */
+  gridIntensity?: number;
 }
+
+/** Slider to opacity. The curve keeps the fainter half usable: 55 gives 0.7. */
+const gridOpacity = (intensity: number) =>
+  Math.round(Math.pow(Math.min(100, Math.max(0, intensity)) / 100, 0.6) * 100) / 100;
 
 // Color name to hue mapping
 const colorHues: Record<string, number> = {
@@ -38,7 +44,8 @@ function useScaled(value: MotionValue<number>, factor: number) {
 export default function GridBackground({
   className = '',
   svgColor = 'blue',
-  overlayOpacity = 30
+  overlayOpacity = 30,
+  gridIntensity = 55
 }: GridBackgroundProps) {
   // Motion values, not state: they move the layers without a React render for
   // every pixel the pointer travels.
@@ -85,6 +92,7 @@ export default function GridBackground({
   const targetHue = colorHues[svgColor] || 210;
   const hueRotation = getHueRotation(targetHue);
   const overlayOpacityDecimal = overlayOpacity / 100;
+  const opacity = gridOpacity(gridIntensity);
 
   return (
     <div className={`fixed inset-0 overflow-hidden pointer-events-none -z-10 ${className}`}>
@@ -108,7 +116,7 @@ export default function GridBackground({
             backgroundSize: 'cover',
             backgroundPosition: 'center',
             backgroundRepeat: 'no-repeat',
-            opacity: 0.7,
+            opacity,
             filter: `hue-rotate(${hueRotation}deg) saturate(1.3)`,
           }}
         />
@@ -122,6 +130,8 @@ export default function GridBackground({
         <div
           className="absolute inset-0"
           style={{
+            // Full strength at the default, and gone with the main grid at 0.
+            opacity: Math.min(1, opacity / 0.7),
             backgroundImage: `
               linear-gradient(to right, rgb(var(--p-300) / 0.06) 1px, transparent 1px),
               linear-gradient(to bottom, rgb(var(--p-300) / 0.06) 1px, transparent 1px)
