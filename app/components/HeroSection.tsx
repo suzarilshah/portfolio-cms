@@ -41,7 +41,6 @@ export interface HeroContent {
 export const DEFAULT_HERO = {
   headline: 'Building the Future of',
   subheadline: 'Microsoft MVP • Docker Captain • Platform Engineering Leader',
-  tagline: 'Microsoft MVP • Docker Captain • Platform Engineering Leader',
   description:
     'Muhammad Suzaril Shah, Senior IT Systems Engineer at Swift specializing in Azure Cloud Architecture, Kubernetes orchestration, DevOps automation, and IoT cloud solutions. Microsoft MVP and Docker Captain driving digital transformation across Southeast Asia.',
   typing_phrases: [
@@ -124,9 +123,7 @@ const defaultTypingPhrases = [
 
 export default function HeroSection({ content, settings }: { content?: HeroContent; settings?: Settings }) {
   const headline = content?.headline || "Building the Future of";
-  // `tagline` is what the current Hero editor writes; `subheadline` is what
-  // this layout has always read. Accepting both means the CMS keeps driving
-  // the strapline whichever field the editor happens to save.
+  // Old rows hold the strapline in `tagline`. The editor saves `subheadline`.
   const subheadline = content?.subheadline || content?.tagline || DEFAULT_HERO.subheadline;
   const description = content?.description || "Muhammad Suzaril Shah - Senior IT Systems Engineer at Swift specializing in Azure Cloud Architecture, Kubernetes orchestration, DevOps automation, and IoT cloud solutions. Microsoft MVP & Docker Captain driving digital transformation across Southeast Asia.";
   // A blank line in the editor is not a phrase: it would pause on nothing.
