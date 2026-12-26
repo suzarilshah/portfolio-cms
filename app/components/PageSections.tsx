@@ -6,7 +6,7 @@ import AboutSection from './AboutSection';
 import SkillsMatrix from '@/components/SkillsMatrix';
 import ExperienceSection from './ExperienceSection';
 import EducationSection from './EducationSection';
-import AwardsSection, { type Badge } from './AwardsSection';
+import AwardsSection from './AwardsSection';
 import PublicationsSection from './PublicationsSection';
 import CommunitySection from './CommunitySection';
 import ContactSection from './ContactSection';
@@ -17,16 +17,14 @@ import {
   parseEditorMessage,
   type PreviewMessage,
 } from '@/lib/preview/protocol';
-import type { BlogPost } from '@/lib/blog';
-import type { SpeakerSession } from '@/lib/sessionize';
 
 /**
  * The public page's section renderer.
  *
  * `app/page.tsx` stays a server component and owns the database read; this
  * owns the key → component map, because in preview mode the content has to be
- * replaceable from the client. So every section also runs in the browser:
- * keep them light, and read anything that needs a request in `app/page.tsx`.
+ * replaceable from the client. Every section component is already
+ * `'use client'`, so re-rendering one with draft content costs nothing.
  *
  * Outside preview mode this is an ordinary pass-through: no listener, no
  * overlay, no extra state. The preview machinery must not be something a
@@ -40,14 +38,12 @@ interface Settings {
 interface PageSectionsProps {
   sectionData: Record<string, unknown>;
   renderOrder: string[];
-  badges: Badge[];
+  badges: unknown[];
   settings: Settings;
   /** Rendered on the server because projects come from their own query. */
   projectsSlot: React.ReactNode;
-  posts: BlogPost[];
-  sessions: SpeakerSession[];
-  /** ISO time at which the server built the page. */
-  today: string;
+  /** The talks on Sessionize, read on the server. */
+  sessions?: { title: string; link: string }[];
 }
 
 export default function PageSections({
@@ -56,9 +52,7 @@ export default function PageSections({
   badges,
   settings,
   projectsSlot,
-  posts,
   sessions,
-  today,
 }: PageSectionsProps) {
   // `window` is unavailable on the server, so preview mode resolves after
   // mount. The first paint is always the published page.
@@ -117,17 +111,26 @@ export default function PageSections({
     [previewing, sectionData, drafts]
   );
 
+  // Section numbers shown in the margin and in the spine's index. They are
+  // positions in the *rendered* order, so hiding a section in the CMS
+  // renumbers the page rather than leaving a gap. The hero is the top of the
+  // document, not an entry in an index of it.
+  const numbered = renderOrder.filter((key) => key !== 'hero');
+  const numberOf = (key: string) => numbered.indexOf(key) + 1;
+
   const components: Record<string, React.ReactNode> = {
     hero: <HeroSection content={content.hero} settings={settings} />,
-    about: <AboutSection content={content.about} />,
+    about: <AboutSection content={content.about} settings={settings} />,
     skills: <SkillsMatrix content={content.skills} />,
     projects: projectsSlot,
     experience: <ExperienceSection content={content.experience} settings={settings} />,
-    education: <EducationSection content={content.education} />,
+    education: <EducationSection content={content.education} index={numberOf('education')} />,
     awards: <AwardsSection badges={badges} content={content.awards} />,
-    publications: <PublicationsSection content={content.publications} posts={posts} />,
-    community: <CommunitySection content={content.community} sessions={sessions} today={today} />,
-    contact: <ContactSection content={content.contact} settings={settings} />,
+    publications: (
+      <PublicationsSection content={content.publications} index={numberOf('publications')} />
+    ),
+    community: <CommunitySection content={content.community} index={numberOf('community')} initialSessions={sessions} />,
+    contact: <ContactSection content={content.contact} index={numberOf('contact')} />,
   };
 
   return (
@@ -156,7 +159,7 @@ export default function PageSections({
             {node}
             <span
               aria-hidden
-              className={`pointer-events-none absolute inset-0 z-50 ring-inset transition-shadow duration-150 ${
+              className={`pointer-events-none absolute inset-0 z-50 ring-inset transition-all duration-150 ${
                 focused === key
                   ? 'ring-2 ring-primary-500'
                   : 'ring-0 ring-primary-400/40 group-hover:ring-2'

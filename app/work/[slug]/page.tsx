@@ -3,10 +3,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import Footer from '@/app/components/Footer';
-import Navigation from '@/app/components/Navigation';
 import CmsImage from '@/components/CmsImage';
-import Action from '@/components/public/Action';
-import TextLink from '@/components/public/TextLink';
 import { findProject, projectPath, projectSlug } from '@/lib/projects';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { projectJsonLd } from '@/lib/seo/project';
@@ -59,12 +56,18 @@ function Story({ title, text }: { title: string; text: string | null }) {
   if (!text?.trim()) return null;
   return (
     <section>
-      <h2 className="text-title font-bold text-ink">{title}</h2>
-      <p className="mt-4 max-w-[65ch] whitespace-pre-line text-pretty text-lead">{text}</p>
+      <h2 className="font-display text-2xl font-semibold tracking-[-0.01em] text-slate-900 md:text-3xl">{title}</h2>
+      <p className="mt-4 max-w-[65ch] whitespace-pre-line text-pretty text-base leading-relaxed text-slate-600 md:text-lg">
+        {text}
+      </p>
     </section>
   );
 }
 
+/**
+ * One project, for a reader who came from a search or a shared link. It wears
+ * the same clothes as /faq: the back link, the display heading and the rules.
+ */
 export default async function ProjectPage({ params }: Props) {
   const { slug } = await params;
   const [projects, settings] = await Promise.all([visibleProjects(), getSettings()]);
@@ -87,28 +90,37 @@ export default async function ProjectPage({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(projectJsonLd(project)) }}
       />
-      <Navigation settings={settings} sectionBase="/" />
-      <main id="content" className="river pb-20 pt-28 sm:pt-36">
+      <main className="river min-h-screen pb-20 pt-10 sm:pb-24 sm:pt-14">
         <Link
           href="/#projects"
-          className="inline-flex min-h-11 items-center gap-2 font-semibold text-ink transition-colors duration-150 hover:text-accent"
+          className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-slate-600 transition-colors hover:text-primary-700"
         >
-          <ArrowLeft size={18} aria-hidden />
-          All work
+          <ArrowLeft size={16} aria-hidden />
+          {PERSON.name}
         </Link>
 
-        <h1 className="mt-4 text-display font-bold text-ink [overflow-wrap:anywhere]">{project.title}</h1>
-        {project.tagline && <p className="mt-5 max-w-[52ch] text-pretty text-lead">{project.tagline}</p>}
+        <h1 className="mt-8 text-balance font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em] text-slate-900 [overflow-wrap:anywhere] md:text-6xl">
+          {project.title}
+        </h1>
+        {project.tagline && (
+          <p className="mt-5 max-w-[52ch] text-pretty text-lg font-light leading-relaxed text-slate-600 md:text-xl">
+            {project.tagline}
+          </p>
+        )}
         {live && (
-          <div className="mt-8">
-            <Action href={live} look="primary" icon={<ArrowUpRight size={18} aria-hidden />}>
-              {`Open ${project.title}`}
-            </Action>
-          </div>
+          <a
+            href={live}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group mt-8 inline-flex min-h-11 items-center gap-3 rounded-full bg-slate-900 px-7 py-3 font-medium text-white shadow-lg transition-all duration-300 hover:bg-primary-600 hover:shadow-primary-500/25"
+          >
+            {`Open ${project.title}`}
+            <ArrowUpRight size={18} aria-hidden className="transition-transform group-hover:translate-x-0.5" />
+          </a>
         )}
 
         {image && (
-          <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-media border border-rule bg-surface">
+          <div className="relative mt-12 aspect-[16/9] overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm">
             <CmsImage
               src={image}
               alt={`Screenshot of ${project.title}`}
@@ -119,21 +131,21 @@ export default async function ProjectPage({ params }: Props) {
           </div>
         )}
 
-        <div className="mt-14 grid gap-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] lg:gap-20">
-          <div className="space-y-14">
+        <div className="mt-14 grid gap-14 lg:grid-cols-12 lg:gap-12">
+          <div className="space-y-14 lg:col-span-8">
             <Story title="The problem" text={project.challenge} />
             <Story title="What I built" text={project.solution} />
             {project.impact.length > 0 && (
               <section>
-                <h2 className="text-title font-bold text-ink">Results</h2>
-                <dl className="mt-4 border-b border-rule">
+                <h2 className="font-display text-2xl font-semibold tracking-[-0.01em] text-slate-900 md:text-3xl">Results</h2>
+                <dl className="mt-4 border-t border-slate-900/10">
                   {project.impact.map(({ metric, value }) => (
                     <div
                       key={metric}
-                      className="grid gap-x-6 border-t border-rule py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]"
+                      className="grid gap-x-6 border-b border-slate-900/10 py-4 sm:grid-cols-[8.5rem_minmax(0,1fr)]"
                     >
-                      <dt className="text-pretty sm:order-last">{metric}</dt>
-                      <dd className="font-bold tabular-nums text-ink">{value}</dd>
+                      <dt className="text-pretty text-slate-600 sm:order-last">{metric}</dt>
+                      <dd className="font-display text-lg font-bold tabular-nums text-primary-700">{value}</dd>
                     </div>
                   ))}
                 </dl>
@@ -142,11 +154,11 @@ export default async function ProjectPage({ params }: Props) {
           </div>
 
           {facts.length > 0 && (
-            <dl className="content-start space-y-5">
+            <dl className="content-start space-y-5 lg:col-span-4">
               {facts.map(([label, value]) => (
                 <div key={label}>
-                  <dt className="text-note text-muted">{label}</dt>
-                  <dd className="mt-0.5 text-pretty text-ink">{value}</dd>
+                  <dt className="font-mono text-xs font-bold uppercase tracking-widest text-primary-600">{label}</dt>
+                  <dd className="mt-1 text-pretty text-slate-900">{value}</dd>
                 </div>
               ))}
             </dl>
@@ -154,15 +166,21 @@ export default async function ProjectPage({ params }: Props) {
         </div>
 
         {others.length > 0 && (
-          <nav aria-label="Other projects" className="mt-20 border-t border-rule pt-8">
-            <h2 className="text-heading font-bold text-ink">Other work</h2>
-            <ul className="mt-4 space-y-3">
+          <nav aria-label="Other projects" className="mt-20 border-t border-slate-900/10 pt-8">
+            <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-slate-900">Other work</h2>
+            <ul className="mt-4 space-y-4">
               {others.map((other) => (
                 <li key={other.id}>
-                  <TextLink href={projectPath(other)} className="font-semibold text-ink">
+                  <Link
+                    href={projectPath(other)}
+                    className="inline-flex min-h-11 items-center gap-1.5 font-medium text-primary-700 underline-offset-4 hover:underline"
+                  >
                     {other.title}
-                  </TextLink>
-                  {other.tagline && <p className="mt-0.5 max-w-[65ch] text-pretty">{other.tagline}</p>}
+                    <ArrowUpRight size={14} aria-hidden />
+                  </Link>
+                  {other.tagline && (
+                    <p className="max-w-[65ch] text-pretty text-base leading-relaxed text-slate-600">{other.tagline}</p>
+                  )}
                 </li>
               ))}
             </ul>

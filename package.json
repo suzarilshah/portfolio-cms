@@ -24,8 +24,8 @@
     "test:scripts": "node --test scripts/migrate-storage.test.js"
   },
   "dependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
-    "@fontsource-variable/schibsted-grotesk": "^6.0.0",
     "@hello-pangea/dnd": "^18.0.1",
     "@stackframe/stack": "^2.8.71",
     "@vercel/blob": "^2.8.2",

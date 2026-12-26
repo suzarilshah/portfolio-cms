@@ -1,8 +1,12 @@
-import { ListHeading, SectionHeading } from '@/components/layout/SectionFrame';
-import Ledger from '@/components/public/Ledger';
-import TextLink from '@/components/public/TextLink';
-import { isOver } from '@/lib/dates';
-import { SESSIONIZE_PROFILE, type SpeakerSession } from '@/lib/sessionize';
+'use client';
+
+import { motion } from 'framer-motion';
+import { Mic, Users, Heart, Calendar, MapPin, ExternalLink, ChevronDown, ChevronUp, Award, Video, Globe } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { SectionHeading } from '@/components/layout/SectionFrame';
+import IndexList from '@/components/motion/IndexList';
+
+// --- Data Definitions ---
 
 type CommunityEvent = {
   id: number;
@@ -136,106 +140,256 @@ const pastEvents = [
   { title: 'Introduction to Cloud - Azure Fundamentals', date: 'October 2020' }
 ];
 
-interface Involvement {
+type SessionizeSession = {
   title: string;
-  date?: string;
-  link?: string;
-}
-
-/** A line of a short list: what it was, and a link when there is one. */
-const involvementRow = ({ title, date, link }: Involvement) => ({
-  when: date,
-  body: (
-    <p className="text-pretty text-ink [overflow-wrap:anywhere]">
-      {link ? <TextLink href={link}>{title}</TextLink> : title}
-    </p>
-  ),
-});
+  link: string;
+};
 
 export default function CommunitySection({
   content,
-  sessions = [],
-  today,
+  index,
+  initialSessions,
 }: {
   content?: any;
-  sessions?: SpeakerSession[];
-  /** When the server built the page, so the browser does not decide differently. */
-  today?: string;
+  index?: number;
+  /** Read on the server, so the talks are in the page that a crawler gets. */
+  initialSessions?: SessionizeSession[];
 }) {
-  const events: CommunityEvent[] = content?.communityEvents || communityEvents;
-  const ambassador: Involvement[] = content?.mlsaInvolvements || mlsaInvolvements;
-  const past: Involvement[] = content?.pastEvents || pastEvents;
-  const now = today ? new Date(today) : undefined;
+  const [sessions, setSessions] = useState<SessionizeSession[]>(initialSessions ?? []);
+  const [showAllEvents, setShowAllEvents] = useState(false);
+  const [showAllPast, setShowAllPast] = useState(false);
+  const [loading, setLoading] = useState(!initialSessions?.length);
+
+  const displayCommunityEvents = content?.communityEvents || communityEvents;
+  const displayMlsaInvolvements = content?.mlsaInvolvements || mlsaInvolvements;
+  const displayPastEvents = content?.pastEvents || pastEvents;
+  const visiblePast = showAllPast ? displayPastEvents.length : Math.min(6, displayPastEvents.length);
+
+  useEffect(() => {
+    const fetchSessions = async () => {
+      try {
+        const res = await fetch('/api/community/sessions');
+
+        if (!res.ok) {
+          console.error('Failed to fetch sessions: bad status', res.status);
+          return;
+        }
+
+        const data: { sessions?: SessionizeSession[] } = await res.json();
+        setSessions(data.sessions ?? []);
+      } catch (e) {
+        console.error('Failed to fetch sessions', e);
+      } finally {
+        setLoading(false);
+      }
+    };
+    // The server already read them. Ask again only when it had none.
+    if (!initialSessions?.length) fetchSessions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   return (
-    <section id="community" className="river py-12 sm:py-16">
-      <SectionHeading
-        title={content?.title || 'Community & Speaking'}
-        standfirst={
-          content?.subtitle || 'Mentorship, speaking and community leadership across the regional tech ecosystem.'
-        }
-      />
+    <section id="community" className="py-20 sm:py-24 relative overflow-hidden">
+      {/* Background Decor */}
+      <div className="absolute inset-0 bg-slate-50 -z-20"></div>
+      <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-primary-50/50 to-transparent -z-10"></div>
 
-      {events.length > 0 && (
-        <Ledger
-          noun="events"
-          visible={5}
-          items={events.map(({ title, date, role, topic, venue, link, type }) => {
-            const part = [role, venue].filter(Boolean).join(', ');
-            return {
-              when: date,
-              body: (
-                <>
-                  <h3 className="max-w-[60ch] text-pretty font-semibold text-ink [overflow-wrap:anywhere]">
-                    {link ? <TextLink href={link}>{title}</TextLink> : title}
-                    {/* The CMS keeps the word "upcoming" until someone changes it. */}
-                    {type === 'upcoming' && !isOver(date, now) && (
-                      <span className="ml-2 inline-block rounded-full bg-accent-soft px-2.5 text-note font-semibold text-accent">
-                        Upcoming
-                      </span>
-                    )}
-                  </h3>
-                  {topic && <p className="mt-0.5 max-w-[65ch] text-pretty">{topic}</p>}
-                </>
-              ),
-              aside: part && <p className="text-note text-muted">{part}</p>,
-            };
-          })}
+      <div className="river">
+        <SectionHeading
+          index={index}
+          title={content?.title || 'Community & Speaking'}
+          standfirst={
+            content?.subtitle ||
+            'Mentorship, speaking and community leadership across the regional tech ecosystem.'
+          }
         />
-      )}
 
-      {sessions.length > 0 && (
-        <div className="mt-14">
-          <ListHeading>Talks I can give</ListHeading>
-          <ul className="grid gap-x-16 gap-y-2 lg:grid-cols-2">
-            {sessions.map((session) => (
-              <li key={session.link} className="text-pretty text-ink">
-                <TextLink href={session.link}>{session.title}</TextLink>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-4 text-note">
-            <TextLink href={SESSIONIZE_PROFILE}>Speaker profile on Sessionize</TextLink>
-          </p>
-        </div>
-      )}
+        <div className="grid lg:grid-cols-12 gap-12">
+            {/* LEFT COLUMN: Events & Archive */}
+            <div className="lg:col-span-8 space-y-16">
+                
+                {/* Featured Events */}
+                <div>
+                    <div className="flex items-center justify-between mb-8">
+                        <h3 className="font-display text-2xl font-bold text-slate-900 flex items-center gap-3">
+                            <Calendar className="text-primary-600" />
+                            Community Events
+                        </h3>
+                    </div>
 
-      {(past.length > 0 || ambassador.length > 0) && (
-        <div className="mt-14 grid gap-x-16 gap-y-12 lg:grid-cols-2">
-          {past.length > 0 && (
-            <div>
-              <ListHeading>Earlier talks</ListHeading>
-              <Ledger items={past.map(involvementRow)} visible={4} noun="talks" narrow />
+                    {/* An index of appearances rather than a stack of event
+                        cards. The venue and topic move into the hover panel;
+                        what you scan is where and when. */}
+                    <IndexList
+                      visibleCount={showAllEvents ? undefined : 4}
+                      items={displayCommunityEvents.map((event: any, idx: number) => ({
+                        // Not event.id: saved events can share one, and the
+                        // hover panel then shows the wrong event.
+                        id: String(idx),
+                        title: event.title,
+                        kicker: [event.type === 'upcoming' && 'Upcoming', event.role].filter(Boolean).join(' · '),
+                        meta: event.date,
+                        detail: [event.topic, event.venue].filter(Boolean).join(' · '),
+                        href: event.link || null,
+                      }))}
+                    />
+                    
+                    {displayCommunityEvents.length > 4 && (
+                        <div className="mt-8 text-center">
+                            <button 
+                                onClick={() => setShowAllEvents(!showAllEvents)}
+                                className="inline-flex items-center gap-2 px-6 py-3 bg-white border border-slate-200 text-slate-700 font-medium rounded-full hover:bg-slate-50 hover:border-slate-300 transition-all"
+                            >
+                                {showAllEvents ? (
+                                    <>Show Less <ChevronUp size={16} /></>
+                                ) : (
+                                    <>View All Community Events <ChevronDown size={16} /></>
+                                )}
+                            </button>
+                        </div>
+                    )}
+                </div>
+
+                {/* Past Events Archive */}
+                <div className="bg-slate-50 rounded-3xl p-8 border border-slate-200/60">
+                    <h3 className="font-display text-xl font-bold text-slate-900 mb-6 flex items-center gap-3">
+                        <Calendar className="text-slate-400" size={20} />
+                        Past Organizer & Speaker Highlights
+                    </h3>
+                    
+                    <div className="grid md:grid-cols-2 gap-x-8 gap-y-4">
+                        {/* Folded events stay in the HTML, so a crawler reads them.
+                            `hidden` and `flex` both set display, so use only one. */}
+                        {displayPastEvents.map((event: any, idx: number) => (
+                            <div
+                                key={idx}
+                                className={`${idx < visiblePast ? 'flex' : 'hidden'} items-start gap-3 py-2 ${
+                                    idx === visiblePast - 1 ? '' : 'border-b border-slate-200'
+                                }`}
+                            >
+                                <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-2 flex-shrink-0"></div>
+                                <div>
+                                    <p className="text-slate-800 font-medium text-sm">{event.title}</p>
+                                    <p className="text-slate-500 text-xs mt-0.5">{event.date}</p>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                    
+                    {displayPastEvents.length > 6 && (
+                        <button 
+                            onClick={() => setShowAllPast(!showAllPast)}
+                            className="mt-6 text-sm font-medium text-primary-600 hover:text-primary-700 flex items-center gap-1"
+                        >
+                            {showAllPast ? 'Show Less' : `View ${displayPastEvents.length - 6} More Past Events`}
+                        </button>
+                    )}
+                </div>
+
             </div>
-          )}
-          {ambassador.length > 0 && (
-            <div>
-              <ListHeading>Microsoft Learn Student Ambassadors</ListHeading>
-              <Ledger items={ambassador.map(involvementRow)} visible={4} noun="activities" narrow />
+
+            {/* RIGHT COLUMN: Speaking Sessions & MLSA */}
+            <div className="lg:col-span-4 space-y-12">
+                
+                {/* LIVE SESSIONIZE SESSIONS */}
+                <div className="bg-gradient-to-br from-slate-900 to-slate-800 rounded-3xl p-8 text-white shadow-xl relative overflow-hidden">
+                    {/* Glow Effects */}
+                    <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2"></div>
+                    <div className="absolute bottom-0 left-0 w-48 h-48 bg-purple-500/20 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2"></div>
+
+                    <div className="relative z-10">
+                        <h3 className="font-display text-2xl font-bold mb-2 flex items-center gap-2">
+                            <Mic className="text-primary-400" />
+                            Speaking Sessions
+                        </h3>
+                        <p className="text-slate-400 text-sm mb-8">
+                            Current sessions offered via Sessionize.
+                        </p>
+
+                        {loading ? (
+                            <div className="space-y-4 animate-pulse">
+                                {[1, 2, 3].map(i => (
+                                    <div key={i} className="h-24 bg-white/10 rounded-xl"></div>
+                                ))}
+                            </div>
+                        ) : (
+                            <div className="space-y-4">
+                                {sessions.map((session, idx) => (
+                                    <motion.a
+                                        key={idx}
+                                        href={session.link}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        initial={{ opacity: 0, x: 20 }}
+                                        animate={{ opacity: 1, x: 0 }}
+                                        transition={{ delay: idx * 0.1 }}
+                                        className="block bg-white/10 hover:bg-white/20 backdrop-blur-sm border border-white/10 rounded-xl p-5 transition-all group"
+                                    >
+                                        <h4 className="font-bold text-sm md:text-base mb-2 leading-snug group-hover:text-primary-300 transition-colors">
+                                            {session.title}
+                                        </h4>
+                                        <div className="flex items-center text-xs text-slate-400 group-hover:text-white transition-colors">
+                                            View Session <ExternalLink size={12} className="ml-1" />
+                                        </div>
+                                    </motion.a>
+                                ))}
+                                {sessions.length === 0 && (
+                                    <p className="text-slate-400 text-sm italic">No active sessions found.</p>
+                                )}
+                            </div>
+                        )}
+                        
+                        <div className="mt-8 pt-6 border-t border-white/10 text-center">
+                            <a href="https://sessionize.com/suzarilshah" target="_blank" rel="noopener noreferrer" className="text-xs text-slate-400 hover:text-white transition-colors">
+                                View full Sessionize profile
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                {/* MLSA Involvements */}
+                <div>
+                    <h3 className="font-display text-xl font-bold text-slate-900 mb-6 flex items-center gap-2">
+                        <Award className="text-primary-600" size={20} />
+                        MLSA Involvements
+                    </h3>
+                    <div className="space-y-3">
+                        {displayMlsaInvolvements.map((item: any, idx: number) => {
+                            let Icon = Award;
+                            if (item.type === 'video') Icon = Video;
+                            if (item.type === 'content') Icon = Globe;
+                            if (item.type === 'judge') Icon = Users;
+
+                            return (
+                                <a 
+                                    key={idx}
+                                    href={item.link}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="flex items-start gap-3 p-3 rounded-xl hover:bg-slate-100 transition-colors group"
+                                >
+                                    <div className="mt-1 p-2 bg-white rounded-lg border border-slate-200 text-slate-400 group-hover:text-primary-600 group-hover:border-primary-200 transition-colors shadow-sm">
+                                        <Icon size={16} />
+                                    </div>
+                                    <div>
+                                        <p className="text-sm font-semibold text-slate-800 group-hover:text-primary-700 transition-colors leading-tight mb-1">
+                                            {item.title}
+                                        </p>
+                                        {item.date && (
+                                            <p className="text-xs text-slate-500 font-mono">
+                                                {item.date}
+                                            </p>
+                                        )}
+                                    </div>
+                                </a>
+                            );
+                        })}
+                    </div>
+                </div>
+
             </div>
-          )}
         </div>
-      )}
+      </div>
     </section>
   );
 }

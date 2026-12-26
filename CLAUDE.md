@@ -11,7 +11,7 @@ from Postgres; `/admin` is the editor that writes to it.
 | Database | Neon Postgres via `pg` |
 | Auth | Stack Auth (`@stackframe/stack`), cookie token store |
 | File storage | Vercel Blob, public store `portfolio-assets` (sin1) |
-| Styling | Tailwind over `tokens.css` on the public page, `studio.css` in the admin (Framer Motion in the admin only) |
+| Styling | Tailwind + the owner's design system in `app/globals.css`, Framer Motion; `studio.css` in the admin |
 | Hosting | Vercel project `portfolio-cms`, team Yayasan Insan Prihatin → `suzarilshah.uk` |
 
 ## Commands
@@ -71,7 +71,7 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/resume.json` | `lib/resume.ts` (JSON Resume) |
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
 | `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
-| `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; fonts in `assets/fonts` |
+| `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; its words come from the CMS |
 | `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` |
 | JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
 
@@ -83,17 +83,21 @@ saved. `activeCertifications()` in `lib/badges.ts` is the filter.
 
 ### Public design
 
-`tokens.css` holds every colour, size, radius and duration of the public page. Use
-its Tailwind names (`text-ink`, `text-lead`, `bg-surface`), not a raw value. House
-rules: one typeface (Schibsted Grotesk), six text sizes with 14px as the smallest,
-one accent, no gradients, no blur, no uppercase labels, no scroll reveals. Every
-dated list is a `Ledger`, so all dates share one column.
+**The public design is the owner's own, and it is their identity. Do not replace
+it.** A plain "hiring-first" redesign was merged once (PR 36) and the owner had
+it reverted: the typing headline, the credential belt, the grid background, the
+motion and the Inter + JetBrains Mono pair are what make the site theirs.
+
+- Change the look only as a small step on top of the current design.
+- Show each visual change first as an HTML proof, and wait for the owner's yes.
+- Security, SEO and stack work must not change how a page looks.
+
+The design system is in `app/globals.css` and `tailwind.config.ts`. `/faq` and
+`/work/<slug>` share one quiet sub-page look (back link, display heading, rules).
 
 Components live in these directories, and the split is load-bearing for imports:
 
 - `app/components/` — page sections (Hero, About, Experience, …)
-- `components/public/` — the small parts of the public page (`Action`, `TextLink`,
-  `Ledger`, `Fold`, `CopyButton`, `Notice`)
 - `components/` — reusable widgets (`ProjectsShowcase`, `SkillsMatrix`,
   `StructuredData`, backgrounds)
 
