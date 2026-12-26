@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import SpotlightCard from './motion/SpotlightCard';
+import CmsImage from './CmsImage';
 import CountUp from './motion/CountUp';
 import { SectionHeading } from './layout/SectionFrame';
 import {
@@ -107,11 +108,11 @@ function ProjectCard({
       >
         <div className="relative aspect-[16/10] overflow-hidden bg-slate-100">
           {image ? (
-            <img
+            <CmsImage
               src={image}
-              alt=""
-              loading="lazy"
-              className="h-full w-full scale-[1.02] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
+              alt={`Screenshot of ${project.title}`}
+              sizes="(min-width: 1280px) 560px, (min-width: 640px) 46vw, calc(100vw - 48px)"
+              className="scale-[1.02] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.08]"
             />
           ) : (
             <div className="grid h-full w-full place-items-center text-slate-300">
@@ -157,7 +158,7 @@ function ProjectCard({
                 </li>
               ))}
               {project.technologies.length > 4 && (
-                <li className="px-1 py-1 text-[12px] text-slate-400">
+                <li className="px-1 py-1 text-[12px] text-slate-500">
                   +{project.technologies.length - 4}
                 </li>
               )}
@@ -176,7 +177,7 @@ function ProjectCard({
                 <div className="mt-1.5 truncate text-[12px] text-slate-500">{headline.metric}</div>
               </div>
             ) : (
-              <span className="text-[13px] text-slate-400">Case study</span>
+              <span className="text-[13px] text-slate-500">Case study</span>
             )}
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full border border-slate-200 text-slate-400 transition-all duration-300 group-hover:border-slate-900 group-hover:bg-slate-900 group-hover:text-white">
               <ArrowUpRight size={16} />
@@ -251,11 +252,14 @@ function ProjectModal({ project, onClose }: { project: Project; onClose: () => v
 
         <div className="space-y-6 p-5 sm:p-6">
           {image && (
-            <img
-              src={image}
-              alt=""
-              className="w-full rounded-xl border border-slate-200"
-            />
+            <div className="relative aspect-[16/10] overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+              <CmsImage
+                src={image}
+                alt={`Screenshot of ${project.title}`}
+                sizes="(min-width: 800px) 720px, calc(100vw - 40px)"
+                className="object-contain"
+              />
+            </div>
           )}
 
           {(project.challenge || project.solution) && (

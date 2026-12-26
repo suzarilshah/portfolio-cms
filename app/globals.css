@@ -39,7 +39,11 @@
     }
 
     /* Belt and braces: any keyframe animation below is decorative. */
-    .marquee-track {
+    .marquee-track,
+    .hero-rise,
+    .hero-lift,
+    .hero-fade,
+    .nav-drop {
       animation: none !important;
     }
   }
@@ -93,7 +97,43 @@
  * can move continuously without costing the main thread anything.
  */
 @layer utilities {
-
+  /* The hero and the navbar enter in CSS, not in script, so they start at the
+   * first paint instead of after hydration. The opacity starts just above zero
+   * because a browser does not count an invisible element as painted, and the
+   * hero text is the largest thing on the first screen. */
+  @keyframes hero-rise {
+    from {
+      opacity: 0.01;
+      transform: translate3d(0, 20px, 0);
+    }
+  }
+  @keyframes hero-lift {
+    from {
+      transform: translate3d(0, 12px, 0);
+    }
+  }
+  @keyframes hero-fade {
+    from {
+      opacity: 0.01;
+    }
+  }
+  @keyframes nav-drop {
+    from {
+      transform: translate3d(0, -100px, 0);
+    }
+  }
+  .hero-rise {
+    animation: hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay, 0s) backwards;
+  }
+  .hero-lift {
+    animation: hero-lift 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .hero-fade {
+    animation: hero-fade 0.6s ease-out var(--rise-delay, 0s) backwards;
+  }
+  .nav-drop {
+    animation: nav-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
 
   @keyframes marquee-x {
     from {

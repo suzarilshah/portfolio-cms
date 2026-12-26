@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createSecureAPIHandler } from '@/lib/security/middleware';
 
 interface SessionizeSession {
   title: string;
@@ -7,7 +8,7 @@ interface SessionizeSession {
 
 const SESSIONIZE_EMBED_URL = 'https://sessionize.com/api/speaker/sessions/qe8n7ez6dg/1x1x3fb393x';
 
-export async function GET() {
+export const GET = createSecureAPIHandler(async () => {
   try {
     const res = await fetch(SESSIONIZE_EMBED_URL, {
       // Cache on the server for 1 hour to avoid hammering Sessionize
@@ -38,4 +39,4 @@ export async function GET() {
     console.error('Failed to fetch sessions from Sessionize', error);
     return NextResponse.json({ sessions: [] }, { status: 200 });
   }
-}
+});

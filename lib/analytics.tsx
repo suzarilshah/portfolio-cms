@@ -22,7 +22,6 @@ function startGoogleAnalytics(id: string) {
   // gtag.js reads the `arguments` object itself, so this cannot be an arrow
   // function pushing an array.
   w.gtag = function gtag() {
-    // eslint-disable-next-line prefer-rest-params
     w.dataLayer.push(arguments);
   };
   w.gtag('js', new Date());
@@ -35,7 +34,6 @@ function startClarity(id: string) {
   w.clarity =
     w.clarity ||
     function clarity() {
-      // eslint-disable-next-line prefer-rest-params
       (w.clarity.q = w.clarity.q || []).push(arguments);
     };
   inject(`https://www.clarity.ms/tag/${id}`);

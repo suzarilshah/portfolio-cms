@@ -1,6 +1,8 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import CmsImage from '@/components/CmsImage';
+import { PERSON } from '@/lib/site';
 import { User, Code, Heart, Coffee, Gamepad, Music, Tv } from 'lucide-react';
 
 const skills = [
@@ -75,10 +77,11 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
           >
             <div className="aspect-square rounded-2xl overflow-hidden bg-slate-100 relative mb-8 shadow-2xl shadow-slate-200/50">
               {profilePhoto ? (
-                <img 
-                  src={profilePhoto} 
-                  alt="Profile" 
-                  className="w-full h-full object-cover"
+                <CmsImage
+                  src={profilePhoto}
+                  alt={`Portrait of ${PERSON.name}`}
+                  sizes="(min-width: 1280px) 584px, (min-width: 1024px) 46vw, calc(100vw - 48px)"
+                  className="object-cover"
                 />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center text-slate-300">

@@ -52,9 +52,12 @@ export default function IndexList({
   items,
   /** Rendered inside the hover panel instead of the default body. */
   renderPreview,
+  visibleCount = Infinity,
   className = '',
 }: {
   items: IndexListItem[];
+  /** Rows after this one stay in the page but are hidden. */
+  visibleCount?: number;
   renderPreview?: (item: IndexListItem) => ReactNode;
   className?: string;
 }) {
@@ -107,7 +110,7 @@ export default function IndexList({
         const Row = item.href ? 'a' : 'div';
 
         return (
-          <li key={item.id} className="border-b border-slate-900/10">
+          <li key={item.id} hidden={index >= visibleCount} className="border-b border-slate-900/10">
             <Row
               {...(item.href
                 ? { href: item.href, target: '_blank', rel: 'noreferrer' }
@@ -119,7 +122,7 @@ export default function IndexList({
                 dimmed ? 'opacity-35' : 'opacity-100'
               } ${item.href ? 'cursor-pointer' : ''}`}
             >
-              <span className="w-6 shrink-0 font-mono text-[10px] tabular-nums tracking-[0.16em] text-slate-400">
+              <span className="w-6 shrink-0 font-mono text-[10px] tabular-nums tracking-[0.16em] text-slate-500">
                 {String(index + 1).padStart(2, '0')}
               </span>
 
@@ -127,7 +130,7 @@ export default function IndexList({
                   the row feel picked up rather than merely highlighted. */}
               <span className="min-w-0 flex-1">
                 {item.kicker && (
-                  <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-slate-400">
+                  <span className="mb-1.5 block font-mono text-[10px] uppercase tracking-[0.14em] text-slate-500">
                     {item.kicker}
                   </span>
                 )}

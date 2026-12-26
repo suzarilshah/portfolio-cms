@@ -1,5 +1,5 @@
 import React from 'react';
-import { LD_IDS, PERSON, SITE_URL } from '@/lib/site';
+import { LD_IDS, mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { activeCertifications } from '@/lib/badges';
 
@@ -74,25 +74,6 @@ interface StructuredDataProps {
  *    a street address; without one it only generated warnings. Its expertise
  *    list is folded into Person.knowsAbout.
  */
-/**
- * CMS profiles first, then the ones in code the CMS does not list.
- * `linkedin.com/in/x` and `www.linkedin.com/in/x/` are the same profile.
- */
-export function mergeProfiles(cms: unknown): string[] {
-  const seen = new Set<string>();
-  return [...(Array.isArray(cms) ? cms : []), ...PERSON.sameAs].filter((url): url is string => {
-    if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return false;
-    const key = url
-      .toLowerCase()
-      .replace(/^https?:\/\/(www\.)?/, '')
-      .replace(/^twitter\.com/, 'x.com')
-      .replace(/\/+$/, '');
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-}
-
 export function StructuredData({
   profilePhotoUrl,
   identity,

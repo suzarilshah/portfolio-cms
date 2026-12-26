@@ -1,35 +1,25 @@
 import { MetadataRoute } from 'next';
-import { secureDb } from '@/lib/security/database';
 import { SITE_URL } from '@/lib/site';
+import { getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
-// The site is one page. Search engines drop `#fragment` URLs, so listing
-// `/#about`, `/#project-8` and so on only produced duplicate entries that
-// Search Console reports as errors. One canonical URL, with a truthful
-// lastModified taken from the most recent CMS edit, is the correct sitemap.
-export const dynamic = 'force-dynamic';
-
-async function lastContentChange(): Promise<Date> {
-  try {
-    const rows = await secureDb.query(
-      'SELECT GREATEST((SELECT MAX(updated_at) FROM content_sections), (SELECT MAX(updated_at) FROM projects)) AS last FROM site_settings WHERE id = $1',
-      [1]
-    );
-    const last = rows?.[0]?.last;
-    if (last) return new Date(last);
-  } catch {
-    // Fall through: a sitemap without a precise date beats a 500.
-  }
-  return new Date();
-}
+// Search engines drop `#fragment` URLs, so sections are not listed: they would
+// only be duplicates of the home page. `lastModified` is the latest CMS edit,
+// and is left out when unknown rather than claimed to be now.
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const lastModified = await lastContentChange();
+  const [lastModified, settings, content, projects] = await Promise.all([
+    getLastModified(),
+    getSettings(),
+    getVisibleContent(),
+    getProjects(),
+  ]);
+  const images = [settings.profile_photo_url, ...(content.projects ? projects.map((p) => p.thumbnail_url) : [])]
+    .filter((url): url is string => typeof url === 'string' && /^https:\/\//.test(url))
+    .map((url) => url.replace(/&/g, '&amp;'));
+
   return [
-    {
-      url: SITE_URL,
-      lastModified,
-      changeFrequency: 'weekly',
-      priority: 1,
-    },
+    { url: SITE_URL, lastModified, changeFrequency: 'weekly', priority: 1, images },
+    { url: `${SITE_URL}/faq`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
   ];
 }

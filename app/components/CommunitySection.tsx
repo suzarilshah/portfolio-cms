@@ -176,8 +176,6 @@ export default function CommunitySection({ content, index }: { content?: any; in
     fetchSessions();
   }, []);
 
-  const displayEvents = showAllEvents ? displayCommunityEvents : displayCommunityEvents.slice(0, 4);
-
   return (
     <section id="community" className="py-20 sm:py-24 relative overflow-hidden">
       {/* Background Decor */}
@@ -211,7 +209,8 @@ export default function CommunitySection({ content, index }: { content?: any; in
                         cards. The venue and topic move into the hover panel;
                         what you scan is where and when. */}
                     <IndexList
-                      items={displayEvents.map((event: any, idx: number) => ({
+                      visibleCount={showAllEvents ? undefined : 4}
+                      items={displayCommunityEvents.map((event: any, idx: number) => ({
                         id: String(event.id ?? idx),
                         title: event.title,
                         kicker: event.type === 'upcoming' ? `Upcoming · ${event.role}` : event.role,

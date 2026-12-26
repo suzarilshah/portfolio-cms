@@ -1,6 +1,6 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 /**
  * An endless horizontal strip.
@@ -38,10 +38,20 @@ export default function Marquee({
   repeat?: number;
   className?: string;
 }) {
+  const track = useRef<HTMLDivElement>(null);
+
+  // Copies stay clickable, but the keyboard and screen readers meet each item
+  // once. The children are opaque here, so their links are reached by query.
+  useEffect(() => {
+    track.current?.querySelectorAll<HTMLElement>('[aria-hidden] a, [aria-hidden] button').forEach((element) => {
+      element.tabIndex = -1;
+    });
+  }, [children, repeat]);
+
   const half = (
     <div className="flex shrink-0 items-stretch">
       {Array.from({ length: Math.max(1, repeat) }, (_, i) => (
-        <div key={i} className="flex shrink-0 items-stretch">
+        <div key={i} aria-hidden={i > 0 || undefined} className="flex shrink-0 items-stretch">
           {children}
         </div>
       ))}
@@ -65,6 +75,7 @@ export default function Marquee({
       }
     >
       <div
+        ref={track}
         className="marquee-track flex w-max items-stretch"
         style={{ '--marquee-duration': `${speed}s` } as React.CSSProperties}
       >

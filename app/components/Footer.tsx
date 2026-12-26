@@ -65,11 +65,15 @@ export default function Footer({ content, settings }: FooterProps) {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-slate-200/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-mono text-[11px] text-slate-400">
+          <p className="font-mono text-[11px] text-slate-500">
             © {new Date().getFullYear()} {logoText} {logoHighlight}
+            <span aria-hidden> · </span>
+            <a href="/faq" className="underline-offset-4 hover:text-slate-900 hover:underline">
+              Questions and answers
+            </a>
           </p>
           {content?.note && (
-            <p className="font-mono text-[11px] text-slate-400">{content.note}</p>
+            <p className="font-mono text-[11px] text-slate-500">{content.note}</p>
           )}
         </div>
       </div>

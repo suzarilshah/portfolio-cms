@@ -36,3 +36,22 @@ export const LD_IDS = {
   website: `${SITE_URL}/#website`,
   profilePage: `${SITE_URL}/#profilepage`,
 } as const;
+
+/**
+ * CMS profiles first, then the ones in code the CMS does not list.
+ * `linkedin.com/in/x` and `www.linkedin.com/in/x/` are the same profile.
+ */
+export function mergeProfiles(cms: unknown): string[] {
+  const seen = new Set<string>();
+  return [...(Array.isArray(cms) ? cms : []), ...PERSON.sameAs].filter((url): url is string => {
+    if (typeof url !== 'string' || !/^https?:\/\//.test(url)) return false;
+    const key = url
+      .toLowerCase()
+      .replace(/^https?:\/\/(www\.)?/, '')
+      .replace(/^twitter\.com/, 'x.com')
+      .replace(/\/+$/, '');
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}

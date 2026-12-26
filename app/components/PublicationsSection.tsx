@@ -178,7 +178,6 @@ export default function PublicationsSection({ content, index }: { content?: any;
 
   const currentItems = getCurrentItems();
   const showViewMore = currentItems.length > 6 && !showAllPublications;
-  const displayItems = showViewMore ? currentItems.slice(0, 6) : currentItems;
 
   // Tab configuration for cleaner rendering
   const tabs = [
@@ -308,7 +307,8 @@ export default function PublicationsSection({ content, index }: { content?: any;
                       citations: a title, where it ran, and when. That is a
                       bibliography, and a bibliography is a list. */}
                   <IndexList
-                    items={displayItems.map((item: any, i: number) => ({
+                    visibleCount={showViewMore ? 6 : undefined}
+                    items={currentItems.map((item: any, i: number) => ({
                       id: `${activeTab}-${i}`,
                       title: item.title,
                       kicker: item.publisher || item.platform,
@@ -351,7 +351,7 @@ export default function PublicationsSection({ content, index }: { content?: any;
                 >
                   {/* Loading State */}
                   {blogLoading && (
-                    <div className="flex flex-col items-center justify-center py-16 text-slate-400">
+                    <div className="flex flex-col items-center justify-center py-16 text-slate-500">
                       <Loader2 className="w-8 h-8 animate-spin mb-4" />
                       <p>Loading latest posts...</p>
                     </div>

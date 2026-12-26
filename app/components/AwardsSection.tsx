@@ -1,9 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Award, Medal, Star, ExternalLink, CheckCircle2, ChevronDown } from 'lucide-react';
 import Script from 'next/script';
+import CmsImage from '@/components/CmsImage';
+import { parseBadge } from '@/lib/badges';
 
 const defaultAwards = [
   {
@@ -72,17 +74,13 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
   const title = content?.title || "Global Recognition";
   const subtitle = content?.subtitle || "Acknowledged by industry giants for technical innovation, community leadership, and engineering excellence.";
 
-  const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(null);
+  // Prefer a badge with an image, so the large panel is never empty.
+  const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(
+    () => (badges?.find((b) => b.image_url) || badges?.[0])?.id ?? null
+  );
+  // Credly's script is only needed to draw a badge we have no image for.
+  const needsCredlyEmbed = badges?.some((b) => !b.image_url);
   const [showAllAwards, setShowAllAwards] = useState(false);
-
-  // Initialize selected badge
-  useEffect(() => {
-    if (badges && badges.length > 0 && !selectedBadgeId) {
-      // Prefer badges with images, but select first badge if none have images
-      const badgeWithImage = badges.find(b => b.image_url);
-      setSelectedBadgeId((badgeWithImage || badges[0])?.id);
-    }
-  }, [badges, selectedBadgeId]);
 
   const selectedBadge = badges?.find(b => b.id === selectedBadgeId) || badges?.[0];
 
@@ -104,7 +102,7 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
         <div className="absolute bottom-0 right-0 w-[500px] h-[500px] bg-purple-100/20 rounded-full mix-blend-multiply filter blur-3xl opacity-30 animate-blob animation-delay-2000" />
       </div>
 
-      <Script src="//cdn.credly.com/assets/utilities/embed.js" strategy="lazyOnload" />
+      {needsCredlyEmbed && <Script src="https://cdn.credly.com/assets/utilities/embed.js" strategy="lazyOnload" />}
       
       <div className="max-w-[1400px] mx-auto px-6 relative z-10">
         
@@ -139,7 +137,7 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
                           <div className="p-3 bg-primary-50 rounded-xl group-hover:bg-primary-600 transition-colors duration-500">
                               <Icon className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors duration-500" />
                           </div>
-                          <span className="font-mono text-sm text-slate-400 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
+                          <span className="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
                             {award.year}
                           </span>
                         </div>
@@ -214,7 +212,7 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
                         <div className="p-3 bg-primary-50 rounded-xl group-hover:bg-primary-600 transition-colors duration-500">
                             <Icon className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors duration-500" />
                         </div>
-                        <span className="font-mono text-sm text-slate-400 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
+                        <span className="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
                           {award.year}
                         </span>
                       </div>
@@ -311,15 +309,16 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
                                         
                                         <div className="relative z-10 flex flex-col items-center">
                                             <motion.div 
-                                                className="w-64 h-64 md:w-80 md:h-80 mb-8 drop-shadow-2xl"
+                                                className="relative w-64 h-64 md:w-80 md:h-80 mb-8 drop-shadow-2xl"
                                                 whileHover={{ scale: 1.1, rotate: 2 }}
                                                 transition={{ type: "spring", stiffness: 300 }}
                                             >
                                                 {selectedBadge.image_url ? (
-                                                    <img 
-                                                        src={selectedBadge.image_url} 
-                                                        alt={selectedBadge.title || 'Badge'}
-                                                        className="w-full h-full object-contain"
+                                                    <CmsImage
+                                                        src={selectedBadge.image_url}
+                                                        alt={parseBadge(selectedBadge.title).name || 'Badge'}
+                                                        sizes="(min-width: 768px) 320px, 256px"
+                                                        className="object-contain"
                                                     />
                                                 ) : (
                                                     <div 
@@ -365,6 +364,8 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
                                     <button
                                         key={badge.id}
                                         onClick={() => setSelectedBadgeId(badge.id)}
+                                        aria-label={parseBadge(badge.title).name || 'Credential'}
+                                        aria-pressed={selectedBadgeId === badge.id}
                                         className={`relative aspect-square p-4 rounded-xl border-2 transition-all duration-300 group ${
                                             selectedBadgeId === badge.id 
                                                 ? 'bg-white border-primary-500 shadow-lg scale-110 ring-4 ring-primary-100 z-10' 
@@ -373,13 +374,13 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
                                     >
                                         <div className="w-full h-full flex items-center justify-center relative">
                                             {badge.image_url ? (
-                                                <img 
-                                                    src={badge.image_url} 
-                                                    alt={badge.title || 'Badge'}
-                                                    className={`w-full h-full object-contain transition-all duration-300 ${
+                                                <CmsImage
+                                                    src={badge.image_url}
+                                                    alt=""
+                                                    sizes="96px"
+                                                    className={`object-contain transition-all duration-300 ${
                                                         selectedBadgeId === badge.id ? 'scale-110' : 'scale-100 group-hover:scale-110'
                                                     }`}
-                                                    loading="lazy"
                                                 />
                                             ) : (
                                                 <div 
@@ -414,7 +415,7 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
                                 ))}
                             </div>
                             <div className="mt-6 text-center md:text-right">
-                                <p className="text-xs text-slate-400 font-medium uppercase tracking-wider">
+                                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
                                     Select a badge to view details • {badges.length} Total Credentials
                                 </p>
                             </div>

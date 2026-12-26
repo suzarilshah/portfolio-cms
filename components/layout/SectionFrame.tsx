@@ -62,7 +62,7 @@ export function SectionHeading({
           {typeof index === 'number' && (
             <span
               aria-hidden
-              className="mt-[0.7em] shrink-0 font-mono text-[11px] tabular-nums tracking-[0.18em] text-slate-400"
+              className="mt-[0.7em] shrink-0 font-mono text-[11px] tabular-nums tracking-[0.18em] text-slate-500"
             >
               {String(index).padStart(2, '0')}
             </span>

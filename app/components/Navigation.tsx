@@ -78,7 +78,7 @@ export default function Navigation({ settings }: { settings?: any }) {
       return isModalOpen;
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     // Listen for hash changes (when modal opens/closes)
     const handleHashChange = () => {
@@ -99,10 +99,9 @@ export default function Navigation({ settings }: { settings?: any }) {
   return (
     <>
       {/* Desktop Navigation */}
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        className={`fixed top-4 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6`}
+      <nav
+        aria-label="Main"
+        className={`nav-drop fixed top-4 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6`}
       >
         <div className={`max-w-5xl mx-auto rounded-full transition-all duration-300 ${
           scrolled 
@@ -111,9 +110,9 @@ export default function Navigation({ settings }: { settings?: any }) {
         }`}>
           <div className="flex items-center justify-between">
             {/* Logo */}
-            <a href="#" className="relative z-50 group">
+            <a href="#home" className="relative z-50 group">
               {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="h-8 w-auto object-contain" />
+                <img src={logoUrl} alt={`${logoText} ${logoHighlight}`} className="h-8 w-auto object-contain" />
               ) : (
                 <div className="font-display font-bold text-xl tracking-tight flex items-center gap-1">
                   <span className="text-slate-900 group-hover:text-primary-600 transition-colors">{logoText}</span>
@@ -149,7 +148,7 @@ export default function Navigation({ settings }: { settings?: any }) {
             </motion.button>
           </div>
         </div>
-      </motion.nav>
+      </nav>
 
       {/* Mobile Menu */}
       <AnimatePresence>

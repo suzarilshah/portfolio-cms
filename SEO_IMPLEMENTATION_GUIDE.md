@@ -8,13 +8,17 @@
 | Area | Before | Now |
 | --- | --- | --- |
 | robots.txt | `app/robots.ts` **and** `public/robots.txt` (conflicting); `/_next/` disallowed, which hid the CSS/JS crawlers need to render the page | One source, `app/robots.ts`. `/_next/` allowed. Search + AI crawlers (Googlebot, Bingbot, GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended…) named explicitly |
-| Sitemap | 10 `#fragment` URLs (search engines drop fragments → duplicates/errors) | One canonical URL, `lastmod` = latest CMS edit |
+| Sitemap | 10 `#fragment` URLs (search engines drop fragments → duplicates/errors) | `/` and `/faq` with their images, `lastmod` = latest CMS edit |
 | Structured data | 4 unlinked blobs; a fake `SearchAction` (`/?q=` does nothing); breadcrumbs of fragments; `ProfessionalService` with no address | One `@graph`: `ProfilePage` → `Person` ← `WebSite`, shared `@id`s, `alternateName` for every spelling of the name, credentials, both employers. Output is `<`-escaped |
 | Agents | Nothing machine-readable beyond HTML | `/llms.txt` (index, per llmstxt.org), `/llms-full.txt` (whole site as markdown, generated live from the CMS, hidden sections excluded), `Accept: text/markdown` on `/` returns the markdown, `<link rel="alternate" type="text/markdown">` in the head |
 | Bing / Microsoft | No verification, no Clarity | `msvalidate.01` meta via `BING_SITE_VERIFICATION`, Microsoft Clarity via `NEXT_PUBLIC_CLARITY_PROJECT_ID`, IndexNow pings on every CMS save via `INDEXNOW_KEY` |
 | Analytics | GA4 configured but **blocked by the CSP** | CSP allows GA4 + Clarity; IDs validated before being put in inline scripts |
 
+| Speed | Rendered per request (`no-store`); hero text hidden until hydration; full-size PNG originals; analytics during load | Cached for 5 minutes and cleared on every CMS save; hero enters in CSS; images resized by `next/image`; analytics load on the first interaction |
+| Answers | None | `/faq` with FAQPage JSON-LD, `/faq.md`, `/resume.json` (JSON Resume), `/feed.xml` (blog posts). All generated from the CMS |
+
 Single source of truth for the canonical URL and identity: `lib/site.ts`.
+See the *Agent and SEO files* table in `CLAUDE.md` for which file makes what.
 
 ## v2 go-live checklist (owner actions — code can't do these)
 

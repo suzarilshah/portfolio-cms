@@ -2,8 +2,8 @@
 
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight, Download } from 'lucide-react';
-import { ExternalLink } from 'lucide-react';
+import { ArrowRight, Download, ExternalLink } from 'lucide-react';
+import { PERSON } from '@/lib/site';
 import EmailCaptureModal from '@/components/EmailCaptureModal';
 import TypingEffect from '@/components/TypingEffect';
 import Marquee from '@/components/motion/Marquee';
@@ -131,26 +131,24 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
         <div className="flex flex-col max-w-5xl mx-auto">
           
           {/* Executive Status Line */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8"
+          <div
+            className="hero-rise flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8"
           >
             <div className="h-[1px] w-8 sm:w-12 bg-primary-500" />
             <span className="font-mono text-xs sm:text-sm font-bold tracking-widest text-primary-600 uppercase">
               {subheadline}
             </span>
-          </motion.div>
+          </div>
 
           {/* Main Headline with Typing Effect */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="mb-6 sm:mb-8"
+          <div
+            style={{ '--rise-delay': '0.1s' } as React.CSSProperties}
+            className="hero-rise mb-6 sm:mb-8"
           >
             <h1 className="font-display text-3xl sm:text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-bold tracking-tight text-slate-900 leading-[1.1]">
+              {/* Says whose page this is, to a screen reader or a crawler that
+                  reads the heading without the rest of the page. */}
+              <span className="sr-only">{PERSON.name}: </span>
               {headline}
             </h1>
             <div className="font-display text-2xl sm:text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight text-primary-600 leading-[1.1] mt-2 min-h-[1.2em]">
@@ -161,27 +159,23 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
                 pauseDuration={2500}
               />
             </div>
-          </motion.div>
+          </div>
 
           {/* Professional Summary */}
           <div className="grid md:grid-cols-12 gap-6 md:gap-12 items-start border-t border-slate-100 pt-6 md:pt-12">
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.4 }}
-              className="md:col-span-7"
+            {/* The largest text on a phone's first screen, so it moves but never
+                fades: a faded entrance would count as late paint. */}
+            <div className="hero-lift md:col-span-7"
             >
               <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-slate-600 leading-relaxed font-light">
                 {description}
               </p>
-            </motion.div>
+            </div>
 
             {/* Call to Action */}
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ delay: 0.5 }}
-              className="md:col-span-5 flex flex-col gap-3 sm:gap-4 w-full"
+            <div
+              style={{ '--rise-delay': '0.5s' } as React.CSSProperties}
+              className="hero-fade md:col-span-5 flex flex-col gap-3 sm:gap-4 w-full"
             >
               <a
                 href="#contact"
@@ -208,7 +202,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
                 </a>
               )}
-            </motion.div>
+            </div>
           </div>
 
         </div>
@@ -218,27 +212,23 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
           runs the full width of the viewport: a band you can see the end of
           is not a band. Three copies per half keeps it continuous on a wide
           screen, where four chips would otherwise leave a visible seam. */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.7, duration: 0.6 }}
-        className="relative z-10 mt-12 sm:mt-16"
+      <div
+        style={{ '--rise-delay': '0.7s' } as React.CSSProperties}
+        className="hero-fade relative z-10 mt-12 sm:mt-16"
       >
         <Marquee speed={46} repeat={3}>
           {credentials.map((credential) => (
             <CredentialChip key={credential.label} credential={credential} />
           ))}
         </Marquee>
-      </motion.div>
+      </div>
 
       {/* Minimal Scroll Indicator */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1 }}
-        className="absolute bottom-32 right-12 hidden md:flex items-center gap-4 z-10"
+      <div
+        style={{ '--rise-delay': '1s' } as React.CSSProperties}
+        className="hero-fade absolute bottom-32 right-12 hidden md:flex items-center gap-4 z-10"
       >
-        <span className="font-mono text-xs tracking-widest text-slate-400 uppercase rotate-90 origin-right translate-x-2">Scroll</span>
+        <span className="font-mono text-xs tracking-widest text-slate-500 uppercase rotate-90 origin-right translate-x-2">Scroll</span>
         <div className="h-16 w-[1px] bg-slate-200 overflow-hidden">
           <motion.div
             className="h-full w-full bg-slate-900"
@@ -246,7 +236,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
             transition={{ repeat: Infinity, duration: 2, ease: "linear" }}
           />
         </div>
-      </motion.div>
+      </div>
 
       {/* Email Capture Modal */}
       <EmailCaptureModal

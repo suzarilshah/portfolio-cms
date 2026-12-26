@@ -1,94 +1,76 @@
-import pool from '@/lib/db';
-import { PERSON, SITE_URL } from '@/lib/site';
 import { projectsToMarkdown, sectionTitle, sectionToMarkdown, stripHtml, type AgentProject } from '@/lib/agent-content';
+import { parseBadge } from '@/lib/badges';
+import { BLOG_URL } from '@/lib/blog';
+import { allRoles, buildFaq, faqToMarkdown, isCurrent } from '@/lib/faq';
+import { mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
+import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
-const DEFAULT_ORDER = ['hero', 'about', 'skills', 'projects', 'experience', 'education', 'awards', 'publications', 'community', 'contact'];
+const DEFAULT_DESCRIPTION =
+  'Senior IT Systems & Customer Engineer at Swift, Microsoft AI MVP and Docker Captain, specialising in Azure cloud architecture, Kubernetes, DevOps and AI.';
 
-interface Loaded {
-  sections: Record<string, unknown>;
-  order: string[];
-  projects: AgentProject[];
-  badges: string[];
-  settings: Record<string, any>;
+/** The same rows a visitor sees; hidden sections stay hidden. */
+async function load() {
+  const [settings, content, projects, badges, lastModified] = await Promise.all([
+    getSettings(),
+    getVisibleContent(),
+    getProjects(),
+    getBadges(),
+    getLastModified(),
+  ]);
+  return { settings, content, projects, badges, lastModified };
 }
+type Loaded = Awaited<ReturnType<typeof load>>;
 
-function asArray(v: unknown): unknown[] {
-  if (Array.isArray(v)) return v;
-  if (typeof v === 'string') {
-    try {
-      const parsed = JSON.parse(v);
-      return Array.isArray(parsed) ? parsed : [];
-    } catch {
-      return [];
-    }
-  }
-  return [];
-}
-
-async function load(): Promise<Loaded> {
-  const empty: Loaded = { sections: {}, order: DEFAULT_ORDER, projects: [], badges: [], settings: {} };
-  if (!process.env.DATABASE_URL) return empty;
-  try {
-    // Same reads and visibility rules as app/page.tsx, so agents see exactly
-    // what a visitor sees — hidden sections stay hidden.
-    const [sectionsRes, projectsRes, badgesRes, settingsRes] = await Promise.all([
-      pool.query('SELECT section_key, content, is_visible FROM content_sections ORDER BY sort_order ASC'),
-      pool.query('SELECT * FROM projects WHERE is_visible = $1 ORDER BY sort_order ASC, created_at DESC', [true]),
-      pool.query('SELECT title FROM badges ORDER BY sort_order ASC'),
-      pool.query('SELECT * FROM site_settings LIMIT 1'),
-    ]);
-    const visible = sectionsRes.rows.filter((r: any) => r.is_visible !== false);
-    return {
-      sections: Object.fromEntries(visible.map((r: any) => [r.section_key, r.content])),
-      order: visible.length ? visible.map((r: any) => r.section_key) : DEFAULT_ORDER,
-      projects: projectsRes.rows.map((p: any) => ({
-        ...p,
-        impact: asArray(p.impact) as AgentProject['impact'],
-        technologies: asArray(p.technologies).filter((t): t is string => typeof t === 'string'),
-      })),
-      badges: badgesRes.rows.map((b: any) => (typeof b.title === 'string' ? stripHtml(b.title) : '')).filter(Boolean),
-      settings: settingsRes.rows[0] || {},
-    };
-  } catch (error) {
-    console.error('agent-document: database read failed', error);
-    return empty;
-  }
-}
-
-function header(settings: Record<string, any>): string[] {
-  const description =
-    settings.seo_description ||
-    'Senior IT Systems & Customer Engineer at Swift, Microsoft AI MVP and Docker Captain, specialising in Azure cloud architecture, Kubernetes, DevOps and AI.';
+/** Name, summary and the facts an assistant is asked for most, up front. */
+function header({ settings, content, lastModified }: Loaded): string[] {
+  const identity = settings.identity ?? {};
+  const contact = content.contact ?? {};
+  const booking = contact.bookingUrl || contact.booking_url;
+  const roles = allRoles(content).filter(isCurrent);
+  const credentials = (Array.isArray(content.hero?.credentials) ? content.hero.credentials : []).filter(
+    (credential: any) => credential?.label
+  );
+  const facts: [string, string | undefined][] = [
+    ['Also known as', PERSON.alternateNames.join(', ')],
+    ['Current roles', roles.map((r) => `${stripHtml(r.role ?? '')}, ${stripHtml(r.company ?? '')}`).join('; ')],
+    ['Recognition', credentials.map((c: any) => stripHtml(String(c.label))).join(', ')],
+    ['Based in', [identity.locality, identity.country].filter(Boolean).join(', ')],
+    ['Website', SITE_URL],
+    ['Email', PERSON.email],
+    ['Book a session', booking],
+    ['Last updated', lastModified?.toISOString().slice(0, 10)],
+  ];
   return [
     `# ${PERSON.name}`,
     '',
-    `> ${stripHtml(String(description))}`,
+    `> ${stripHtml(String(settings.seo_description || DEFAULT_DESCRIPTION))}`,
     '',
-    `Also known as: ${PERSON.alternateNames.join(', ')}.`,
-    `Website: ${SITE_URL} · Email: ${PERSON.email}`,
-    `Profiles: ${PERSON.sameAs.join(' · ')}`,
+    ...facts.filter(([, value]) => value).map(([label, value]) => `- ${label}: ${value}`),
   ];
 }
 
 /** The full portfolio as one markdown document (/llms-full.txt). */
 export async function buildFullDocument(): Promise<string> {
-  const { sections, order, projects, badges, settings } = await load();
-  const out = header(settings);
+  const data = await load();
+  const { content, projects, badges } = data;
+  const out = header(data);
 
-  for (const key of order) {
-    let body = '';
-    if (key === 'projects') {
-      const intro = sectionToMarkdown(sections.projects);
-      body = [intro, projectsToMarkdown(projects)].filter(Boolean).join('\n\n');
-    } else if (key === 'awards') {
-      const intro = sectionToMarkdown(sections.awards);
-      const list = badges.length ? `### Credentials & badges\n\n${badges.map((b) => `- ${b}`).join('\n')}` : '';
-      body = [intro, list].filter(Boolean).join('\n\n');
-    } else {
-      body = sectionToMarkdown(sections[key]);
+  for (const [key, section] of Object.entries(content)) {
+    const parts = [sectionToMarkdown(section)];
+    if (key === 'projects') parts.push(projectsToMarkdown(projects as AgentProject[]));
+    if (key === 'awards' && badges.length) {
+      const rows = badges
+        .map((badge) => parseBadge(badge.title))
+        .filter((badge) => badge.name)
+        .map((badge) => `- ${badge.name}${badge.issuer ? ` — ${badge.issuer}` : ''}`);
+      parts.push(`### Credentials & badges\n\n${rows.join('\n')}`);
     }
-    if (body.trim()) out.push('', `## ${sectionTitle(key)}`, '', body.trim());
+    const body = parts.filter((part) => part.trim()).join('\n\n');
+    if (body) out.push('', `## ${sectionTitle(key)}`, '', body);
   }
+
+  const faq = buildFaq(data);
+  if (faq.length) out.push('', '## Questions and answers', '', faqToMarkdown(faq, SITE_URL));
 
   out.push('', '---', `Source: ${SITE_URL} (generated from the live CMS content).`);
   return out.join('\n') + '\n';
@@ -96,21 +78,39 @@ export async function buildFullDocument(): Promise<string> {
 
 /** The llms.txt index: a short summary plus links, per llmstxt.org. */
 export async function buildIndexDocument(): Promise<string> {
-  const { sections, order, settings } = await load();
-  const out = header(settings);
-  const about = sectionToMarkdown(sections.about).split('\n\n')[0];
-  if (about) out.push('', about);
+  const data = await load();
+  const { settings, content, projects } = data;
+  const sections = Object.keys(content).map(sectionTitle).join(', ');
 
-  out.push(
+  const out = [
+    ...header(data),
     '',
     '## Portfolio',
     '',
-    `- [Full profile in markdown](${SITE_URL}/llms-full.txt): every section of the site — ${order.map(sectionTitle).join(', ')} — as plain text`,
-    `- [Website](${SITE_URL}): the human-facing portfolio`,
+    `- [Full profile in markdown](${SITE_URL}/llms-full.txt): every section as plain text${sections ? ` (${sections})` : ''}`,
+    `- [Questions and answers](${SITE_URL}/faq.md): short answers about roles, certifications, projects and contact`,
+    `- [CV as JSON](${SITE_URL}/resume.json): JSON Resume format`,
+    `- [Website](${SITE_URL}): the page for people`,
+  ];
+
+  const linked = content.projects ? projects.filter((p) => p.project_url || p.link) : [];
+  if (linked.length) {
+    out.push('', '## Projects', '');
+    out.push(...linked.map((p) => `- [${p.title}](${p.project_url || p.link}): ${stripHtml(p.tagline ?? '')}`));
+  }
+
+  out.push(
+    '',
+    '## Writing',
+    '',
+    `- [Blog](${BLOG_URL}): articles on cloud, containers and AI`,
+    `- [RSS feed](${SITE_URL}/feed.xml): the latest posts`,
     '',
     '## Profiles',
     '',
-    ...PERSON.sameAs.map((url) => `- [${new URL(url).hostname.replace(/^www\./, '')}](${url})`),
+    ...mergeProfiles(settings.identity?.same_as).map(
+      (url) => `- [${new URL(url).hostname.replace(/^www\./, '')}](${url})`
+    ),
     '',
     '## Optional',
     '',
@@ -119,14 +119,16 @@ export async function buildIndexDocument(): Promise<string> {
   return out.join('\n') + '\n';
 }
 
+/** /faq.md, the markdown twin of /faq. */
+export async function buildFaqDocument(): Promise<string> {
+  const data = await load();
+  return `# Questions and answers: ${PERSON.name}\n\n${faqToMarkdown(buildFaq(data), SITE_URL)}\n\n---\nSource: ${SITE_URL}/faq\n`;
+}
+
+// No Cache-Control here. The routes are ISR, so Next sets it, and a CMS save
+// can then clear the cached copy.
 export function markdownResponse(body: string): Response {
   return new Response(body, {
-    headers: {
-      'Content-Type': 'text/markdown; charset=utf-8',
-      // CDN-cached for an hour, refreshed in the background: CMS edits reach
-      // agents quickly without every crawler hit querying the database.
-      'Cache-Control': 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400',
-      'X-Robots-Tag': 'noindex',
-    },
+    headers: { 'Content-Type': 'text/markdown; charset=utf-8', 'X-Robots-Tag': 'noindex' },
   });
 }
