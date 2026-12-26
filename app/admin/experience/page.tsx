@@ -6,7 +6,7 @@ import SectionEditor from '../components/SectionEditor';
 import {
   Plus, Trash2, GripVertical, ChevronUp, ChevronDown, X,
   Briefcase, Target, Users, TrendingUp, Layers, Code, Award,
-  Eye, EyeOff, Type, RotateCcw
+  Eye, EyeOff, Type
 } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 
@@ -114,31 +114,18 @@ interface ExperienceContent {
   title: string;
   subtitle: string;
   typing_phrases: string[];
-  curved_text: string;
-  curved_text_repeat: number;
   work_experience?: Job[];
   project_management: Job[];
   show_typing_effect: boolean;
-  show_curved_text: boolean;
-  show_parallax_background: boolean;
   jobs?: Job[]; // Legacy support
 }
 
 const defaultExperience: ExperienceContent = {
   title: "Experience",
   subtitle: "A track record of engineering excellence and leadership in high-stakes environments.",
-  typing_phrases: [
-    "Engineering Excellence",
-    "Project Leadership",
-    "System Architecture",
-    "Cloud Innovation",
-    "Digital Transformation"
-  ],
-  curved_text: "SHAH",
-  curved_text_repeat: 3,
+  // The page shows no phrases until some are saved, so the editor starts empty too.
+  typing_phrases: [],
   show_typing_effect: true,
-  show_curved_text: true,
-  show_parallax_background: true,
   // These are merged under the saved content, so a sample job here is one save
   // away from being published. `work_experience` is left out, because an empty
   // list would hide that a row still has its roles in the older `jobs` field.
@@ -465,93 +452,33 @@ export default function ExperiencePage() {
                 </div>
               </div>
 
-              {/* Visual Effects Toggles */}
-              <div className="flex flex-wrap gap-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={normalizedContent.show_typing_effect}
-                    onChange={(e) => onChange({ ...normalizedContent, show_typing_effect: e.target.checked })}
-                    className="rounded border-[var(--line)] text-[var(--accent)] blue-500"
-                  />
-                  <span className="text-sm font-medium text-[var(--dim)] flex items-center gap-1">
-                    {normalizedContent.show_typing_effect ? <Eye size={14} /> : <EyeOff size={14} />}
-                    Typing Effect
-                  </span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={normalizedContent.show_curved_text}
-                    onChange={(e) => onChange({ ...normalizedContent, show_curved_text: e.target.checked })}
-                    className="rounded border-[var(--line)] text-[var(--accent)] blue-500"
-                  />
-                  <span className="text-sm font-medium text-[var(--dim)] flex items-center gap-1">
-                    {normalizedContent.show_curved_text ? <Eye size={14} /> : <EyeOff size={14} />}
-                    Curved Text
-                  </span>
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={normalizedContent.show_parallax_background}
-                    onChange={(e) => onChange({ ...normalizedContent, show_parallax_background: e.target.checked })}
-                    className="rounded border-[var(--line)] text-[var(--accent)] blue-500"
-                  />
-                  <span className="text-sm font-medium text-[var(--dim)] flex items-center gap-1">
-                    {normalizedContent.show_parallax_background ? <Eye size={14} /> : <EyeOff size={14} />}
-                    Parallax Background
-                  </span>
-                </label>
-              </div>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={normalizedContent.show_typing_effect}
+                  onChange={(e) => onChange({ ...normalizedContent, show_typing_effect: e.target.checked })}
+                  className="rounded border-[var(--line)] text-[var(--accent)] blue-500"
+                />
+                <span className="text-sm font-medium text-[var(--dim)] flex items-center gap-1">
+                  {normalizedContent.show_typing_effect ? <Eye size={14} /> : <EyeOff size={14} />}
+                  Show the focus line
+                </span>
+              </label>
             </div>
 
-            {/* Typing Phrases */}
+            {/* Saved as `typing_phrases`: they were once typed out letter by letter. */}
             {normalizedContent.show_typing_effect && (
               <div className="bg-[var(--raised)] p-6 rounded-[4px] border border-[var(--line)] space-y-4">
                 <h3 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
                   <Type size={18} className="text-[var(--accent)]" />
-                  Typing Effect Phrases
+                  Focus line
                 </h3>
                 <TagInput
                   tags={normalizedContent.typing_phrases}
                   onChange={(phrases) => onChange({ ...normalizedContent, typing_phrases: phrases })}
-                  placeholder="Add phrases that will be typed out..."
+                  placeholder="Add a phrase and press Enter..."
                 />
-                <p className="text-xs text-[var(--faint)]">These phrases will cycle with a typing animation effect.</p>
-              </div>
-            )}
-
-            {/* Curved Text Settings */}
-            {normalizedContent.show_curved_text && (
-              <div className="bg-[var(--raised)] p-6 rounded-[4px] border border-[var(--line)] space-y-4">
-                <h3 className="text-lg font-bold text-[var(--text)] flex items-center gap-2">
-                  <RotateCcw size={18} className="text-[var(--accent)]" />
-                  Curved Scroll Text
-                </h3>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-[var(--text)]">Text</label>
-                    <input
-                      type="text"
-                      value={normalizedContent.curved_text}
-                      onChange={(e) => onChange({ ...normalizedContent, curved_text: e.target.value })}
-                      className="studio-input"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <label className="text-sm font-semibold text-[var(--text)]">Repeat Count</label>
-                    <input
-                      type="number"
-                      min={1}
-                      max={5}
-                      value={normalizedContent.curved_text_repeat}
-                      onChange={(e) => onChange({ ...normalizedContent, curved_text_repeat: parseInt(e.target.value) || 3 })}
-                      className="studio-input"
-                    />
-                  </div>
-                </div>
-                <p className="text-xs text-[var(--faint)]">Preview: {Array(normalizedContent.curved_text_repeat).fill(normalizedContent.curved_text).join('')}</p>
+                <p className="text-xs text-[var(--faint)]">One line of text under the section title. With no phrases, the page leaves it out.</p>
               </div>
             )}
 

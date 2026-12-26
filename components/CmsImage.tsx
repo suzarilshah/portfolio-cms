@@ -14,16 +14,19 @@ export default function CmsImage({
   alt,
   sizes,
   className = '',
+  priority = false,
 }: {
   src: string;
   alt: string;
   /** How wide it is drawn. Without this the browser downloads the largest size. */
   sizes: string;
   className?: string;
+  /** For the one image on the first screen. The browser then loads it at once. */
+  priority?: boolean;
 }) {
   if (!canOptimise(src)) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img src={src} alt={alt} loading="lazy" decoding="async" className={`absolute inset-0 h-full w-full ${className}`} />;
+    return <img src={src} alt={alt} loading={priority ? 'eager' : 'lazy'} decoding="async" className={`absolute inset-0 h-full w-full ${className}`} />;
   }
-  return <Image src={src} alt={alt} fill sizes={sizes} className={className} />;
+  return <Image src={src} alt={alt} fill sizes={sizes} className={className} priority={priority} fetchPriority={priority ? 'high' : undefined} />;
 }

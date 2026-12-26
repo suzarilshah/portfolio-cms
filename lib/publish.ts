@@ -11,6 +11,7 @@ export const PUBLIC_PATHS = [
   '/resume.json',
   '/feed.xml',
   '/sitemap.xml',
+  '/opengraph-image',
 ];
 
 /**
@@ -21,5 +22,6 @@ export const PUBLIC_PATHS = [
  */
 export function publicContentChanged(): void {
   for (const path of PUBLIC_PATHS) revalidatePath(path);
+  revalidatePath('/work/[slug]', 'page');
   schedulePublicContentChanged();
 }

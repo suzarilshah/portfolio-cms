@@ -1,5 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // The share picture reads these at run time, and the build cannot see that.
+  outputFileTracingIncludes: { '/opengraph-image': ['./assets/fonts/*.woff'] },
   images: {
     remotePatterns: [
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
@@ -48,20 +50,13 @@ const nextConfig = {
           },
           {
             key: 'X-XSS-Protection',
-            value: '1; mode=block',
+            // Off: see lib/security/headers.ts.
+            value: '0',
           },
           {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-        ],
-      },
-      {
-        // Not content-hashed, so a day rather than a year. Files under
-        // /_next/static are hashed and Next caches those itself.
-        source: '/grid-pattern.svg',
-        headers: [
-          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
         ],
       },
       {

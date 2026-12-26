@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
 import localFont from 'next/font/local';
 import './globals.css';
+import { siteSummary } from '@/lib/summary';
 import { getBadges, getLastModified, getSettings, getVisibleContent } from '@/lib/site-data';
 import { StructuredData } from '@/components/StructuredData';
 import { DeferredAnalytics } from '@/lib/analytics';
 import { SITE_URL, PERSON } from '@/lib/site';
-import BackgroundPattern from "./components/BackgroundPattern";
 import OfflineIndicator from "./components/OfflineIndicator";
 
-const inter = localFont({
-  src: '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
-  weight: '100 900',
-  variable: '--font-inter',
+// One family for everything a visitor reads. Its capital I has serifs, so "AI"
+// and "IT" cannot be read as "Al" or "lT".
+const schibsted = localFont({
+  src: '../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2',
+  weight: '400 900',
+  variable: '--font-schibsted',
   display: 'swap',
 });
 
+// Only /admin uses this one, so a visitor's browser must not fetch it early.
 const jetbrainsMono = localFont({
   src: '../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
   variable: '--font-jetbrains',
   display: 'swap',
   weight: '100 800',
+  preload: false,
 });
 
 // Public pages are cached at the edge and refreshed every five minutes. A CMS
@@ -41,40 +45,15 @@ function verificationTokens(settings: Record<string, any>) {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await getSettings();
-  
-  const title = settings.seo_title || 'Muhammad Suzaril Shah | Azure Cloud Architect & Microsoft MVP';
-  const description = settings.seo_description || 'Senior IT Systems Engineer at Swift. Microsoft MVP & Docker Captain specializing in Azure Cloud Architecture, Kubernetes, DevOps, Platform Engineering & IoT Solutions. Based in Kuala Lumpur, available worldwide.';
-  const keywords = settings.seo_keywords
-    ? settings.seo_keywords.split(',').map((k: string) => k.trim())
-    : [
-        'Muhammad Suzaril Shah',
-        'Azure Cloud Architect',
-        'Microsoft MVP',
-        'Docker Captain',
-        'Kubernetes Engineer',
-        'DevOps Engineer Malaysia',
-        'Platform Engineering',
-        'Azure Solutions Architect',
-        'Cloud Native Engineer',
-        'DevOps Advocate',
-        'Kubernetes Consultant',
-        'Azure AI Specialist',
-        'IoT Cloud Solutions',
-        'Infrastructure as Code',
-        'CI/CD Pipeline',
-        'Container Orchestration',
-        'Azure OpenAI',
-        'Terraform',
-        'Docker Kubernetes',
-        'Cloud Migration Expert',
-        'Technical Speaker',
-        'Community Leader',
-        'Swift Engineer',
-        'Kuala Lumpur',
-        'Southeast Asia DevOps',
-      ];
-  
+  const [settings, content] = await Promise.all([getSettings(), getVisibleContent()]);
+  // The saved texts first, then the saved identity. No role is written here: it
+  // would stay on the page after the owner changes jobs.
+  const identity = settings.identity ?? {};
+  const role = [identity.job_title, identity.employer].filter(Boolean).join(' at ');
+  const title = settings.seo_title || [PERSON.name, role].filter(Boolean).join(' | ');
+  const description = siteSummary(settings, content);
+  const keywords = settings.seo_keywords?.split(',').map((k: string) => k.trim()).filter(Boolean);
+
   // Default OpenGraph Image or fallback
   const ogImage = settings.seo_og_image || `${SITE_URL}/opengraph-image`;
 
@@ -159,30 +138,23 @@ export default async function RootLayout({
     getBadges(),
   ]);
   const accent = settings?.accent_color || 'primary';
-  const pattern = settings?.background_pattern || 'dots';
   const gaId = settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const clarityId = settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 
   return (
-    <html lang="en" className="scroll-smooth" data-accent={accent} suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased relative min-h-screen`} suppressHydrationWarning>
+    <html lang="en" data-accent={accent} suppressHydrationWarning>
+      <body className={`${schibsted.variable} ${jetbrainsMono.variable} font-sans`} suppressHydrationWarning>
         {/* SEO Structured Data & Analytics (client-safe in body) */}
         <StructuredData
           profilePhotoUrl={settings.profile_photo_url}
           identity={settings.identity}
           credentials={content.hero?.credentials}
+          content={content}
           badges={content.awards ? badges : null}
-          description={settings.seo_description}
+          description={siteSummary(settings, content)}
           dateModified={lastModified?.toISOString()}
         />
         <DeferredAnalytics measurementId={gaId} clarityId={clarityId} />
-        {/* Sections fade in from script. Without script they must still show. */}
-        <noscript>
-          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
-        </noscript>
-        {/* Global Background Pattern */}
-        <BackgroundPattern pattern={pattern} />
-
         {/* Offline Connection Indicator */}
         <OfflineIndicator />
 

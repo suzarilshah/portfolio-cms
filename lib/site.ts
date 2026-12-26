@@ -25,8 +25,7 @@ export const PERSON = {
     'https://twitter.com/suzarilshah',
     'https://blog.suzarilshah.uk',
     'https://mvp.microsoft.com/en-us/PublicProfile/5005264',
-    'https://www.docker.com/captains/muhammad-suzaril-shah/',
-    'https://sessionize.com/suzaril-shah',
+    'https://sessionize.com/suzarilshah',
   ],
 } as const;
 

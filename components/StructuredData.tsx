@@ -2,6 +2,7 @@ import React from 'react';
 import { LD_IDS, mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { activeCertifications } from '@/lib/badges';
+import { allRoles, isCurrent } from '@/lib/faq';
 
 // Sanitize string to prevent XSS
 function sanitizeString(str: any): string {
@@ -41,7 +42,7 @@ const FALLBACK_CREDENTIALS = [
   {
     '@type': 'EducationalOccupationalCredential',
     name: 'Docker Captain',
-    url: 'https://www.docker.com/captains/muhammad-suzaril-shah/',
+    url: 'https://www.docker.com/captains/',
     recognizedBy: { '@type': 'Organization', name: 'Docker Inc.' },
   },
 ];
@@ -52,6 +53,8 @@ interface StructuredDataProps {
   identity?: SiteIdentity | null;
   /** Hero credentials, reused so the page and its JSON-LD claim the same things. */
   credentials?: { label?: string; issuer?: string; url?: string }[] | null;
+  /** Visible sections. Awards, schools, employers and skills come from them. */
+  content?: Record<string, any> | null;
   /** Credly badges, for certifications. */
   badges?: { title?: unknown }[] | null;
   description?: string;
@@ -78,6 +81,7 @@ export function StructuredData({
   profilePhotoUrl,
   identity,
   credentials,
+  content,
   badges,
   description,
   dateModified,
@@ -108,6 +112,18 @@ export function StructuredData({
       ...(issuer ? { recognizedBy: { '@type': 'Organization', name: issuer } } : {}),
     }));
 
+  const list = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+  const unique = (names: unknown[]) => [...new Set(names.map(sanitizeString).filter(Boolean))];
+  const organizations = (type: string, names: string[]) => names.map((orgName) => ({ '@type': type, name: orgName }));
+
+  const employers = unique([employer, ...allRoles(content ?? {}).filter(isCurrent).map((role) => role.company)]);
+  const schools = unique(list(content?.education?.items).map((item) => item.institution || item.school));
+  const awards = unique(list(content?.awards?.items).map((item) => (item.year ? `${item.title} (${item.year})` : item.title)));
+  const skills = unique([
+    ...list(content?.about?.skills),
+    ...list(content?.skills?.categories).flatMap((category) => list(category?.skills)),
+  ]);
+
   const person = {
     '@type': 'Person',
     '@id': LD_IDS.person,
@@ -129,63 +145,10 @@ export function StructuredData({
     },
     nationality: { '@type': 'Country', name: 'Malaysia' },
     sameAs: mergeProfiles(identity?.same_as),
-    worksFor: [
-      employer === 'Swift'
-        ? {
-            '@type': 'Organization',
-            name: 'Swift',
-            url: 'https://www.swift.com',
-            description: 'Global provider of secure financial messaging services',
-          }
-        : { '@type': 'Organization', name: employer },
-      {
-        '@type': 'NGO',
-        name: 'Yayasan Insan Prihatin',
-        url: 'https://www.insanprihatin.org',
-      },
-    ],
-    alumniOf: [
-      {
-        '@type': 'CollegeOrUniversity',
-        name: 'Universiti Kuala Lumpur',
-        sameAs: 'https://www.unikl.edu.my',
-      },
-      {
-        '@type': 'EducationalOrganization',
-        name: 'German-Malaysian Institute',
-      },
-    ],
-    knowsAbout: [
-      'Microsoft Azure',
-      'Azure Cloud Architecture',
-      'Azure AI',
-      'Azure OpenAI',
-      'Generative AI',
-      'Kubernetes',
-      'Docker',
-      'DevOps',
-      'Platform Engineering',
-      'Cloud Native',
-      'Container Orchestration',
-      'CI/CD',
-      'Infrastructure as Code',
-      'Terraform',
-      'Amazon Web Services',
-      'IoT Solutions',
-      'Project Management',
-      'Agile',
-      'Python',
-      'TypeScript',
-      'Next.js',
-    ],
-    award: [
-      'Microsoft AI & Azure MVP',
-      'Docker Captain',
-      'Windows Insider MVP (2023)',
-      'Microsoft Gold Student Ambassador (2022)',
-      'Imagine Cup Runner Up - Top 4 Asia (2022)',
-      'ITEX Silver Medal (2021)',
-    ],
+    worksFor: organizations('Organization', employers),
+    ...(schools.length ? { alumniOf: organizations('EducationalOrganization', schools) } : {}),
+    ...(skills.length ? { knowsAbout: skills } : {}),
+    ...(awards.length ? { award: awards } : {}),
     hasCredential: [
       ...(credentialSchema.length > 0 ? credentialSchema : FALLBACK_CREDENTIALS),
       ...certificationSchema,

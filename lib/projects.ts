@@ -46,3 +46,26 @@ export function normalizeProject(row: any): ProjectRow {
       .filter(Boolean),
   };
 }
+
+/**
+ * The address of a project's own page: `/work/octo-8`.
+ *
+ * The id at the end is what finds the project. The title is there to be read,
+ * so a changed title does not break a link that someone already sent.
+ */
+export function projectSlug({ id, title }: { id: number; title: string }): string {
+  const words = title
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 60);
+  return words ? `${words}-${id}` : String(id);
+}
+
+export const projectPath = (project: { id: number; title: string }): string => `/work/${projectSlug(project)}`;
+
+export function findProject<T extends { id: number }>(projects: T[], slug: string): T | undefined {
+  const id = slug.match(/(?:^|-)(\d+)$/)?.[1];
+  return id ? projects.find((project) => String(project.id) === id) : undefined;
+}

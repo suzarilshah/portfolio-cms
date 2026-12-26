@@ -47,7 +47,9 @@ export function middleware(request: NextRequest) {
   const preflight = isApi && request.method === 'OPTIONS';
   const response = preflight ? new NextResponse(null, { status: 204 }) : NextResponse.next();
 
-  addFullSecurityHeaders(response);
+  // Stack Auth runs on these pages only. See withCSP.
+  const hasStackAuth = /^\/(admin|handler)(\/|$)/.test(pathname);
+  addFullSecurityHeaders(response, hasStackAuth ? { allowEval: true } : undefined);
   if (isApi) addCORSHeaders(response, request.headers.get('origin'));
   return response;
 }

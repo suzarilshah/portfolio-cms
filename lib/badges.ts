@@ -16,12 +16,18 @@ function termHasEnded(name: string, year: number): boolean {
   return term !== null && Number(term[2]) < year;
 }
 
+/** False for a badge that Credly calls expired, and for a term that is over. */
+export function isActiveBadge(badge: { title?: unknown } | null | undefined, year = new Date().getFullYear()): boolean {
+  const { name } = parseBadge(badge?.title);
+  return name !== '' && !/\(expired\)/i.test(name) && !termHasEnded(name, year);
+}
+
 /** Certifications still in force, in the owner's order. */
 export function activeCertifications(
   badges: { title?: unknown }[] | null | undefined,
   year = new Date().getFullYear()
 ): { name: string; issuer: string }[] {
   return (Array.isArray(badges) ? badges : [])
-    .map((badge) => parseBadge(badge?.title))
-    .filter(({ name }) => name && !/\(expired\)/i.test(name) && !termHasEnded(name, year));
+    .filter((badge) => isActiveBadge(badge, year))
+    .map((badge) => parseBadge(badge.title));
 }

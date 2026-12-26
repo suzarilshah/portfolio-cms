@@ -11,7 +11,7 @@ from Postgres; `/admin` is the editor that writes to it.
 | Database | Neon Postgres via `pg` |
 | Auth | Stack Auth (`@stackframe/stack`), cookie token store |
 | File storage | Vercel Blob, public store `portfolio-assets` (sin1) |
-| Styling | Tailwind + custom design system, Framer Motion |
+| Styling | Tailwind over `tokens.css` on the public page, `studio.css` in the admin (Framer Motion in the admin only) |
 | Hosting | Vercel project `portfolio-cms`, team Yayasan Insan Prihatin → `suzarilshah.uk` |
 
 ## Commands
@@ -70,17 +70,30 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/faq` | `lib/faq.ts`, also its FAQPage JSON-LD |
 | `/resume.json` | `lib/resume.ts` (JSON Resume) |
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
+| `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
+| `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; fonts in `assets/fonts` |
 | `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` |
 | JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
 
 `/` and `/faq` return markdown to a client that sends `Accept: text/markdown`
 (`middleware.ts`). All of it is generated from visible CMS content. Do not
 hardcode a role, credential or certification: an expired one was once claimed
-this way. `activeCertifications()` in `lib/badges.ts` is the filter.
+this way. `siteSummary()` in `lib/summary.ts` writes the description when none is
+saved. `activeCertifications()` in `lib/badges.ts` is the filter.
 
-Components live in two directories, and the split is load-bearing for imports:
+### Public design
+
+`tokens.css` holds every colour, size, radius and duration of the public page. Use
+its Tailwind names (`text-ink`, `text-lead`, `bg-surface`), not a raw value. House
+rules: one typeface (Schibsted Grotesk), six text sizes with 14px as the smallest,
+one accent, no gradients, no blur, no uppercase labels, no scroll reveals. Every
+dated list is a `Ledger`, so all dates share one column.
+
+Components live in these directories, and the split is load-bearing for imports:
 
 - `app/components/` — page sections (Hero, About, Experience, …)
+- `components/public/` — the small parts of the public page (`Action`, `TextLink`,
+  `Ledger`, `Fold`, `CopyButton`, `Notice`)
 - `components/` — reusable widgets (`ProjectsShowcase`, `SkillsMatrix`,
   `StructuredData`, backgrounds)
 
@@ -154,6 +167,8 @@ Read this before touching anything under `lib/security/`.
 - **Reads are private too.** CMS `GET` routes pass `{ requireAdmin: true }`: they
   return drafts, revisions and hidden sections. `badges` is the one exception.
   `tests/api-access.test.ts` fails if a new one is left open.
+- **CSP** is in `lib/security/headers.ts`. Only `/admin` and `/handler` get
+  `unsafe-eval`, because Stack Auth stops without it. Never give it to a public page.
 - **CORS** echoes one listed origin, or sends nothing. See `addCORSHeaders`.
 - **Allowlist config.** `ADMIN_EMAILS`, comma-separated. Unset falls back to
   `OWNER_EMAIL`, so a missing variable locks the CMS down rather than opening it.

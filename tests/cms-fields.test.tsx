@@ -8,11 +8,14 @@ vi.mock('@/lib/site-data', () => ({ getSections, getBadges: async () => [], getS
 import Home from '@/app/page';
 import AboutSection, { DEFAULT_ABOUT } from '@/app/components/AboutSection';
 import CommunitySection from '@/app/components/CommunitySection';
+import ContactSection from '@/app/components/ContactSection';
+import ExperienceSection from '@/app/components/ExperienceSection';
 import HeroSection from '@/app/components/HeroSection';
 import Navigation from '@/app/components/Navigation';
 import GridBackground from '@/components/GridBackground';
 import ProjectsGrid from '@/components/ProjectsGrid';
 import { ABOUT_INTEREST_ICONS, interestIcon } from '@/lib/content/about';
+import { DEFAULT_CONTACT } from '@/lib/content/contact';
 import { SecurityValidator } from '@/lib/security/validation';
 
 const html = (node: ReactElement) => renderToStaticMarkup(node);
@@ -53,11 +56,20 @@ describe('hero fields', () => {
     expect(chip({ since: '2023', issuer: 'Microsoft' })).toContain('>Microsoft · 2023<');
   });
 
-  it('skip blank rotating phrases, in the save and in the preview', () => {
-    const typing_phrases = ['Architect', '', '  '];
-    expect(saved('hero', { typing_phrases }).typing_phrases).toEqual(['Architect']);
-    expect(html(<HeroSection content={{ typing_phrases }} />)).toContain('<span class="sr-only">Architect</span>');
-    expect(html(<HeroSection content={{ typing_phrases: [''] }} />)).not.toContain('typing-cursor');
+  it('list the focus phrases once, without blank ones or a credential again', () => {
+    const typing_phrases = ['Architect', '', '  ', 'docker captain'];
+    const credentials = [{ label: 'Docker Captain' }];
+    expect(saved('hero', { typing_phrases }).typing_phrases).toEqual(['Architect', 'docker captain']);
+    const page = html(<HeroSection content={{ typing_phrases, credentials }} />);
+    expect(page.match(/aria-label="Focus".*?<\/ul>/)?.[0].match(/<li/g)).toHaveLength(1);
+    expect(page).toContain('<li>Architect</li>');
+    expect(html(<HeroSection content={{ typing_phrases: [''] }} />)).not.toContain('aria-label="Focus"');
+  });
+
+  it('name the person in the heading, and claim a job only when one is saved', () => {
+    const heading = (identity: object) => html(<HeroSection settings={{ identity }} />);
+    expect(heading({ name: 'Ada', job_title: 'Engineer', employer: 'Acme', locality: 'Penang' })).toMatch(/<h1.*Ada.*<\/h1>.*Engineer at Acme, Penang/);
+    expect(heading({ name: 'Ada', locality: 'Penang' })).not.toContain('Penang');
   });
 });
 
@@ -71,7 +83,7 @@ describe('about fields', () => {
     const content = saved('about', { skills: [], interests: [], quote: { text: '', attribution: 'Someone' } });
     expect(content).toEqual({ skills: [], interests: [], quote: { text: '' } });
     const page = html(<AboutSection content={content} />);
-    for (const text of ['Technical Expertise', 'Beyond Tech', '&quot;', 'Someone']) expect(page).not.toContain(text);
+    for (const text of ['Technical Expertise', 'Beyond Tech', '“', 'Someone']) expect(page).not.toContain(text);
   });
 
   it('draw a different icon for each choice in the editor', () => {
@@ -112,7 +124,7 @@ describe('menu', () => {
   it('uses the standard links only when none were ever saved', () => {
     expect(html(<Navigation settings={{ nav_items: null }} />)).toContain('>Publications</a>');
     const empty = html(<Navigation settings={{ nav_items: [] }} />);
-    expect(empty.match(/<a /g)).toHaveLength(1); // The logo.
+    expect(empty.match(/<a /g)).toHaveLength(2); // The skip link and the logo.
     expect(empty).not.toContain('Open menu');
   });
 });
@@ -132,24 +144,77 @@ describe('the #home link', () => {
   });
 });
 
-describe('background grid', () => {
-  const grid = (gridIntensity?: number) =>
-    html(<GridBackground gridIntensity={gridIntensity} />).match(/grid-pattern[^"]*?opacity:([\d.]+)/)?.[1];
+describe('background', () => {
+  const style = (props: object) => html(<GridBackground {...props} />);
+  const strength = (intensity?: number) => style({ intensity }).match(/hero-grid"[^>]*?opacity:([\d.]+)/)?.[1];
 
   it('follows the slider from nothing to full', () => {
-    expect([0, 55, 100].map(grid)).toEqual(['0', '0.7', '1']);
-    expect(grid()).toBe('0.7');
+    expect([0, 55, 100].map(strength)).toEqual(['0', '0.7', '1']);
+    expect(strength()).toBe('0.7');
+  });
+
+  it('changes with each pattern and each colour', () => {
+    const patterns = ['none', 'dots', 'cubes', 'circuit', 'texture', 'hexagons', 'topography'];
+    expect(new Set(patterns.map((pattern) => style({ pattern }))).size).toBe(patterns.length);
+    expect(style({ color: 'emerald' })).not.toBe(style({ color: 'indigo' }));
   });
 });
 
-describe('event details', () => {
-  const detail = (link?: string) => {
-    const event = { id: 1, title: 'Talk', topic: 'Agents', venue: 'Penang', date: '2026', link };
-    return html(<CommunitySection content={{ communityEvents: [event] }} />).match(/<span class="([^"]*)">Agents · Penang/)?.[1];
-  };
+describe('events', () => {
+  const page = (event: object, today = '2026-06-15') =>
+    html(<CommunitySection today={today} content={{ communityEvents: [{ id: 1, title: 'Talk', ...event }] }} />);
 
-  it('stay visible in a row that a keyboard cannot reach', () => {
-    expect(detail()).not.toContain('sr-only');
-    expect(detail('https://x.example')).toContain('lg:group-focus-visible:not-sr-only');
+  it('show the topic and the venue without a hover', () => {
+    for (const link of [undefined, 'https://x.example']) {
+      const text = page({ topic: 'Agents', role: 'Speaker', venue: 'Penang', link });
+      expect(text).toContain('>Agents</p>');
+      expect(text).toContain('>Speaker, Penang</p>');
+    }
+  });
+
+  it('stop being upcoming when their date is over', () => {
+    const upcoming = (date: string) => page({ type: 'upcoming', date }).includes('Upcoming');
+    expect(['2025', 'May 2026', 'June 2026', '2026', 'March 2027'].map(upcoming)).toEqual([false, false, true, true, true]);
+  });
+});
+
+describe('contact fields', () => {
+  const page = (content: object) => html(<ContactSection content={saved('contact', content)} />);
+
+  it('draw the saved heading and intro', () => {
+    const text = page({ eyebrow: 'Hire me', heading: 'Tell me more.', description: 'Open to work.' });
+    for (const part of ['>Hire me</p>', '>Tell me more.</h2>', '>Open to work.</p>']) expect(text).toContain(part);
+  });
+
+  it('use a default for a field that was never saved, and nothing for an empty one', () => {
+    expect(html(<ContactSection content={{}} />)).toContain('>GitHub</a>');
+    const text = page({ github: '', bookingUrl: '', heading: '' });
+    expect(text).not.toContain('>GitHub</a>');
+    expect(text).not.toContain('Book a call');
+    expect(text).toContain(DEFAULT_CONTACT.heading.replace("'", '&#x27;'));
+  });
+
+  it('read the older names', () => {
+    const text = html(<ContactSection content={{ title: 'Old', subtitle: 'Row', booking_url: 'https://book.example' }} />);
+    for (const part of ['>Old</h2>', '>Row</p>', 'https://book.example']) expect(text).toContain(part);
+  });
+});
+
+describe('experience fields', () => {
+  const role = { company: 'Acme', role: 'Lead', period: '2022-2024', description: 'x'.repeat(400), tags: [] };
+
+  it('show each role, the whole text and the facts of a project', () => {
+    const content = {
+      work_experience: [role],
+      project_management: [{ ...role, team_size: '12', budget: '$1M', tools: ['Jira'], methodologies: ['Scrum'], key_achievements: ['Shipped'] }],
+    };
+    const text = html(<ExperienceSection content={content} />);
+    for (const part of ['2022–2024', role.description, '>12<', '>$1M<', '>Jira<', '>Scrum<', '>Shipped<']) expect(text).toContain(part);
+  });
+
+  it('show the focus line unless it is switched off', () => {
+    const content = { typing_phrases: ['Cloud', ' '] };
+    expect(html(<ExperienceSection content={content} />)).toContain('>Cloud</p>');
+    expect(html(<ExperienceSection content={{ ...content, show_typing_effect: false }} />)).not.toContain('>Cloud</p>');
   });
 });

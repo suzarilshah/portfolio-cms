@@ -674,24 +674,21 @@ export class SecurityValidator {
         sanitized.curved_text_repeat = Math.min(Math.max(parseInt(content.curved_text_repeat) || 3, 1), 5);
       }
 
-      // Handle Contact section fields
-      if (content.bookingUrl) {
-        sanitized.bookingUrl = this.sanitizeHtml(content.bookingUrl.trim().substring(0, 500));
-      }
-      if (content.email) {
+      // Contact section. An empty value is kept: it hides that line, where no
+      // value at all means the default one. The texts are handled below.
+      if (typeof content.email === 'string') {
         sanitized.email = this.sanitizeHtml(content.email.trim().substring(0, 200));
       }
-      if (content.linkedin) {
-        sanitized.linkedin = this.sanitizeHtml(content.linkedin.trim().substring(0, 500));
-      }
-      if (content.github) {
-        sanitized.github = this.sanitizeHtml(content.github.trim().substring(0, 500));
-      }
-      if (content.twitter) {
-        sanitized.twitter = this.sanitizeHtml(content.twitter.trim().substring(0, 500));
-      }
-      if (content.website) {
-        sanitized.website = this.sanitizeHtml(content.website.trim().substring(0, 500));
+      for (const key of ['bookingUrl', 'linkedin', 'github', 'twitter', 'website'] as const) {
+        if (typeof content[key] !== 'string') continue;
+        const url = content[key].trim();
+        if (url.length > this.MAX_URL_LENGTH) {
+          errors.push(`The ${key} link must have max ${this.MAX_URL_LENGTH} characters`);
+        } else if (url && !this.isSafeHttpUrl(url)) {
+          errors.push(`The ${key} link must start with https://`);
+        } else {
+          sanitized[key] = url;
+        }
       }
 
       // Skills section: header copy plus the capability matrix. `icon` and
@@ -699,9 +696,9 @@ export class SecurityValidator {
       if (content.eyebrow) {
         sanitized.eyebrow = this.sanitizeHtml(String(content.eyebrow).trim().substring(0, 100));
       }
-      // The Work header has no default for these two, so an empty value is kept.
-      // Without it the editor would show its starting text again.
-      if (sectionKey === 'projects') {
+      // An empty value is kept in these two sections. Without it the editor
+      // would show its starting text again.
+      if (sectionKey === 'projects' || sectionKey === 'contact') {
         for (const key of ['eyebrow', 'description'] as const) {
           if (content[key] === '') sanitized[key] = '';
         }

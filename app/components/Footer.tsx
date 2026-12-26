@@ -1,14 +1,4 @@
-'use client';
-
-/**
- * The footer.
- *
- * The previous one carried two links to `#` — "Privacy Policy" and "Terms of
- * Service" — which scrolled nowhere, and a third hardcoded to LinkedIn. Dead
- * links in a footer are the kind of thing nobody notices until a recruiter
- * clicks one, so the list now comes from `site_settings.footer` and a link
- * with no destination simply is not rendered.
- */
+import CmsLogo from '@/components/public/CmsLogo';
 
 export interface FooterContent {
   tagline?: string;
@@ -23,61 +13,51 @@ interface FooterProps {
   sectionBase?: string;
 }
 
+/**
+ * The links come from `site_settings.footer`. A link without a destination is
+ * left out: this footer once had two that scrolled nowhere.
+ */
 export default function Footer({ content, settings, sectionBase = '' }: FooterProps) {
-  const logoText = settings?.logo_text || 'SUZARIL';
-  const logoHighlight = settings?.logo_highlight || 'SHAH';
-
   const links = (content?.links ?? []).filter(
     (link): link is { label: string; href: string } => !!link?.label && !!link?.href
   );
+  const words = { logo_text: settings?.logo_text, logo_highlight: settings?.logo_highlight };
+  const linkLook =
+    'inline-flex min-h-11 items-center whitespace-nowrap underline-offset-4 transition-colors duration-150 hover:text-accent hover:underline';
 
   return (
-    <footer className="border-t border-slate-200/80 py-12 sm:py-14">
-      <div className="mx-auto max-w-6xl px-5 sm:px-8">
-        <div className="flex flex-col gap-8 sm:flex-row sm:items-start sm:justify-between">
-          <div className="max-w-sm">
-            <p className="font-display text-[17px] font-bold tracking-tight">
-              <span className="text-slate-900">{logoText}</span>{' '}
-              <span className="text-primary-600">{logoHighlight}</span>
-            </p>
-            {content?.tagline && (
-              <p className="mt-2.5 text-[14px] leading-relaxed text-slate-600">{content.tagline}</p>
-            )}
-          </div>
-
-          {links.length > 0 && (
-            <nav aria-label="Footer">
-              <ul className="flex flex-wrap gap-x-6 gap-y-2.5">
-                {links.map((link) => (
-                  <li key={link.href + link.label}>
-                    <a
-                      href={link.href.startsWith('#') ? sectionBase + link.href : link.href}
-                      {...(link.href.startsWith('#')
-                        ? {}
-                        : { target: '_blank', rel: 'noreferrer' })}
-                      className="text-[14px] text-slate-600 transition-colors hover:text-slate-900"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-          )}
-        </div>
-
-        <div className="mt-10 flex flex-col gap-2 border-t border-slate-200/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="font-mono text-[11px] text-slate-500">
-            © {new Date().getFullYear()} {logoText} {logoHighlight}
-            <span aria-hidden> · </span>
-            <a href="/faq" className="underline-offset-4 hover:text-slate-900 hover:underline">
-              Questions and answers
-            </a>
+    <footer className="border-t border-rule">
+      <div className="river flex flex-col gap-x-10 gap-y-4 py-8 text-note lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <p className="text-base">
+            <CmsLogo settings={words} />
           </p>
-          {content?.note && (
-            <p className="font-mono text-[11px] text-slate-500">{content.note}</p>
-          )}
+          <p className="mt-1 text-pretty text-muted">
+            © {new Date().getFullYear()}
+            {content?.tagline && <> · {content.tagline}</>}
+            {content?.note && <> {content.note}</>}
+          </p>
         </div>
+        <nav aria-label="Footer">
+          <ul className="flex flex-wrap gap-x-6">
+            {links.map(({ label, href }) => (
+              <li key={href + label}>
+                <a
+                  href={href.startsWith('#') ? sectionBase + href : href}
+                  {...(href.startsWith('#') ? {} : { target: '_blank', rel: 'noopener noreferrer' })}
+                  className={linkLook}
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+            <li>
+              <a href="/faq" className={linkLook}>
+                Questions and answers
+              </a>
+            </li>
+          </ul>
+        </nav>
       </div>
     </footer>
   );
