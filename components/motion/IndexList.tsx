@@ -29,8 +29,9 @@ import { ArrowUpRight } from 'lucide-react';
  * you are actually looking at, which is the only one you were reading anyway.
  *
  * Touch and reduced-motion get an honest fallback: no hover preview, with the
- * detail rendered inline underneath each row instead. A reveal nobody can
- * trigger is a reveal that hides content.
+ * detail rendered inline underneath each row instead. So does a row with no
+ * link, because a keyboard cannot reach it. A linked row shows its detail inline
+ * on keyboard focus. A reveal nobody can trigger is a reveal that hides content.
  */
 
 export interface IndexListItem {
@@ -87,7 +88,7 @@ export default function IndexList({
   }, []);
 
   const interactive = pointerFine && !reduce;
-  const active = items.find((item) => item.id === hovered) || null;
+  const active = items.find((item) => item.id === hovered && item.href) || null;
 
   const handleMove = (event: React.PointerEvent<HTMLUListElement>) => {
     if (!interactive || !listRef.current) return;
@@ -116,8 +117,6 @@ export default function IndexList({
                 ? { href: item.href, target: '_blank', rel: 'noreferrer' }
                 : {})}
               onPointerEnter={() => interactive && setHovered(item.id)}
-              onFocus={() => setHovered(item.id)}
-              onBlur={() => setHovered(null)}
               className={`group flex items-baseline gap-5 py-6 transition-opacity duration-300 sm:gap-8 sm:py-7 ${
                 dimmed ? 'opacity-35' : 'opacity-100'
               } ${item.href ? 'cursor-pointer' : ''}`}
@@ -142,13 +141,15 @@ export default function IndexList({
                   {item.title}
                 </span>
 
-                {/* The panel is for a mouse on a wide screen, and is hidden
-                    from screen readers. Everyone else reads the detail here,
-                    crawlers included. */}
+                {/* The panel is for a mouse on a wide screen, over a linked
+                    row, and is hidden from screen readers. Everyone else reads
+                    the detail here, crawlers included. */}
                 {item.detail && (
                   <span
                     className={`mt-2 block max-w-[60ch] text-[14px] leading-relaxed text-slate-600 ${
-                      interactive ? 'lg:sr-only' : ''
+                      interactive && item.href
+                        ? 'lg:sr-only lg:group-focus-visible:not-sr-only lg:group-focus-visible:mt-2'
+                        : ''
                     }`}
                   >
                     {item.detail}

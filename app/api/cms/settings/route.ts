@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
 import { SecurityValidator } from '@/lib/security/validation';
+import { publicContentChanged } from '@/lib/publish';
+
+const { MAX_URL_LENGTH } = SecurityValidator;
 
 /**
  * Normalise a list of `{ label, href }` links.
@@ -10,24 +13,24 @@ import { SecurityValidator } from '@/lib/security/validation';
  * the same rule as everywhere else: a same-page fragment, or an absolute
  * http(s) URL. A link that survives with no destination is dropped rather
  * than rendered as a dead one — the public site has carried two of those
- * ("Privacy Policy", "Terms of Service", both pointing at `#`).
+ * ("Privacy Policy", "Terms of Service", both pointing at `#`). One that is too
+ * long is an error, because a link cut short leads to the wrong place.
  */
-function sanitizeLinks(value: unknown, max: number): { label: string; href: string }[] {
+function sanitizeLinks(value: unknown, max: number, errors: string[]): { label: string; href: string }[] {
   if (!Array.isArray(value)) return [];
   return value
     .map((item: any) => {
       const label = item?.label ? String(item.label).trim().substring(0, 60) : '';
       const raw = typeof item?.href === 'string' ? item.href.trim() : '';
-      const href =
-        /^#[\w-]{1,60}$/.test(raw) || SecurityValidator.isSafeHttpUrl(raw)
-          ? raw.substring(0, 300)
-          : '';
+      if (raw.length > MAX_URL_LENGTH) {
+        errors.push(`The link "${label}" must have max ${MAX_URL_LENGTH} characters`);
+      }
+      const href = SecurityValidator.isLinkHref(raw) ? raw : '';
       return { label, href };
     })
     .filter((link) => link.label && link.href)
     .slice(0, max);
 }
-import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async () => {
   try {
@@ -62,15 +65,18 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       : 30;
     const background_grid_intensity = typeof body.background_grid_intensity === 'number'
       ? Math.max(0, Math.min(100, Math.round(body.background_grid_intensity)))
-      : 14;
+      : 55;
 
     // Chrome that used to be hardcoded in components. Each is normalised here
     // rather than trusted: these values end up in hrefs on the public page.
-    const nav_items = sanitizeLinks(body.nav_items, 8);
+    const errors: string[] = [];
+    // Null means the menu was never set, so the page uses its standard links.
+    // An empty list means the owner removed them all.
+    const nav_items = Array.isArray(body.nav_items) ? sanitizeLinks(body.nav_items, 8, errors) : null;
     const footer = {
       tagline: body.footer?.tagline ? String(body.footer.tagline).substring(0, 200) : '',
       note: body.footer?.note ? String(body.footer.note).substring(0, 200) : '',
-      links: sanitizeLinks(body.footer?.links, 6),
+      links: sanitizeLinks(body.footer?.links, 6, errors),
     };
     const identity = {
       name: body.identity?.name ? String(body.identity.name).substring(0, 120) : '',
@@ -81,10 +87,16 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       same_as: Array.isArray(body.identity?.same_as)
         ? body.identity.same_as
             .filter((url: unknown) => SecurityValidator.isSafeHttpUrl(url))
-            .map((url: string) => url.trim().substring(0, 300))
+            .map((url: string) => url.trim())
             .slice(0, 10)
         : [],
     };
+    if (identity.same_as.some((url: string) => url.length > MAX_URL_LENGTH)) {
+      errors.push(`A profile link must have max ${MAX_URL_LENGTH} characters`);
+    }
+    if (errors.length > 0) {
+      return NextResponse.json({ error: errors.join('. ') }, { status: 400 });
+    }
 
     // Ensure expected columns exist (self-heal if migrations haven't run)
     try {
@@ -101,7 +113,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         ADD COLUMN IF NOT EXISTS background_pattern TEXT DEFAULT 'dots',
         ADD COLUMN IF NOT EXISTS background_svg_color TEXT DEFAULT 'blue',
         ADD COLUMN IF NOT EXISTS background_overlay_opacity INTEGER DEFAULT 30,
-        ADD COLUMN IF NOT EXISTS background_grid_intensity INTEGER DEFAULT 14,
+        ADD COLUMN IF NOT EXISTS background_grid_intensity INTEGER DEFAULT 55,
         ADD COLUMN IF NOT EXISTS nav_items JSONB,
         ADD COLUMN IF NOT EXISTS footer JSONB,
         ADD COLUMN IF NOT EXISTS identity JSONB;
@@ -138,7 +150,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         seo_title, seo_description, seo_keywords, seo_og_image,
         background_pattern, background_svg_color, background_overlay_opacity,
         background_grid_intensity,
-        JSON.stringify(nav_items), JSON.stringify(footer), JSON.stringify(identity),
+        nav_items && JSON.stringify(nav_items), JSON.stringify(footer), JSON.stringify(identity),
         1
       ]
     );

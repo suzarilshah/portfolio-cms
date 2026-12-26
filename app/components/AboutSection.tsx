@@ -2,8 +2,12 @@
 
 import { motion } from 'framer-motion';
 import CmsImage from '@/components/CmsImage';
+import { interestIcon, type AboutInterestIcon } from '@/lib/content/about';
 import { PERSON } from '@/lib/site';
-import { User, Code, Heart, Coffee, Gamepad, Music, Tv } from 'lucide-react';
+import {
+  BookOpen, Camera, Code, Coffee, Dumbbell, Gamepad, Heart, Music, Plane, Sparkles, Tv, User,
+  type LucideIcon,
+} from 'lucide-react';
 
 const skills = [
   'Azure Cloud', 'DevOps', 'Docker', 'Kubernetes', 'CI/CD',
@@ -11,16 +15,17 @@ const skills = [
   'IoT Solutions', 'AI Integration', 'System Architecture'
 ];
 
-const interests = [
-  { icon: Gamepad, label: 'Gaming' },
-  { icon: Tv, label: 'Sci-Fi Series' },
-  { icon: Music, label: 'Music' },
-  { icon: Coffee, label: 'Coffee' }
-];
-
-/** Icon name to component, for interests chosen in the CMS. */
-const INTEREST_ICONS: Record<string, any> = {
-  Gamepad, Tv, Music, Coffee, Code, Heart, User,
+/** One entry for each name the editor offers; the type fails if one is missing. */
+const INTEREST_ICONS: Record<AboutInterestIcon, LucideIcon> = {
+  gaming: Gamepad,
+  tv: Tv,
+  music: Music,
+  coffee: Coffee,
+  reading: BookOpen,
+  travel: Plane,
+  photography: Camera,
+  fitness: Dumbbell,
+  sparkle: Sparkles,
 };
 
 export interface AboutContent {
@@ -46,22 +51,26 @@ export const DEFAULT_ABOUT = {
     text: 'Aut inveniam viam aut faciam.',
     attribution: 'I shall either find a way or make one',
   },
-  interests: interests.map((item) => ({ label: item.label, icon: item.icon.displayName || 'Code' })),
+  interests: [
+    { label: 'Gaming', icon: 'gaming' },
+    { label: 'Sci-Fi Series', icon: 'tv' },
+    { label: 'Music', icon: 'music' },
+    { label: 'Coffee', icon: 'coffee' },
+  ],
 };
 
 export default function AboutSection({ content, settings }: { content?: AboutContent, settings?: any }) {
   const bio = content?.bio || DEFAULT_ABOUT.bio;
-  const skillsList = content?.skills?.length ? content.skills : skills;
+  // Defaults are for a field that was never saved. An empty list or quote was
+  // cleared by the owner, so its block is left out.
+  const skillsList = content?.skills ?? skills;
   const eyebrow = content?.eyebrow || DEFAULT_ABOUT.eyebrow;
   const heading = content?.heading?.trim();
-  const quote = content?.quote?.text ? content.quote : DEFAULT_ABOUT.quote;
-  // Fall back to the hardcoded set so the row of icons never renders empty.
-  const interestList = content?.interests?.length
-    ? content.interests.map((item) => ({
-        label: item.label || '',
-        icon: INTEREST_ICONS[item.icon || ''] || Code,
-      }))
-    : interests;
+  const quote = content?.quote ?? DEFAULT_ABOUT.quote;
+  const interestList = (content?.interests ?? DEFAULT_ABOUT.interests).map((item) => ({
+    label: item.label || '',
+    icon: INTEREST_ICONS[interestIcon(item.icon)],
+  }));
   const profilePhoto = settings?.profile_photo_url;
 
   return (
@@ -92,16 +101,18 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
             </div>
             
             {/* Quote Card */}
-            <div className="absolute -bottom-8 -right-8 max-w-xs bg-white p-6 rounded-xl shadow-xl border border-slate-100 hidden md:block">
-              <p className="font-serif italic text-slate-700 mb-2">
-                &quot;{quote.text}&quot;
-              </p>
-              {quote.attribution && (
-                <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
-                  {quote.attribution}
+            {quote.text?.trim() && (
+              <div className="absolute -bottom-8 -right-8 max-w-xs bg-white p-6 rounded-xl shadow-xl border border-slate-100 hidden md:block">
+                <p className="font-serif italic text-slate-700 mb-2">
+                  &quot;{quote.text}&quot;
                 </p>
-              )}
-            </div>
+                {quote.attribution && (
+                  <p className="text-xs text-slate-500 font-medium uppercase tracking-wider">
+                    {quote.attribution}
+                  </p>
+                )}
+              </div>
+            )}
           </motion.div>
 
           {/* Right Column - Content */}
@@ -131,37 +142,41 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
             </div>
 
             {/* Skills */}
-            <div className="mb-10">
-              <h3 className="font-display text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <Code size={20} className="text-primary-500" />
-                Technical Expertise
-              </h3>
-              <div className="flex flex-wrap gap-2">
-                {skillsList.map((skill: string) => (
-                  <span key={skill} className="badge">
-                    {skill}
-                  </span>
-                ))}
+            {skillsList.length > 0 && (
+              <div className="mb-10">
+                <h3 className="font-display text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <Code size={20} className="text-primary-500" />
+                  Technical Expertise
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  {skillsList.map((skill: string) => (
+                    <span key={skill} className="badge">
+                      {skill}
+                    </span>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Personal Interests */}
-            <div>
-              <h3 className="font-display text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
-                <Heart size={20} className="text-primary-500" />
-                Beyond Tech
-              </h3>
-              <div className="flex gap-6">
-                {interestList.map((item, index) => (
-                  <div key={index} className="flex flex-col items-center gap-2 text-slate-500 hover:text-primary-600 transition-colors group">
-                    <div className="p-3 rounded-full bg-slate-50 group-hover:bg-primary-50 transition-colors">
-                      <item.icon size={20} />
+            {interestList.length > 0 && (
+              <div>
+                <h3 className="font-display text-xl font-bold text-slate-900 mb-4 flex items-center gap-2">
+                  <Heart size={20} className="text-primary-500" />
+                  Beyond Tech
+                </h3>
+                <div className={`flex gap-6 ${interestList.length > 4 ? 'flex-wrap' : ''}`}>
+                  {interestList.map((item, index) => (
+                    <div key={index} className="flex flex-col items-center gap-2 text-slate-500 hover:text-primary-600 transition-colors group">
+                      <div className="p-3 rounded-full bg-slate-50 group-hover:bg-primary-50 transition-colors">
+                        <item.icon size={20} />
+                      </div>
+                      <span className="text-xs font-medium">{item.label}</span>
                     </div>
-                    <span className="text-xs font-medium">{item.label}</span>
-                  </div>
-                ))}
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
           </motion.div>
         </div>
       </div>

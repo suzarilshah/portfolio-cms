@@ -23,6 +23,8 @@ export interface SectionFrameProps {
   /** Two-digit index shown in the margin. Pass the position in render order. */
   index?: number;
   title: string;
+  /** The small line above the title, for a section that has one in the CMS. */
+  eyebrow?: string;
   /** Set right of the title on wide screens. Keep it to a line or two. */
   standfirst?: string;
   /** Words in the title to tint with the accent. */
@@ -49,10 +51,11 @@ export interface SectionFrameProps {
 export function SectionHeading({
   index,
   title,
+  eyebrow,
   standfirst,
   highlight,
   className = '',
-}: Pick<SectionFrameProps, 'index' | 'title' | 'standfirst' | 'highlight'> & {
+}: Pick<SectionFrameProps, 'index' | 'title' | 'eyebrow' | 'standfirst' | 'highlight'> & {
   className?: string;
 }) {
   return (
@@ -62,18 +65,23 @@ export function SectionHeading({
           {typeof index === 'number' && (
             <span
               aria-hidden
-              className="mt-[0.7em] shrink-0 font-mono text-[11px] tabular-nums tracking-[0.18em] text-slate-500"
+              className={`${eyebrow ? '' : 'mt-[0.7em]'} shrink-0 font-mono text-[11px] tabular-nums tracking-[0.18em] text-slate-500`}
             >
               {String(index).padStart(2, '0')}
             </span>
           )}
-          <KineticHeading
-            as="h2"
-            text={title}
-            highlight={highlight}
-            stagger={0.045}
-            className="max-w-[14ch] text-balance font-display text-[34px] font-bold leading-[1.02] tracking-[-0.035em] text-slate-900 sm:text-[44px] lg:text-[56px]"
-          />
+          <div>
+            {eyebrow && (
+              <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.18em] text-slate-500">{eyebrow}</p>
+            )}
+            <KineticHeading
+              as="h2"
+              text={title}
+              highlight={highlight}
+              stagger={0.045}
+              className="max-w-[14ch] text-balance font-display text-[34px] font-bold leading-[1.02] tracking-[-0.035em] text-slate-900 sm:text-[44px] lg:text-[56px]"
+            />
+          </div>
         </div>
 
         {standfirst && (

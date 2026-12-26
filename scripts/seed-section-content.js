@@ -63,10 +63,17 @@ async function seed() {
         continue;
       }
 
-      await pool.query(
-        'UPDATE content_sections SET content = $1::jsonb, updated_at = NOW() WHERE section_key = $2',
+      // Checked again in the write, in case the CMS saved this section since
+      // the read above.
+      const { rowCount } = await pool.query(
+        `UPDATE content_sections SET content = $1::jsonb, updated_at = NOW()
+          WHERE section_key = $2 AND (content IS NULL OR content::jsonb = '{}'::jsonb)`,
         [JSON.stringify(content), key]
       );
+      if (rowCount === 0) {
+        console.log(`· ${key}: got content meanwhile, leaving it alone`);
+        continue;
+      }
       console.log(`✓ ${key}: seeded ${Object.keys(content).length} fields`);
     }
 

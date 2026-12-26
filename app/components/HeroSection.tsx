@@ -23,10 +23,10 @@ export interface HeroContent {
   curved_text?: string;
   /** The credential belt. Kept from the redesign at your request. */
   credentials?: HeroCredential[];
-  /** Retired fields, declared so old rows do not fail validation on save. */
-  tagline?: string;
   primary_cta?: { label?: string; href?: string };
   secondary_cta?: { label?: string; href?: string };
+  /** Retired fields, declared so old rows do not fail validation on save. */
+  tagline?: string;
   highlight?: string[];
 }
 
@@ -35,9 +35,8 @@ export interface HeroContent {
  * them. The editor and this component must agree on field names or the CMS
  * writes to keys nothing renders.
  *
- * `tagline`, `primary_cta` and `secondary_cta` are kept because the editor
- * still offers them; this layout uses `subheadline` and its own buttons, so
- * `tagline` is read as a fallback for `subheadline` rather than ignored.
+ * `tagline` is read as a fallback for `subheadline`, for rows that still have
+ * it. An uploaded resume replaces the secondary button.
  */
 export const DEFAULT_HERO = {
   headline: 'Building the Future of',
@@ -65,15 +64,15 @@ const DEFAULT_CREDENTIALS: HeroCredential[] = [
 ];
 
 function CredentialChip({ credential }: { credential: HeroCredential }) {
+  const detail = [credential.issuer, credential.since].filter(Boolean).join(' · ');
   const body = (
     <>
       <span className="block whitespace-nowrap text-[14px] font-semibold leading-tight text-slate-900">
         {credential.label}
       </span>
-      {credential.issuer && (
+      {detail && (
         <span className="mt-0.5 block whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.08em] text-slate-500">
-          {credential.issuer}
-          {credential.since ? ` · ${credential.since}` : ''}
+          {detail}
         </span>
       )}
     </>
@@ -100,6 +99,16 @@ function CredentialChip({ credential }: { credential: HeroCredential }) {
   );
 }
 
+/** A saved button, with the default for a part that is empty. */
+function resolveCta(
+  saved: { label?: string; href?: string } | undefined,
+  fallback: { label: string; href: string }
+) {
+  const label = saved?.label?.trim() || fallback.label;
+  const href = saved?.href?.trim() || fallback.href;
+  return { label, href, ...(href.startsWith('#') ? {} : { target: '_blank', rel: 'noopener noreferrer' }) };
+}
+
 interface Settings {
   resume_url?: string;
   [key: string]: any;
@@ -120,7 +129,10 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
   // the strapline whichever field the editor happens to save.
   const subheadline = content?.subheadline || content?.tagline || DEFAULT_HERO.subheadline;
   const description = content?.description || "Muhammad Suzaril Shah - Senior IT Systems Engineer at Swift specializing in Azure Cloud Architecture, Kubernetes orchestration, DevOps automation, and IoT cloud solutions. Microsoft MVP & Docker Captain driving digital transformation across Southeast Asia.";
-  const typingPhrases = content?.typing_phrases || defaultTypingPhrases;
+  // A blank line in the editor is not a phrase: it would pause on nothing.
+  const typingPhrases = (content?.typing_phrases || defaultTypingPhrases).filter((phrase) => phrase.trim());
+  const { label: primaryLabel, ...primaryLink } = resolveCta(content?.primary_cta, DEFAULT_HERO.primary_cta);
+  const { label: secondaryLabel, ...secondaryLink } = resolveCta(content?.secondary_cta, DEFAULT_HERO.secondary_cta);
   const credentials = content?.credentials?.length ? content.credentials : DEFAULT_CREDENTIALS;
   const resumeUrl = settings?.resume_url;
   const [showEmailModal, setShowEmailModal] = useState(false);
@@ -153,14 +165,16 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
               <span className="sr-only">{PERSON.name}: </span>
               {headline}
             </h1>
-            <div className="font-display text-2xl sm:text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight text-primary-600 leading-[1.1] mt-2 min-h-[1.2em]">
-              <TypingEffect
-                phrases={typingPhrases}
-                typingSpeed={80}
-                deletingSpeed={40}
-                pauseDuration={2500}
-              />
-            </div>
+            {typingPhrases.length > 0 && (
+              <div className="font-display text-2xl sm:text-3xl md:text-5xl lg:text-6xl xl:text-7xl font-bold tracking-tight text-primary-600 leading-[1.1] mt-2 min-h-[1.2em]">
+                <TypingEffect
+                  phrases={typingPhrases}
+                  typingSpeed={80}
+                  deletingSpeed={40}
+                  pauseDuration={2500}
+                />
+              </div>
+            )}
           </div>
 
           {/* Professional Summary */}
@@ -180,10 +194,10 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
               className="hero-fade md:col-span-5 flex flex-col gap-3 sm:gap-4 w-full"
             >
               <a
-                href="#contact"
+                {...primaryLink}
                 className="group inline-flex items-center justify-between px-6 sm:px-8 py-3 sm:py-4 bg-slate-900 text-white rounded-full hover:bg-primary-600 transition-all duration-300 shadow-lg hover:shadow-primary-500/25 hover:scale-105"
               >
-                <span className="font-medium text-base sm:text-lg">Schedule Consultation</span>
+                <span className="font-medium text-base sm:text-lg">{primaryLabel}</span>
                 <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
               </a>
 
@@ -197,10 +211,10 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
                 </button>
               ) : (
                 <a
-                  href="#experience"
+                  {...secondaryLink}
                   className="group inline-flex items-center justify-between px-6 sm:px-8 py-3 sm:py-4 bg-white border border-slate-200 text-slate-900 rounded-full hover:border-primary-200 hover:bg-slate-50 transition-all duration-300 hover:scale-105"
                 >
-                  <span className="font-medium text-base sm:text-lg">View Expertise</span>
+                  <span className="font-medium text-base sm:text-lg">{secondaryLabel}</span>
                   <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
                 </a>
               )}

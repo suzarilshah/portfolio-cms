@@ -212,7 +212,9 @@ export default function CommunitySection({ content, index }: { content?: any; in
                     <IndexList
                       visibleCount={showAllEvents ? undefined : 4}
                       items={displayCommunityEvents.map((event: any, idx: number) => ({
-                        id: String(event.id ?? idx),
+                        // Not event.id: saved events can share one, and the
+                        // hover panel then shows the wrong event.
+                        id: String(idx),
                         title: event.title,
                         kicker: [event.type === 'upcoming' && 'Upcoming', event.role].filter(Boolean).join(' · '),
                         meta: event.date,

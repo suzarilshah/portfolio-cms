@@ -376,7 +376,8 @@ export default function ProjectsGrid({
         <SectionHeading
           index={index}
           title={title || 'Systems I have shipped'}
-          standfirst={description || eyebrow}
+          eyebrow={eyebrow}
+          standfirst={description}
         />
 
         <ul className={`grid grid-cols-1 gap-5 ${columns}`}>

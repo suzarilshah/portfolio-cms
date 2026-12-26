@@ -1,4 +1,4 @@
-import { ABOUT_INTEREST_ICONS, DEFAULT_INTEREST_ICON } from '@/lib/content/about';
+import { interestIcon } from '@/lib/content/about';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -47,6 +47,14 @@ export class SecurityValidator {
     } catch {
       return false;
     }
+  }
+
+  /** A longer URL is refused. Cutting it could turn a valid link into a broken one. */
+  static readonly MAX_URL_LENGTH = 500;
+
+  /** A same-page fragment or an absolute http(s) URL: all that a CMS link may be. */
+  static isLinkHref(value: string): boolean {
+    return /^#[\w-]{1,60}$/.test(value) || this.isSafeHttpUrl(value);
   }
 
   // Input validation for project data
@@ -381,19 +389,21 @@ export class SecurityValidator {
       // The pull quote beside the About portrait.
       if (content.quote && typeof content.quote === 'object') {
         const quote: any = {};
-        if (content.quote.text) {
-          quote.text = this.sanitizeHtml(String(content.quote.text).trim().substring(0, 300));
+        // An empty text is kept: it says "hide the quote", where no quote at
+        // all means the default one.
+        if (typeof content.quote.text === 'string') {
+          quote.text = this.sanitizeHtml(content.quote.text.trim().substring(0, 300));
         }
-        if (content.quote.attribution) {
+        if (quote.text && content.quote.attribution) {
           quote.attribution = this.sanitizeHtml(
             String(content.quote.attribution).trim().substring(0, 200)
           );
         }
-        if (quote.text) sanitized.quote = quote;
+        if ('text' in quote) sanitized.quote = quote;
       }
 
       // "Beyond tech" interests. `icon` is a closed set the renderer looks up,
-      // so an unknown name here would render nothing — it falls back instead.
+      // so an unknown name falls back.
       if (content.interests && Array.isArray(content.interests)) {
         sanitized.interests = content.interests
           .slice(0, 6)
@@ -402,11 +412,7 @@ export class SecurityValidator {
             if (item?.label) {
               out.label = this.sanitizeHtml(String(item.label).trim().substring(0, 40));
             }
-            if (item?.icon && (ABOUT_INTEREST_ICONS as readonly string[]).includes(String(item.icon))) {
-              out.icon = String(item.icon);
-            } else if (item?.label) {
-              out.icon = DEFAULT_INTEREST_ICON;
-            }
+            out.icon = interestIcon(item?.icon);
             return out;
           })
           .filter((item: any) => item.label);
@@ -523,6 +529,7 @@ export class SecurityValidator {
         sanitized.typing_phrases = content.typing_phrases
           .filter((item: any) => typeof item === 'string' && item.length <= 100)
           .map((item: string) => this.sanitizeHtml(item.trim()))
+          .filter(Boolean)
           .slice(0, 20); // Max 20 phrases
       }
 
@@ -552,7 +559,12 @@ export class SecurityValidator {
               out.since = this.sanitizeHtml(String(credential.since).trim().substring(0, 20));
             }
             if (credential?.url && this.isSafeHttpUrl(credential.url)) {
-              out.url = String(credential.url).trim().substring(0, 500);
+              const url = String(credential.url).trim();
+              if (url.length > this.MAX_URL_LENGTH) {
+                errors.push(`The link of "${out.label || 'a credential'}" must have max ${this.MAX_URL_LENGTH} characters`);
+              } else {
+                out.url = url;
+              }
             }
             return out;
           })
@@ -570,8 +582,10 @@ export class SecurityValidator {
           // clicked thing on the page; it must not become a javascript: sink.
           if (typeof cta.href === 'string') {
             const href = cta.href.trim();
-            if (/^#[\w-]{1,60}$/.test(href) || this.isSafeHttpUrl(href)) {
-              out.href = href.substring(0, 500);
+            if (href.length > this.MAX_URL_LENGTH) {
+              errors.push(`A button link must have max ${this.MAX_URL_LENGTH} characters`);
+            } else if (this.isLinkHref(href)) {
+              out.href = href;
             }
           }
           if (out.label || out.href) sanitized[key] = out;
@@ -684,6 +698,13 @@ export class SecurityValidator {
       // `color` are closed sets because the renderer looks them up in a map.
       if (content.eyebrow) {
         sanitized.eyebrow = this.sanitizeHtml(String(content.eyebrow).trim().substring(0, 100));
+      }
+      // The Work header has no default for these two, so an empty value is kept.
+      // Without it the editor would show its starting text again.
+      if (sectionKey === 'projects') {
+        for (const key of ['eyebrow', 'description'] as const) {
+          if (content[key] === '') sanitized[key] = '';
+        }
       }
       if (content.heading) {
         sanitized.heading = this.sanitizeHtml(String(content.heading).trim().substring(0, 200));

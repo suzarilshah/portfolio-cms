@@ -8,6 +8,7 @@ vi.mock('@/lib/publish', () => ({ publicContentChanged }));
 
 import { POST as restoreProject } from '@/app/api/cms/projects/history/route';
 import { POST as saveSection } from '@/app/api/cms/sections/route';
+import { POST as saveSettings } from '@/app/api/cms/settings/route';
 import { migrateRoles } from '@/lib/content/experience';
 
 const post = (body: unknown) =>
@@ -31,6 +32,37 @@ describe('section save', () => {
     query.mockRejectedValueOnce(new Error('down'));
     await saveSection(post({ section_key: 'contact', content: { title: 'Hello' } }));
     expect(publicContentChanged).not.toHaveBeenCalled();
+  });
+});
+
+describe('settings save', () => {
+  const save = async (body: object) => {
+    query.mockResolvedValue([{ id: 1 }]);
+    const response = await saveSettings(post(body));
+    const update = query.mock.calls.find(([sql]) => String(sql).includes('UPDATE site_settings'));
+    return { response, navItems: update?.[1][15], identity: update && JSON.parse(update[1][17]) };
+  };
+
+  it('keeps "never set" apart from "all links removed"', async () => {
+    expect((await save({ nav_items: null })).navItems).toBeNull();
+    query.mockReset();
+    expect((await save({ nav_items: [] })).navItems).toBe('[]');
+  });
+
+  it('refuses a link that is too long, and writes nothing', async () => {
+    const href = `https://x.example/${'a'.repeat(500)}`;
+    for (const body of [{ nav_items: [{ label: 'Docs', href }] }, { footer: { links: [{ label: 'Docs', href }] } }, { identity: { same_as: [href] } }]) {
+      const { response } = await save(body);
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toMatch(/max 500 characters/);
+    }
+    expect(query).not.toHaveBeenCalled();
+    expect(publicContentChanged).not.toHaveBeenCalled();
+  });
+
+  it('keeps a profile link of 400 characters whole', async () => {
+    const url = `https://x.example/${'a'.repeat(382)}`;
+    expect((await save({ identity: { same_as: [url] } })).identity.same_as).toEqual([url]);
   });
 });
 

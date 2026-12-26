@@ -18,7 +18,8 @@ const navItems = [
 ];
 
 /**
- * CMS links win over the list above when `site_settings.nav_items` is set.
+ * CMS links win over the list above when `site_settings.nav_items` is set. An
+ * empty list is a choice too: the owner removed every link.
  *
  * The look here is the original, but the links stay database-driven: a
  * hardcoded list is exactly how a link to a deleted #blog section survived on
@@ -29,14 +30,13 @@ function resolveNavItems(raw: unknown) {
   if (!Array.isArray(raw)) return navItems;
   const iconFor = (href: string) =>
     navItems.find((item) => item.href === href)?.icon || Home;
-  const items = raw
+  return raw
     .filter(
       (item: any) =>
         item && typeof item.label === 'string' && typeof item.href === 'string'
     )
     .slice(0, 8)
     .map((item: any) => ({ name: item.label, href: item.href, icon: iconFor(item.href) }));
-  return items.length > 0 ? items : navItems;
 }
 
 export default function Navigation({ settings }: { settings?: any }) {
@@ -138,14 +138,16 @@ export default function Navigation({ settings }: { settings?: any }) {
             </div>
 
             {/* Mobile Menu Button */}
-            <motion.button
-              whileTap={{ scale: 0.9 }}
-              onClick={() => setIsOpen(!isOpen)}
-              className="md:hidden p-3 rounded-full hover:bg-slate-100 text-slate-900 transition-colors touch-target"
-              aria-label={isOpen ? 'Close menu' : 'Open menu'}
-            >
-              {isOpen ? <X size={24} /> : <Menu size={24} />}
-            </motion.button>
+            {items.length > 0 && (
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setIsOpen(!isOpen)}
+                className="md:hidden p-3 rounded-full hover:bg-slate-100 text-slate-900 transition-colors touch-target"
+                aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              >
+                {isOpen ? <X size={24} /> : <Menu size={24} />}
+              </motion.button>
+            )}
           </div>
         </div>
       </nav>

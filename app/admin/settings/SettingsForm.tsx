@@ -98,6 +98,7 @@ function SiteChromeFields({
         </div>
         <p className="mb-4 text-[13px] leading-relaxed text-[var(--muted)]">
           The links in the floating nav, in order. Up to eight.
+          {settings.nav_items === null && ' None are saved yet, so the site shows its standard links.'}
         </p>
         <LinkListEditor
           links={settings.nav_items ?? []}
@@ -221,9 +222,10 @@ export default function SettingsForm() {
     // New background settings
     background_svg_color: 'blue',
     background_overlay_opacity: 50,
-    background_grid_intensity: 14,
-    // Chrome that used to be hardcoded in the page components.
-    nav_items: [] as SiteLink[],
+    background_grid_intensity: 55,
+    // Chrome that used to be hardcoded in the page components. Null until the
+    // menu is set, so that saving another setting does not empty it.
+    nav_items: null as SiteLink[] | null,
     footer: { tagline: '', note: '', links: [] as SiteLink[] },
     identity: {
       name: '',
@@ -236,6 +238,7 @@ export default function SettingsForm() {
   });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [uploadingField, setUploadingField] = useState<string | null>(null);
 
   useEffect(() => {
@@ -250,7 +253,12 @@ export default function SettingsForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await saveSettings();
+    setSaveError('');
+    try {
+      await saveSettings();
+    } catch (error) {
+      setSaveError((error as Error).message);
+    }
   };
 
   const saveSettings = async (payload?: any) => {
@@ -685,7 +693,10 @@ export default function SettingsForm() {
 
       <SiteChromeFields settings={settings} setSettings={setSettings} />
 
-      <div className="flex justify-end pt-4">
+      <div className="flex items-center justify-end gap-4 pt-4">
+          {saveError && (
+            <p role="alert" className="text-[13px] text-[var(--danger)]">Not saved. {saveError}</p>
+          )}
           <button 
             type="submit" 
             disabled={saving}

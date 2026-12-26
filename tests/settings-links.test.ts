@@ -1,21 +1,9 @@
 import { describe, it, expect } from 'vitest';
 import { SecurityValidator } from '@/lib/security/validation';
 
-/**
- * The nav and footer link rule, mirrored from app/api/cms/settings/route.ts.
- *
- * It is duplicated here rather than exported because the route is a module
- * with side effects (it builds a secure handler at import time) and pulling
- * it into a test would drag the database client in with it. The rule is four
- * lines; the risk of drift is smaller than the risk of an untested href
- * allowlist.
- */
-function linkHref(raw: unknown): string {
-  const value = typeof raw === 'string' ? raw.trim() : '';
-  return /^#[\w-]{1,60}$/.test(value) || SecurityValidator.isSafeHttpUrl(value)
-    ? value.substring(0, 300)
-    : '';
-}
+/** The rule for nav and footer links, and for the hero buttons. */
+const linkHref = (value: unknown) =>
+  SecurityValidator.isLinkHref(value as string) ? value : '';
 
 describe('nav and footer hrefs', () => {
   it('accepts same-page fragments', () => {

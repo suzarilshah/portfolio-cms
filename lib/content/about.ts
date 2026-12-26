@@ -27,3 +27,13 @@ export type AboutInterestIcon = (typeof ABOUT_INTEREST_ICONS)[number];
 
 /** What an unknown or missing icon name falls back to. */
 export const DEFAULT_INTEREST_ICON: AboutInterestIcon = 'sparkle';
+
+/**
+ * A saved icon name as one of the names above. Older content used the icon
+ * component's own name, such as `Gamepad` or `Tv`.
+ */
+export function interestIcon(name: unknown): AboutInterestIcon {
+  const key = String(name ?? '').toLowerCase();
+  if (key === 'gamepad') return 'gaming';
+  return ABOUT_INTEREST_ICONS.find((icon) => icon === key) ?? DEFAULT_INTEREST_ICON;
+}
