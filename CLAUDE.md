@@ -21,7 +21,7 @@ npm run dev         # dev server
 npm run build       # production build
 npm run typecheck   # tsc --noEmit
 npm run lint        # eslint (next/core-web-vitals)
-npm test            # vitest, tests/**/*.test.ts
+npm test            # vitest, tests/**/*.test.{ts,tsx}
 npm run test:scripts  # node:test suite for the storage migration script
 ```
 
@@ -55,6 +55,10 @@ would be cached in its place.
 
 Lists that fold ("show all") keep every item in the HTML and use `hidden`, so a
 crawler that cannot press the button still reads them.
+
+**Do not add `app/loading.tsx`.** It wraps the public pages too, and Next then
+sends "Loading..." with the real page in a hidden block that only JavaScript
+reveals. The sign-in and admin screens have their own loading files.
 
 ### Agent and SEO files
 
@@ -172,7 +176,7 @@ renderer looks up, and fall back rather than erroring.
 
 - API routes are always wrapped in `createSecureAPIHandler`. Don't export a bare
   handler — it would skip rate limiting, CSRF and authorization.
-- Tests go in `tests/` as `*.test.ts` (vitest). The `scripts/` suite uses
+- Tests go in `tests/` as `*.test.ts` or `*.test.tsx` (vitest). The `scripts/` suite uses
   `node:test` and has its own runner; `vitest.config.mts` scopes `include` to keep
   them apart.
 - Public images from the CMS use `components/CmsImage.tsx`. It optimises known

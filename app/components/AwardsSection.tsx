@@ -126,154 +126,82 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
 
           {/* Awards Grid */}
           <div className="lg:col-span-8">
-            {items.length > 6 && !showAllAwards ? (
-              <div className="relative">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {items.slice(0, 6).map((award: any, index: number) => {
-                    const Icon = getIcon(award.icon);
-                    const CardContent = (
-                      <>
-                        <div className="flex justify-between items-start mb-6">
-                          <div className="p-3 bg-primary-50 rounded-xl group-hover:bg-primary-600 transition-colors duration-500">
-                              <Icon className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors duration-500" />
-                          </div>
-                          <span className="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
-                            {award.year}
-                          </span>
-                        </div>
-
-                        <h3 className="font-display text-xl font-bold text-slate-900 mb-2 group-hover:text-primary-600 transition-colors duration-300">
-                          {award.title}
-                        </h3>
-                        <p className="text-sm font-bold text-slate-500 mb-4 uppercase tracking-wide group-hover:text-slate-400 transition-colors">
-                          {award.issuer}
-                        </p>
-                        <p className="text-slate-600 text-sm leading-relaxed group-hover:text-slate-500 transition-colors">
-                          {award.description}
-                        </p>
-
-                        {award.link && (
-                          <div className="mt-6 flex items-center text-sm font-medium text-primary-600 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
-                              View Recognition <ExternalLink className="ml-2 w-4 h-4" />
-                          </div>
-                        )}
-                      </>
-                    );
-
-                    const cardClasses = "group p-8 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-primary-200 transition-all duration-500 h-full flex flex-col relative overflow-hidden";
-
-                    return (
-                      <motion.div
-                        key={index}
-                        initial={{ opacity: 0, y: 20 }}
-                        whileInView={{ opacity: 1, y: 0 }}
-                        viewport={{ once: true }}
-                        transition={{ delay: index * 0.1 }}
-                      >
-                          {award.link ? (
-                              <a href={award.link} target="_blank" rel="noopener noreferrer" className={cardClasses}>
-                                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary-100/50 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                                  {CardContent}
-                              </a>
-                          ) : (
-                              <div className={cardClasses}>
-                                  <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary-100/50 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                                  {CardContent}
-                              </div>
-                          )}
-                      </motion.div>
-                    );
-                  })}
-                </div>
-
-                {/* Gradient overlay matching Experience section */}
-                {!showAllAwards && (
-                    <div className="absolute bottom-full w-full h-32 bg-gradient-to-t from-slate-50 via-slate-50/80 to-transparent pointer-events-none" />
-                )}
-
-                {/* View More Button - matching Experience section */}
-                <div className="mt-8 flex justify-center relative z-20">
-                    <button
-                        onClick={() => setShowAllAwards(true)}
-                        className="group flex items-center gap-2 px-8 py-3 bg-white border border-slate-200 rounded-full shadow-lg text-slate-900 font-medium hover:border-primary-500 hover:text-primary-600 transition-all duration-300 hover:-translate-y-1"
-                    >
-                        View More Recognition
-                        <ChevronDown size={16} className="group-hover:translate-y-0.5 transition-transform" />
-                    </button>
-                </div>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                {items.map((award: any, index: number) => {
-                  const Icon = getIcon(award.icon);
-                  const CardContent = (
-                    <>
-                      <div className="flex justify-between items-start mb-6">
-                        <div className="p-3 bg-primary-50 rounded-xl group-hover:bg-primary-600 transition-colors duration-500">
-                            <Icon className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors duration-500" />
-                        </div>
-                        <span className="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
-                          {award.year}
-                        </span>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Folded awards stay in the HTML, so a crawler reads them. */}
+              {items.map((award: any, index: number) => {
+                const Icon = getIcon(award.icon);
+                const CardContent = (
+                  <>
+                    <div className="flex justify-between items-start mb-6">
+                      <div className="p-3 bg-primary-50 rounded-xl group-hover:bg-primary-600 transition-colors duration-500">
+                          <Icon className="w-6 h-6 text-primary-600 group-hover:text-white transition-colors duration-500" />
                       </div>
+                      <span className="font-mono text-sm text-slate-600 bg-slate-100 px-2 py-1 rounded-md group-hover:bg-slate-800 group-hover:text-slate-300 transition-colors duration-500">
+                        {award.year}
+                      </span>
+                    </div>
 
-                      <h3 className="font-display text-xl font-bold text-slate-900 mb-2 group-hover:text-primary-600 transition-colors duration-300">
-                        {award.title}
-                      </h3>
-                      <p className="text-sm font-bold text-slate-500 mb-4 uppercase tracking-wide group-hover:text-slate-400 transition-colors">
-                        {award.issuer}
-                      </p>
-                      <p className="text-slate-600 text-sm leading-relaxed group-hover:text-slate-500 transition-colors">
-                        {award.description}
-                      </p>
+                    <h3 className="font-display text-xl font-bold text-slate-900 mb-2 group-hover:text-primary-600 transition-colors duration-300">
+                      {award.title}
+                    </h3>
+                    <p className="text-sm font-bold text-slate-500 mb-4 uppercase tracking-wide group-hover:text-slate-400 transition-colors">
+                      {award.issuer}
+                    </p>
+                    <p className="text-slate-600 text-sm leading-relaxed group-hover:text-slate-500 transition-colors">
+                      {award.description}
+                    </p>
 
-                      {award.link && (
-                        <div className="mt-6 flex items-center text-sm font-medium text-primary-600 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
-                            View Recognition <ExternalLink className="ml-2 w-4 h-4" />
-                        </div>
+                    {award.link && (
+                      <div className="mt-6 flex items-center text-sm font-medium text-primary-600 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300">
+                          View Recognition <ExternalLink className="ml-2 w-4 h-4" />
+                      </div>
+                    )}
+                  </>
+                );
+
+                const cardClasses = "group p-8 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-primary-200 transition-all duration-500 h-full flex flex-col relative overflow-hidden";
+
+                return (
+                  <motion.div
+                    key={index}
+                    hidden={!showAllAwards && index >= 6}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: (index % 6) * 0.1 }}
+                  >
+                      {award.link ? (
+                          <a href={award.link} target="_blank" rel="noopener noreferrer" className={cardClasses}>
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary-100/50 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                              {CardContent}
+                          </a>
+                      ) : (
+                          <div className={cardClasses}>
+                              <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary-100/50 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                              {CardContent}
+                          </div>
                       )}
-                    </>
-                  );
+                  </motion.div>
+                );
+              })}
 
-                  const cardClasses = "group p-8 bg-white rounded-2xl border border-slate-100 shadow-sm hover:shadow-xl hover:border-primary-200 transition-all duration-500 h-full flex flex-col relative overflow-hidden";
-
-                  return (
-                    <motion.div
-                      key={index}
-                      initial={{ opacity: 0, y: 20 }}
-                      whileInView={{ opacity: 1, y: 0 }}
-                      viewport={{ once: true }}
-                      transition={{ delay: index * 0.1 }}
-                    >
-                        {award.link ? (
-                            <a href={award.link} target="_blank" rel="noopener noreferrer" className={cardClasses}>
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary-100/50 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                                {CardContent}
-                            </a>
-                        ) : (
-                            <div className={cardClasses}>
-                                <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-primary-100/50 to-transparent rounded-bl-full opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                                {CardContent}
-                            </div>
-                        )}
-                    </motion.div>
-                  );
-                })}
-
-                {/* Show Less Button - matching Experience section */}
-                {items.length > 6 && (
-                  <div className="col-span-1 md:col-span-2 mt-8 flex justify-center">
-                    <button
-                      onClick={() => setShowAllAwards(false)}
-                      className="group flex items-center gap-2 px-8 py-3 bg-white border border-slate-200 rounded-full shadow-lg text-slate-900 font-medium hover:border-primary-500 hover:text-primary-600 transition-all duration-300 hover:-translate-y-1"
-                    >
-                      Show Less
-                      <ChevronDown size={16} className="rotate-180 group-hover:-translate-y-0.5 transition-transform" />
-                    </button>
-                  </div>
-                )}
-              </div>
-            )}
+              {items.length > 6 && (
+                <div className="col-span-1 md:col-span-2 mt-8 flex justify-center">
+                  <button
+                    onClick={() => setShowAllAwards(!showAllAwards)}
+                    className="group flex items-center gap-2 px-8 py-3 bg-white border border-slate-200 rounded-full shadow-lg text-slate-900 font-medium hover:border-primary-500 hover:text-primary-600 transition-all duration-300 hover:-translate-y-1"
+                  >
+                    {showAllAwards ? 'Show Less' : 'View More Recognition'}
+                    <ChevronDown
+                      size={16}
+                      className={`transition-transform ${
+                        showAllAwards ? 'rotate-180 group-hover:-translate-y-0.5' : 'group-hover:translate-y-0.5'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

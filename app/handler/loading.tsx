@@ -3,12 +3,13 @@
 import { motion } from 'framer-motion';
 
 /**
- * Root Loading Component
+ * Loading screen for the sign-in pages, where Stack Auth's hooks suspend.
  *
- * Shown during page transitions and initial load.
- * Creates a smooth, branded loading experience.
+ * Keep it out of `app/`. There it wraps the public pages too: Next then sends
+ * "Loading..." with the real page in a hidden block that only JavaScript
+ * reveals, so a crawler without JavaScript sees no content.
  */
-export default function Loading() {
+export default function HandlerLoading() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-primary-50/30 flex items-center justify-center">
       {/* Background decoration */}

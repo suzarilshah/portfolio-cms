@@ -154,6 +154,7 @@ export default function CommunitySection({ content, index }: { content?: any; in
   const displayCommunityEvents = content?.communityEvents || communityEvents;
   const displayMlsaInvolvements = content?.mlsaInvolvements || mlsaInvolvements;
   const displayPastEvents = content?.pastEvents || pastEvents;
+  const visiblePast = showAllPast ? displayPastEvents.length : Math.min(6, displayPastEvents.length);
 
   useEffect(() => {
     const fetchSessions = async () => {
@@ -244,8 +245,15 @@ export default function CommunitySection({ content, index }: { content?: any; in
                     </h3>
                     
                     <div className="grid md:grid-cols-2 gap-x-8 gap-y-4">
-                        {displayPastEvents.slice(0, showAllPast ? undefined : 6).map((event: any, idx: number) => (
-                            <div key={idx} className="flex items-start gap-3 py-2 border-b border-slate-200 last:border-0">
+                        {/* Folded events stay in the HTML, so a crawler reads them.
+                            `hidden` and `flex` both set display, so use only one. */}
+                        {displayPastEvents.map((event: any, idx: number) => (
+                            <div
+                                key={idx}
+                                className={`${idx < visiblePast ? 'flex' : 'hidden'} items-start gap-3 py-2 ${
+                                    idx === visiblePast - 1 ? '' : 'border-b border-slate-200'
+                                }`}
+                            >
                                 <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-2 flex-shrink-0"></div>
                                 <div>
                                     <p className="text-slate-800 font-medium text-sm">{event.title}</p>
