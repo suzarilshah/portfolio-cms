@@ -1,7 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
-import { PERSON, SITE_URL } from '@/lib/site';
+import { PERSON } from '@/lib/site';
 import { getSettings, getVisibleContent } from '@/lib/site-data';
 
 export const revalidate = 300;
@@ -9,66 +7,122 @@ export const alt = `${PERSON.name}, portfolio`;
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-const font = (weight: 600 | 700) =>
-  readFile(join(process.cwd(), `assets/fonts/schibsted-grotesk-latin-${weight}-normal.woff`));
-
-/** The portrait as a data URL. The picture is still correct without it. */
-async function portrait(url: unknown): Promise<string | null> {
-  if (typeof url !== 'string' || !url.startsWith('https://')) return null;
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    const type = response.headers.get('content-type') ?? '';
-    // The two formats that the renderer can draw.
-    if (!response.ok || !/^image\/(jpeg|png)/.test(type)) return null;
-    return `data:${type};base64,${Buffer.from(await response.arrayBuffer()).toString('base64')}`;
-  } catch {
-    return null;
-  }
-}
+const PILLS = [
+  { background: 'rgba(59, 130, 246, 0.2)', color: '#93c5fd', border: '1px solid rgba(59, 130, 246, 0.3)' },
+  { background: 'rgba(139, 92, 246, 0.2)', color: '#c4b5fd', border: '1px solid rgba(139, 92, 246, 0.3)' },
+  { background: 'rgba(16, 185, 129, 0.2)', color: '#6ee7b7', border: '1px solid rgba(16, 185, 129, 0.3)' },
+];
 
 /**
  * The picture that LinkedIn, X and chat apps show for a link to this site.
  *
- * Every word comes from the CMS. An old version had a job title in the code,
- * and it stayed wrong after the job changed.
+ * The look is the first one this site had. Every word now comes from the CMS:
+ * that version had a job title in the code, and it stayed wrong after the job
+ * changed. A line with no saved text is left out.
  */
 export default async function Image() {
-  const [settings, content, semibold, bold] = await Promise.all([getSettings(), getVisibleContent(), font(600), font(700)]);
+  const [settings, content] = await Promise.all([getSettings(), getVisibleContent()]);
   const identity = settings.identity ?? {};
-  const photo = await portrait(settings.profile_photo_url);
   const role = [identity.job_title, identity.employer].filter(Boolean).join(' at ');
   const credentials: string[] = (content.hero?.credentials ?? [])
-    .map((credential: { label?: string }) => credential?.label)
-    .filter(Boolean)
+    .map((credential: { label?: string }) => credential?.label?.trim())
+    .filter(Boolean);
+  // The phrases under the headline, less any that the top line already says.
+  const phrases: string[] = (content.hero?.typing_phrases ?? [])
+    .map((phrase: unknown) => (typeof phrase === 'string' ? phrase.trim() : ''))
+    .filter((phrase: string) => phrase && !credentials.includes(phrase))
     .slice(0, 3);
 
-  // The renderer reads no CSS variables. These are the values of tokens.css in hex.
   return new ImageResponse(
     (
-      <div style={{ width: '100%', height: '100%', display: 'flex', background: '#ffffff', color: '#14161f' }}>
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '68px 60px 60px 72px' }}>
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ fontSize: 80, fontWeight: 700, lineHeight: 1.04, letterSpacing: '-0.025em' }}>
-              {identity.name || PERSON.name}
-            </div>
-            {role && <div style={{ marginTop: 28, fontSize: 34, fontWeight: 600, lineHeight: 1.3 }}>{role}</div>}
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', fontSize: 28, fontWeight: 600, lineHeight: 1.4, color: '#4a4f61' }}>
-            {credentials.length > 0 && <div>{credentials.join(', ')}</div>}
-            <div style={{ marginTop: 6 }}>{new URL(SITE_URL).host.replace(/^www\./, '')}</div>
-          </div>
+      <div
+        style={{
+          fontSize: 64,
+          background: 'linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0f172a 100%)',
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '60px',
+          textAlign: 'center',
+        }}
+      >
+        {/* Background pattern */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            opacity: 0.1,
+            backgroundImage:
+              'radial-gradient(circle at 25% 25%, white 2%, transparent 2%), radial-gradient(circle at 75% 75%, white 2%, transparent 2%)',
+            backgroundSize: '50px 50px',
+          }}
+        />
+
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '20px' }}>
+          {credentials.length > 0 && (
+            <span
+              style={{
+                color: '#60a5fa',
+                fontWeight: 800,
+                letterSpacing: '0.05em',
+                textTransform: 'uppercase',
+                fontSize: 28,
+                background: 'linear-gradient(90deg, #60a5fa, #a78bfa)',
+                backgroundClip: 'text',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent',
+              }}
+            >
+              {credentials.slice(0, 2).join(' & ')}
+            </span>
+          )}
+
+          <h1
+            style={{
+              color: 'white',
+              fontWeight: 900,
+              fontSize: 72,
+              lineHeight: 1.1,
+              margin: 0,
+              fontFamily: 'system-ui, sans-serif',
+            }}
+          >
+            {identity.name || PERSON.name}
+          </h1>
+
+          {role && (
+            <span style={{ color: '#94a3b8', fontSize: 32, fontWeight: 600, marginTop: '10px' }}>{role}</span>
+          )}
         </div>
-        {photo && (
-          <img src={photo} alt="" width={472} height={630} style={{ objectFit: 'cover' }} />
+
+        {phrases.length > 0 && (
+          <div style={{ position: 'absolute', bottom: 60, display: 'flex', gap: '16px' }}>
+            {phrases.map((phrase, index) => (
+              <span
+                key={phrase}
+                style={{ ...PILLS[index], padding: '12px 24px', borderRadius: 9999, fontSize: 20, fontWeight: 600 }}
+              >
+                {phrase}
+              </span>
+            ))}
+          </div>
         )}
+
+        {/* Bottom line */}
+        <div
+          style={{
+            position: 'absolute',
+            bottom: 30,
+            width: '200px',
+            height: 4,
+            background: 'linear-gradient(90deg, transparent, #3b82f6, transparent)',
+          }}
+        />
       </div>
     ),
-    {
-      ...size,
-      fonts: [
-        { name: 'Schibsted Grotesk', data: semibold, weight: 600 },
-        { name: 'Schibsted Grotesk', data: bold, weight: 700 },
-      ],
-    }
+    { ...size }
   );
 }

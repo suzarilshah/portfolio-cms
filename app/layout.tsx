@@ -6,24 +6,21 @@ import { getBadges, getLastModified, getSettings, getVisibleContent } from '@/li
 import { StructuredData } from '@/components/StructuredData';
 import { DeferredAnalytics } from '@/lib/analytics';
 import { SITE_URL, PERSON } from '@/lib/site';
+import BackgroundPattern from "./components/BackgroundPattern";
 import OfflineIndicator from "./components/OfflineIndicator";
 
-// One family for everything a visitor reads. Its capital I has serifs, so "AI"
-// and "IT" cannot be read as "Al" or "lT".
-const schibsted = localFont({
-  src: '../node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2',
-  weight: '400 900',
-  variable: '--font-schibsted',
+const inter = localFont({
+  src: '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
+  weight: '100 900',
+  variable: '--font-inter',
   display: 'swap',
 });
 
-// Only /admin uses this one, so a visitor's browser must not fetch it early.
 const jetbrainsMono = localFont({
   src: '../node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2',
   variable: '--font-jetbrains',
   display: 'swap',
   weight: '100 800',
-  preload: false,
 });
 
 // Public pages are cached at the edge and refreshed every five minutes. A CMS
@@ -138,12 +135,13 @@ export default async function RootLayout({
     getBadges(),
   ]);
   const accent = settings?.accent_color || 'primary';
+  const pattern = settings?.background_pattern || 'dots';
   const gaId = settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
   const clarityId = settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 
   return (
-    <html lang="en" data-accent={accent} suppressHydrationWarning>
-      <body className={`${schibsted.variable} ${jetbrainsMono.variable} font-sans`} suppressHydrationWarning>
+    <html lang="en" className="scroll-smooth" data-accent={accent} suppressHydrationWarning>
+      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased relative min-h-screen`} suppressHydrationWarning>
         {/* SEO Structured Data & Analytics (client-safe in body) */}
         <StructuredData
           profilePhotoUrl={settings.profile_photo_url}
@@ -155,6 +153,13 @@ export default async function RootLayout({
           dateModified={lastModified?.toISOString()}
         />
         <DeferredAnalytics measurementId={gaId} clarityId={clarityId} />
+        {/* Sections fade in from script. Without script they must still show. */}
+        <noscript>
+          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
+        {/* Global Background Pattern */}
+        <BackgroundPattern pattern={pattern} />
+
         {/* Offline Connection Indicator */}
         <OfflineIndicator />
 

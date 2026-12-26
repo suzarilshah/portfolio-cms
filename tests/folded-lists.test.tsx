@@ -11,10 +11,10 @@ describe('folded lists', () => {
     const pastEvents = Array.from({ length: 9 }, (_, i) => ({ title: `Past event ${i + 1}.`, date: '2024' }));
     const html = renderToStaticMarkup(<CommunitySection content={{ pastEvents }} />);
     for (const event of pastEvents) expect(html).toContain(event.title);
-    expect(html).toContain('Show all 9 talks');
+    expect(html).toContain('View 3 More Past Events');
   });
 
-  it('keeps every award in the HTML and hides those past the fifth', () => {
+  it('keeps every award in the HTML and hides those past the sixth', () => {
     const items = Array.from({ length: 8 }, (_, i) => ({
       title: `Award ${i + 1}.`,
       issuer: 'Issuer',
@@ -24,8 +24,8 @@ describe('folded lists', () => {
     }));
     const html = renderToStaticMarkup(<AwardsSection content={{ items }} />);
     for (const award of items) expect(html).toContain(award.title);
-    expect(html.match(/ hidden=""/g)).toHaveLength(3);
-    expect(html).toContain('Show all 8 awards');
+    expect(html.match(/ hidden=""/g)).toHaveLength(2);
+    expect(html).toContain('View More Recognition');
   });
 });
 
@@ -33,7 +33,7 @@ describe('links and details', () => {
   it('put event details in the HTML, and no "undefined" for a missing role', () => {
     const communityEvents = [{ id: 1, title: 'Talk', type: 'upcoming', topic: 'Agents', venue: 'Penang', date: '2026' }];
     const html = renderToStaticMarkup(<CommunitySection content={{ communityEvents }} />);
-    expect(html).toMatch(/>Agents<.*>Penang</);
+    expect(html).toContain('Agents · Penang');
     expect(html).not.toContain('undefined');
   });
 

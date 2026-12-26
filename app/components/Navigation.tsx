@@ -1,131 +1,199 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
-import { Menu, X } from 'lucide-react';
-import CmsLogo from '@/components/public/CmsLogo';
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Menu, X, Home, User, Briefcase, Award, BookOpen, Users, Mail } from 'lucide-react';
 
-interface NavItem {
-  name: string;
-  href: string;
-}
-
-const navItems: NavItem[] = [
-  { name: 'Home', href: '#home' },
-  { name: 'About', href: '#about' },
-  { name: 'Experience', href: '#experience' },
-  { name: 'Awards', href: '#awards' },
-  { name: 'Publications', href: '#publications' },
-  { name: 'Community', href: '#community' },
-  { name: 'Contact', href: '#contact' },
+// No #blog entry: that section was removed, so the link scrolled nowhere.
+// The real blog lives at blog.suzarilshah.uk and will be surfaced from its
+// own feed rather than by an anchor to a section that does not exist.
+const navItems = [
+  { name: 'Home', href: '#home', icon: Home },
+  { name: 'About', href: '#about', icon: User },
+  { name: 'Experience', href: '#experience', icon: Briefcase },
+  { name: 'Awards', href: '#awards', icon: Award },
+  { name: 'Publications', href: '#publications', icon: BookOpen },
+  { name: 'Community', href: '#community', icon: Users },
+  { name: 'Contact', href: '#contact', icon: Mail },
 ];
 
 /**
  * CMS links win over the list above when `site_settings.nav_items` is set. An
  * empty list is a choice too: the owner removed every link.
+ *
+ * The look here is the original, but the links stay database-driven: a
+ * hardcoded list is exactly how a link to a deleted #blog section survived on
+ * the live site, and the icon is chosen from the href so CMS rows do not have
+ * to carry one.
  */
-function resolveNavItems(raw: unknown): NavItem[] {
+function resolveNavItems(raw: unknown) {
   if (!Array.isArray(raw)) return navItems;
+  const iconFor = (href: string) =>
+    navItems.find((item) => item.href === href)?.icon || Home;
   return raw
-    .filter((item: any) => typeof item?.label === 'string' && typeof item?.href === 'string')
+    .filter(
+      (item: any) =>
+        item && typeof item.label === 'string' && typeof item.href === 'string'
+    )
     .slice(0, 8)
-    .map((item: any) => ({ name: item.label, href: item.href }));
+    .map((item: any) => ({ name: item.label, href: item.href, icon: iconFor(item.href) }));
 }
 
-export default function Navigation({
-  settings,
-  sectionBase = '',
-}: {
-  settings?: any;
-  /** Where the `#section` links live. Set it on every page except the home page. */
-  sectionBase?: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const [active, setActive] = useState('');
-  const button = useRef<HTMLButtonElement>(null);
+export default function Navigation({ settings }: { settings?: any }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('home');
   const items = resolveNavItems(settings?.nav_items);
-  const hrefs = items.map((item) => item.href).join(' ');
-  const to = (href: string) => (href.startsWith('#') ? sectionBase + href : href);
 
-  // The section that crosses a line near the top of the window is the current one.
-  useEffect(() => {
-    if (sectionBase) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const entered = entries.find((entry) => entry.isIntersecting);
-        if (entered) setActive(`#${entered.target.id}`);
-      },
-      { rootMargin: '-20% 0px -79% 0px' }
-    );
-    for (const href of hrefs.split(' ')) {
-      const section = href.startsWith('#') && document.getElementById(href.slice(1));
-      if (section) observer.observe(section);
-    }
-    return () => observer.disconnect();
-  }, [hrefs, sectionBase]);
+  const logoText = settings?.logo_text || 'SUZARIL';
+  const logoHighlight = settings?.logo_highlight || 'SHAH';
+  const logoUrl = settings?.logo_url;
 
   useEffect(() => {
-    if (!open) return;
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      setOpen(false);
-      button.current?.focus();
+    const handleScroll = () => {
+      setScrolled(window.scrollY > 50);
+
+      // Update active section based on scroll position
+      const sections = items.map(item => item.href.slice(1));
+      const current = sections.find(section => {
+        const element = document.getElementById(section);
+        if (element) {
+          const rect = element.getBoundingClientRect();
+          return rect.top <= 150 && rect.bottom >= 150;
+        }
+        return false;
+      });
+      if (current) setActiveSection(current);
     };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, [open]);
+
+    // Check if any project modal is open
+    const checkModalOpen = () => {
+      const modals = document.querySelectorAll('.project-modal');
+      const isModalOpen = Array.from(modals).some(modal => {
+        // Check if modal has :target pseudo-class by checking computed style
+        // or by checking if URL hash matches modal ID
+        const hash = window.location.hash;
+        return hash && modal.id === hash.slice(1);
+      });
+      return isModalOpen;
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    // Listen for hash changes (when modal opens/closes)
+    const handleHashChange = () => {
+      const isOpen = checkModalOpen();
+      document.body.classList.toggle('modal-open', isOpen);
+    };
+
+    window.addEventListener('hashchange', handleHashChange);
+    // Check on mount
+    handleHashChange();
+
+    return () => {
+      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('hashchange', handleHashChange);
+    };
+  }, []);
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-4 z-50 px-4">
-      <a
-        href="#content"
-        className="pointer-events-auto sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-1 focus:z-10 focus:inline-flex focus:min-h-11 focus:items-center focus:rounded-full focus:bg-ink focus:px-5 focus:font-semibold focus:text-paper"
-      >
-        Skip to the content
-      </a>
+    <>
+      {/* Desktop Navigation */}
       <nav
         aria-label="Main"
-        className="pointer-events-auto relative mx-auto flex w-full max-w-md items-center justify-between gap-6 rounded-full border border-rule bg-paper py-1.5 pl-5 pr-1.5 shadow-float lg:w-fit lg:max-w-none"
+        className={`nav-drop fixed top-4 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6`}
       >
-        <a href={to('#home')} className="inline-flex min-h-11 items-center">
-          <CmsLogo settings={settings} />
-        </a>
-
-        {items.length > 0 && (
-          <>
-            {/* One list for both sizes: a row on a wide screen, a panel below the bar on a small one. */}
-            <ul
-              id="main-menu"
-              className={`${
-                open ? 'grid' : 'hidden'
-              } absolute inset-x-0 top-full mt-2 rounded-panel border border-rule bg-paper p-2 shadow-float lg:static lg:mt-0 lg:flex lg:rounded-none lg:border-0 lg:p-0 lg:shadow-none`}
-            >
+        <div className={`max-w-5xl mx-auto rounded-full transition-all duration-300 ${
+          scrolled 
+            ? 'bg-white/80 backdrop-blur-xl shadow-lg border border-slate-200/50 py-3 px-6' 
+            : 'bg-white/50 backdrop-blur-sm border border-transparent py-4 px-6'
+        }`}>
+          <div className="flex items-center justify-between">
+            {/* Logo */}
+            <a href="#home" className="relative z-50 group">
+              {logoUrl ? (
+                <img src={logoUrl} alt={`${logoText} ${logoHighlight}`} className="h-8 w-auto object-contain" />
+              ) : (
+                <div className="font-display font-bold text-xl tracking-tight flex items-center gap-1">
+                  <span className="text-slate-900 group-hover:text-primary-600 transition-colors">{logoText}</span>
+                  <span className="text-primary-600 group-hover:text-slate-900 transition-colors">{logoHighlight}</span>
+                </div>
+              )}
+            </a>
+            {/* Desktop Menu */}
+            <div className="hidden md:flex items-center gap-1">
               {items.map((item) => (
-                <li key={item.name + item.href}>
-                  <a
-                    href={to(item.href)}
-                    aria-current={active === item.href ? 'location' : undefined}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center whitespace-nowrap rounded-full px-4 font-semibold text-body transition-colors duration-150 hover:text-accent aria-[current]:bg-accent-soft aria-[current]:text-accent lg:px-3 lg:text-note"
-                  >
-                    {item.name}
-                  </a>
-                </li>
+                <a
+                  key={item.name}
+                  href={item.href}
+                  className={`relative px-4 py-2 rounded-full text-sm font-medium transition-all duration-300 ${
+                    activeSection === item.href.slice(1)
+                      ? 'text-primary-700 bg-primary-50'
+                      : 'text-slate-600 hover:text-primary-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {item.name}
+                </a>
               ))}
-            </ul>
-            <button
-              ref={button}
-              type="button"
-              aria-expanded={open}
-              aria-controls="main-menu"
-              aria-label={open ? 'Close menu' : 'Open menu'}
-              onClick={() => setOpen(!open)}
-              className="grid size-11 place-items-center rounded-full text-ink transition-colors duration-150 hover:bg-surface lg:hidden"
-            >
-              {open ? <X size={22} aria-hidden /> : <Menu size={22} aria-hidden />}
-            </button>
-          </>
-        )}
+            </div>
+
+            {/* Mobile Menu Button */}
+            {items.length > 0 && (
+              <motion.button
+                whileTap={{ scale: 0.9 }}
+                onClick={() => setIsOpen(!isOpen)}
+                className="md:hidden p-3 rounded-full hover:bg-slate-100 text-slate-900 transition-colors touch-target"
+                aria-label={isOpen ? 'Close menu' : 'Open menu'}
+              >
+                {isOpen ? <X size={24} /> : <Menu size={24} />}
+              </motion.button>
+            )}
+          </div>
+        </div>
       </nav>
-    </header>
+
+      {/* Mobile Menu */}
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-40 md:hidden bg-slate-900/20 backdrop-blur-sm"
+            onClick={() => setIsOpen(false)}
+          >
+            <motion.div
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ type: 'spring', damping: 25 }}
+              className="absolute right-0 top-0 bottom-0 w-72 bg-white shadow-2xl border-l border-slate-200"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex flex-col gap-2 p-4 mt-20">
+                {items.map((item, index) => (
+                  <motion.a
+                    key={item.name}
+                    href={item.href}
+                    initial={{ x: 50, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    transition={{ delay: index * 0.1 }}
+                    onClick={() => setIsOpen(false)}
+                    className={`flex items-center gap-3 p-4 rounded-xl font-medium transition-all duration-300 touch-target ${
+                      activeSection === item.href.slice(1)
+                        ? 'bg-primary-50 text-primary-700'
+                        : 'hover:bg-slate-50 text-slate-600'
+                    }`}
+                  >
+                    <item.icon size={20} />
+                    {item.name}
+                  </motion.a>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }
