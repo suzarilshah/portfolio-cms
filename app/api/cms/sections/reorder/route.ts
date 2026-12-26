@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
+import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async () => {
   try {
@@ -58,6 +59,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
 
     await Promise.all(updatePromises);
 
+    publicContentChanged();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Database error:', error);

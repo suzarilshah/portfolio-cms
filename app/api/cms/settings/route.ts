@@ -27,6 +27,7 @@ function sanitizeLinks(value: unknown, max: number): { label: string; href: stri
     .filter((link) => link.label && link.href)
     .slice(0, max);
 }
+import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async () => {
   try {
@@ -142,6 +143,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       ]
     );
 
+    publicContentChanged();
     return NextResponse.json(result[0]);
   } catch (error) {
     console.error('Database error:', error);

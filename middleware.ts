@@ -2,7 +2,27 @@ import { NextRequest, NextResponse } from 'next/server';
 import { addFullSecurityHeaders, addCORSHeaders } from '@/lib/security/headers';
 import { getClientIdentifier, apiRateLimiter, createRateLimitResponse, shouldRateLimit } from '@/lib/security/rate-limiter';
 
+/**
+ * Agents that ask for markdown get markdown. Browsers always list text/html,
+ * so they are never affected; a client must name text/markdown and prefer it
+ * over HTML to be rewritten.
+ */
+export function wantsMarkdown(accept: string | null): boolean {
+  if (!accept) return false;
+  const types = accept.toLowerCase().split(',').map((t) => t.trim().split(';')[0]);
+  const md = types.indexOf('text/markdown');
+  if (md === -1) return false;
+  const html = types.indexOf('text/html');
+  return html === -1 || md < html;
+}
+
 export function middleware(request: NextRequest) {
+  if (request.nextUrl.pathname === '/' && request.method === 'GET' && wantsMarkdown(request.headers.get('accept'))) {
+    const rewritten = NextResponse.rewrite(new URL('/llms-full.txt', request.url));
+    rewritten.headers.set('Vary', 'Accept');
+    return rewritten;
+  }
+
   const response = NextResponse.next();
 
   // Get client identifier for rate limiting

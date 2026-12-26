@@ -4,6 +4,7 @@ import { SecurityValidator } from '@/lib/security/validation';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
 import { getClientIdentifier, apiRateLimiter, createRateLimitResponse } from '@/lib/security/rate-limiter';
 import { addDefaultSecurityHeaders } from '@/lib/security/headers';
+import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async () => {
   try {
@@ -47,6 +48,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         [newProject.id, JSON.stringify(newProject)]
     );
     
+    publicContentChanged();
     return NextResponse.json(newProject);
   } catch (error) {
     console.error('Database error:', error);
@@ -89,6 +91,7 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
             [updatedProject.id, JSON.stringify(updatedProject)]
         );
 
+        publicContentChanged();
         return NextResponse.json(updatedProject);
     } catch (error) {
         console.error('Database error:', error);
@@ -106,6 +109,7 @@ export const DELETE = createSecureAPIHandler(async (request: Request) => {
         }
         
         await secureDb.query('DELETE FROM projects WHERE id = $1', [id]);
+        publicContentChanged();
         return NextResponse.json({ success: true });
     } catch (error) {
         return NextResponse.json({ error: 'Database error' }, { status: 500 });
