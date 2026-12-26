@@ -127,7 +127,9 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
 
   return (
     <section id="home" className="relative min-h-screen flex flex-col justify-center overflow-hidden">
-      <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 pt-16 sm:pt-20">
+      {/* The top padding must stay taller than the fixed menu, which ends 98px
+          down on a phone. On a short window it is all that keeps them apart. */}
+      <div className="relative z-10 max-w-[1400px] mx-auto px-4 sm:px-6 pt-28">
         <div className="flex flex-col max-w-5xl mx-auto">
           
           {/* Executive Status Line */}
