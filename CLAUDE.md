@@ -58,7 +58,9 @@ crawler that cannot press the button still reads them.
 
 **Do not add `app/loading.tsx`.** It wraps the public pages too, and Next then
 sends "Loading..." with the real page in a hidden block that only JavaScript
-reveals. The sign-in and admin screens have their own loading files.
+reveals. The sign-in and admin screens have their own loading files. A
+`loading.tsx` does not wrap the layout beside it, so a hook that suspends in the
+admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 
 ### Agent and SEO files
 
