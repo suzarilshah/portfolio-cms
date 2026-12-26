@@ -42,6 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       images: pictures([project.thumbnail_url || project.snapshot_url]),
     })),
+    { url: `${SITE_URL}/resume`, lastModified, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/faq`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
   ];
 }

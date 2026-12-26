@@ -43,7 +43,8 @@
     .hero-rise,
     .hero-lift,
     .hero-fade,
-    .nav-drop {
+    .nav-drop,
+    .resume-hint {
       animation: none !important;
     }
   }
@@ -89,6 +90,34 @@
 
   .river {
     max-width: 78rem;
+  }
+}
+
+/* The resume hint under the navbar button: one short fade, no bounce. */
+@keyframes resume-hint-in {
+  /* `translate`, not `transform`: the pointer of the hint is rotated with transform. */
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+
+.resume-hint {
+  animation: resume-hint-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* Paper: /resume is made to be printed and saved as a PDF. */
+@media print {
+  @page {
+    margin: 14mm;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  body {
+    background: #fff;
   }
 }
 

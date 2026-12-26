@@ -69,6 +69,7 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/llms.txt`, `/llms-full.txt`, `/faq.md` | `lib/agent-document.ts` |
 | `/faq` | `lib/faq.ts`, also its FAQPage JSON-LD |
 | `/resume.json` | `lib/resume.ts` (JSON Resume) |
+| `/resume` | `app/resume/page.tsx` + `lib/resume-view.ts`, the resume for people; made to print |
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
 | `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
 | `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; its words come from the CMS |
@@ -92,8 +93,17 @@ motion and the Inter + JetBrains Mono pair are what make the site theirs.
 - Show each visual change first as an HTML proof, and wait for the owner's yes.
 - Security, SEO and stack work must not change how a page looks.
 
-The design system is in `app/globals.css` and `tailwind.config.ts`. `/faq` and
-`/work/<slug>` share one quiet sub-page look (back link, display heading, rules).
+The design system is in `app/globals.css` and `tailwind.config.ts`. `/faq`,
+`/work/<slug>` and `/resume` share one quiet sub-page look (back link, display
+heading, rules).
+
+**Resume mode** is the owner's idea, built as approved: a "Resume" button in the
+navbar (`Navigation.tsx`) opens `/resume`, a page with its own address, not a
+switch on the home page. A small hint under the button shows one time for each
+browser (`localStorage`, no cookie, added after load). Do not make it a popup,
+and do not read a cookie for it: both were considered and refused. The inline
+navbar links start at 1024px (`lg`), because seven links and the button do not
+fit below that; under 360px the button is only in the phone menu.
 
 Components live in these directories, and the split is load-bearing for imports:
 

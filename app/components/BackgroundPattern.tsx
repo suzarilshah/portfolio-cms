@@ -55,7 +55,7 @@ export default function BackgroundPattern({ pattern }: { pattern: string }) {
   }
 
   return (
-    <div className="fixed inset-0 -z-50 h-full w-full bg-slate-50/50 pointer-events-none">
+    <div className="fixed inset-0 -z-50 h-full w-full bg-slate-50/50 pointer-events-none print:hidden">
         <div className="absolute inset-0 w-full h-full" style={style} />
         {/* Gradient Overlays for depth */}
         <div className="absolute top-0 left-0 right-0 h-[500px] bg-gradient-to-b from-white to-transparent opacity-80" />

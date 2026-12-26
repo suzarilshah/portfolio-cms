@@ -117,7 +117,7 @@ describe('project rows', () => {
 
 describe('publishing', () => {
   it('clears every cached page an agent or visitor reads', () => {
-    for (const path of ['/', '/faq', '/llms.txt', '/llms-full.txt', '/resume.json', '/sitemap.xml']) {
+    for (const path of ['/', '/faq', '/resume', '/llms.txt', '/llms-full.txt', '/resume.json', '/sitemap.xml']) {
       expect(PUBLIC_PATHS).toContain(path);
     }
   });

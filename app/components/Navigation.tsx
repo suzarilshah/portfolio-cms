@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Home, User, Briefcase, Award, BookOpen, Users, Mail } from 'lucide-react';
+import { Menu, X, Home, User, Briefcase, Award, BookOpen, Users, Mail, FileText } from 'lucide-react';
 
 // No #blog entry: that section was removed, so the link scrolled nowhere.
 // The real blog lives at blog.suzarilshah.uk and will be surfaced from its
@@ -39,9 +40,13 @@ function resolveNavItems(raw: unknown) {
     .map((item: any) => ({ name: item.label, href: item.href, icon: iconFor(item.href) }));
 }
 
+/** Set after the resume hint showed one time. A browser that cannot store it gets no hint. */
+const HINT_KEY = 'resume-hint-seen';
+
 export default function Navigation({ settings }: { settings?: any }) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [hint, setHint] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const items = resolveNavItems(settings?.nav_items);
 
@@ -52,6 +57,8 @@ export default function Navigation({ settings }: { settings?: any }) {
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 50);
+      // The hint belongs to the first screen. It goes when the reader moves on.
+      if (window.scrollY > 320) setHint(false);
 
       // Update active section based on scroll position
       const sections = items.map(item => item.href.slice(1));
@@ -96,6 +103,38 @@ export default function Navigation({ settings }: { settings?: any }) {
     };
   }, []);
 
+  // The resume hint: small, not modal, and one time for each browser. It is
+  // added after the page loads, so a crawler and the first paint never see it.
+  useEffect(() => {
+    let seen = true;
+    try {
+      seen = window.localStorage.getItem(HINT_KEY) === '1';
+    } catch {}
+    if (seen) return;
+
+    const timer = window.setTimeout(() => {
+      // No hint for a button that is not on the screen (a very narrow phone).
+      const button = document.querySelector<HTMLElement>('[data-resume-button]');
+      if (!button?.offsetParent) return;
+      try {
+        window.localStorage.setItem(HINT_KEY, '1');
+      } catch {
+        return;
+      }
+      setHint(true);
+    }, 1600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  useEffect(() => {
+    if (!hint) return;
+    const close = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setHint(false);
+    };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, [hint]);
+
   return (
     <>
       {/* Desktop Navigation */}
@@ -103,7 +142,7 @@ export default function Navigation({ settings }: { settings?: any }) {
         aria-label="Main"
         className={`nav-drop fixed top-4 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6`}
       >
-        <div className={`max-w-5xl mx-auto rounded-full transition-all duration-300 ${
+        <div className={`relative max-w-5xl mx-auto rounded-full transition-all duration-300 ${
           scrolled 
             ? 'bg-white/80 backdrop-blur-xl shadow-lg border border-slate-200/50 py-3 px-6' 
             : 'bg-white/50 backdrop-blur-sm border border-transparent py-4 px-6'
@@ -121,7 +160,7 @@ export default function Navigation({ settings }: { settings?: any }) {
               )}
             </a>
             {/* Desktop Menu */}
-            <div className="hidden md:flex items-center gap-1">
+            <div className="hidden lg:flex items-center gap-1">
               {items.map((item) => (
                 <a
                   key={item.name}
@@ -137,17 +176,66 @@ export default function Navigation({ settings }: { settings?: any }) {
               ))}
             </div>
 
-            {/* Mobile Menu Button */}
-            {items.length > 0 && (
-              <motion.button
-                whileTap={{ scale: 0.9 }}
-                onClick={() => setIsOpen(!isOpen)}
-                className="md:hidden p-3 rounded-full hover:bg-slate-100 text-slate-900 transition-colors touch-target"
-                aria-label={isOpen ? 'Close menu' : 'Open menu'}
-              >
-                {isOpen ? <X size={24} /> : <Menu size={24} />}
-              </motion.button>
-            )}
+            <div className="relative z-50 flex items-center gap-1 lg:gap-0">
+              {/* Resume: the same content as one plain page, at its own address.
+                  Under 360px the bar has no room for it; the phone menu has it. */}
+              <div className={`relative ${items.length > 0 ? 'max-[359px]:hidden' : ''}`}>
+                <Link
+                  href="/resume"
+                  data-resume-button
+                  onClick={() => setHint(false)}
+                  className="inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full bg-slate-900 px-3.5 text-sm font-semibold text-white transition-[background-color,transform] duration-150 hover:bg-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 lg:min-h-9 lg:px-4"
+                >
+                  <FileText size={16} aria-hidden className="hidden min-[400px]:block" />
+                  Resume
+                </Link>
+
+                {/* Always in the page, so a screen reader hears the hint when it comes. */}
+                <div role="status">
+                  {hint && (
+                    <>
+                      <span
+                        aria-hidden
+                        className="resume-hint pointer-events-none absolute left-1/2 top-full z-[41] mt-[1.375rem] h-3 w-3 -translate-x-1/2 rotate-45 border-l border-t border-slate-200/70 bg-white"
+                      />
+                      <div
+                        className={`resume-hint absolute top-full z-40 mt-7 w-[17.5rem] rounded-2xl border border-slate-200/70 bg-white py-4 pl-[1.125rem] pr-11 text-left shadow-lg lg:right-0 ${
+                          items.length > 0 ? '-right-[3.25rem]' : 'right-0'
+                        }`}
+                      >
+                        <p className="text-[15px] font-semibold leading-snug text-slate-900">Short on time?</p>
+                        <p className="mt-1 text-sm leading-normal text-slate-600">
+                          Resume mode shows my career on one page. You can print it.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setHint(false)}
+                          aria-label="Close this hint"
+                          className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center rounded-full text-slate-500 transition-colors hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary-600"
+                        >
+                          <X size={16} aria-hidden />
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Mobile Menu Button */}
+              {items.length > 0 && (
+                <motion.button
+                  whileTap={{ scale: 0.9 }}
+                  onClick={() => {
+                    setHint(false);
+                    setIsOpen(!isOpen);
+                  }}
+                  className="lg:hidden p-3 rounded-full hover:bg-slate-100 text-slate-900 transition-colors touch-target"
+                  aria-label={isOpen ? 'Close menu' : 'Open menu'}
+                >
+                  {isOpen ? <X size={24} /> : <Menu size={24} />}
+                </motion.button>
+              )}
+            </div>
           </div>
         </div>
       </nav>
@@ -159,7 +247,7 @@ export default function Navigation({ settings }: { settings?: any }) {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-40 md:hidden bg-slate-900/20 backdrop-blur-sm"
+            className="fixed inset-0 z-40 lg:hidden bg-slate-900/20 backdrop-blur-sm"
             onClick={() => setIsOpen(false)}
           >
             <motion.div
@@ -189,6 +277,14 @@ export default function Navigation({ settings }: { settings?: any }) {
                     {item.name}
                   </motion.a>
                 ))}
+                <Link
+                  href="/resume"
+                  onClick={() => setIsOpen(false)}
+                  className="mt-2 flex items-center gap-3 border-t border-slate-200 p-4 pt-6 font-medium text-slate-900 touch-target"
+                >
+                  <FileText size={20} aria-hidden />
+                  Resume
+                </Link>
               </div>
             </motion.div>
           </motion.div>
