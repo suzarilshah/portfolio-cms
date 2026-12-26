@@ -30,7 +30,9 @@ async function main() {
   const assets = new Set();
   $('img[src], link[rel="icon"], meta[name="twitter:image"]').each((_, el) => {
     const url = $(el).attr('src') || $(el).attr('href') || $(el).attr('content');
-    if (url?.includes('.public.blob.vercel-storage.com')) assets.add(url);
+    if (!url?.includes('.public.blob.vercel-storage.com')) return;
+    // Optimised images carry the original address in the `url` parameter.
+    assets.add(url.startsWith('/_next/image') ? new URL(url, base).searchParams.get('url') : url);
   });
   assert(assets.size >= 3, 'Expected migrated profile, favicon, and social-preview images');
   for (const url of assets) {
@@ -40,19 +42,18 @@ async function main() {
   }
   console.log(`Homepage and ${assets.size} referenced Blob images are healthy.`);
 
-  for (const path of ['/api/cms/projects', '/api/cms/settings', '/sitemap.xml', '/robots.txt', '/handler/sign-in', '/opengraph-image']) {
+  for (const path of ['/faq', '/llms.txt', '/llms-full.txt', '/faq.md', '/resume.json', '/feed.xml', '/api/cms/badges', '/sitemap.xml', '/robots.txt', '/handler/sign-in', '/opengraph-image']) {
     const response = await request(path);
     assert.equal(response.status, 200, `${path} must respond successfully`);
-    if (path.startsWith('/api/cms/')) assert(!response.text.includes('cloud.appwrite.io'), `${path} still references old storage`);
-    if (path === '/api/cms/projects') {
-      const projects = JSON.parse(response.text);
-      assert(Array.isArray(projects), 'Projects API must return an array');
-      for (const project of projects.filter(p => p.thumbnail_url)) {
-        const image = await fetch(project.thumbnail_url, { method: 'HEAD' });
-        assert.equal(image.status, 200, `${project.title} thumbnail must load`);
-      }
-    }
+    assert(!response.text.includes('cloud.appwrite.io'), `${path} still references old storage`);
     console.log(`${path}: ${response.status}`);
+  }
+
+  // These return drafts and revisions, so this script, which has no session, must be refused.
+  for (const path of ['/api/cms/projects', '/api/cms/settings', '/api/cms/sections', '/api/cms/history?key=hero']) {
+    const response = await request(path);
+    assert.equal(response.status, 401, `${path} must be private`);
+    console.log(`${path}: private`);
   }
 
   const upload = await request('/api/upload', {

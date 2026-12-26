@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { migrateRoles } from '@/lib/content/experience';
 import SectionEditor from '../components/SectionEditor';
 import {
   Plus, Trash2, GripVertical, ChevronUp, ChevronDown, X,
@@ -115,7 +116,7 @@ interface ExperienceContent {
   typing_phrases: string[];
   curved_text: string;
   curved_text_repeat: number;
-  work_experience: Job[];
+  work_experience?: Job[];
   project_management: Job[];
   show_typing_effect: boolean;
   show_curved_text: boolean;
@@ -138,33 +139,10 @@ const defaultExperience: ExperienceContent = {
   show_typing_effect: true,
   show_curved_text: true,
   show_parallax_background: true,
-  work_experience: [
-    {
-      company: 'Swift',
-      role: 'Senior IT Systems & Customer Engineer',
-      period: '2025 – Present',
-      location: 'Kuala Lumpur, Malaysia',
-      description: 'Leading the strategic architecture of enterprise IT systems.',
-      tags: ['System Architecture', 'Enterprise Cloud', 'Strategic Leadership'],
-      type: 'work'
-    }
-  ],
-  project_management: [
-    {
-      company: 'Example Company',
-      role: 'Project Manager',
-      period: '2024 – Present',
-      location: 'Remote',
-      description: 'Leading cross-functional teams to deliver strategic initiatives.',
-      tags: ['Agile', 'Scrum', 'Leadership'],
-      type: 'project_management',
-      team_size: '10-15',
-      budget: '$500K+',
-      methodologies: ['Agile', 'Scrum'],
-      tools: ['Jira', 'Confluence'],
-      key_achievements: ['On-time delivery', 'Budget adherence']
-    }
-  ]
+  // These are merged under the saved content, so a sample job here is one save
+  // away from being published. `work_experience` is left out, because an empty
+  // list would hide that a row still has its roles in the older `jobs` field.
+  project_management: [],
 };
 
 // Work Experience Card Editor
@@ -429,13 +407,15 @@ export default function ExperiencePage() {
       title="Experience Section"
       description="Manage your career timeline with separate Work Experience and Project Management tracks."
       defaultContent={defaultExperience}
+      // Without this, a save from this screen would delete roles stored as `jobs`.
+      migrate={migrateRoles}
       renderForm={(content, onChange) => {
         // Ensure content has the new structure
-        const normalizedContent: ExperienceContent = {
+        const normalizedContent: ExperienceContent & { work_experience: Job[] } = {
           ...defaultExperience,
           ...content,
-          work_experience: content.work_experience || content.jobs || defaultExperience.work_experience,
-          project_management: content.project_management || defaultExperience.project_management,
+          work_experience: content.work_experience || [],
+          project_management: content.project_management || [],
           typing_phrases: content.typing_phrases || defaultExperience.typing_phrases,
         };
 

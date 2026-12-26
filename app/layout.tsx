@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import localFont from 'next/font/local';
-import { StackProvider, StackTheme } from "@stackframe/stack";
-import { stackServerApp } from "../stack";
 import './globals.css';
-import pool from '@/lib/db';
+import { getBadges, getLastModified, getSettings, getVisibleContent } from '@/lib/site-data';
 import { StructuredData } from '@/components/StructuredData';
-import { GoogleAnalytics } from '@/lib/analytics';
+import { DeferredAnalytics } from '@/lib/analytics';
+import { SITE_URL, PERSON } from '@/lib/site';
 import BackgroundPattern from "./components/BackgroundPattern";
 import OfflineIndicator from "./components/OfflineIndicator";
 
@@ -23,13 +22,22 @@ const jetbrainsMono = localFont({
   weight: '100 800',
 });
 
-async function getSettings() {
-  try {
-    const res = await pool.query('SELECT * FROM site_settings WHERE id = 1');
-    return res.rows[0] || {};
-  } catch (e) {
-    return {};
-  }
+// Public pages are cached at the edge and refreshed every five minutes. A CMS
+// save drops the cached copy at once (lib/publish.ts), so this only bounds how
+// stale a change made directly in the database can be.
+export const revalidate = 300;
+
+// Search-engine ownership tokens. A settings column wins if one exists; the
+// env vars mean no migration is needed to verify Bing, Yandex or Google.
+function verificationTokens(settings: Record<string, any>) {
+  const google = settings.google_verification || process.env.GOOGLE_SITE_VERIFICATION;
+  const bing = settings.bing_verification || process.env.BING_SITE_VERIFICATION;
+  const yandex = settings.yandex_verification || process.env.YANDEX_SITE_VERIFICATION;
+  return {
+    google: google || undefined,
+    yandex: yandex || undefined,
+    other: bing ? { 'msvalidate.01': bing } : undefined,
+  };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -68,18 +76,19 @@ export async function generateMetadata(): Promise<Metadata> {
       ];
   
   // Default OpenGraph Image or fallback
-  const ogImage = settings.seo_og_image || 'https://www.suzarilshah.uk/opengraph-image';
+  const ogImage = settings.seo_og_image || `${SITE_URL}/opengraph-image`;
 
   return {
-    metadataBase: new URL('https://www.suzarilshah.uk'),
+    metadataBase: new URL(SITE_URL),
     title: {
       default: title,
       template: `%s | ${title?.split('|')[0]?.trim() || 'Muhammad Suzaril Shah'}`
     },
     description,
     keywords,
-    authors: [{ name: 'Muhammad Suzaril Shah', url: 'https://www.suzarilshah.uk' }],
-    creator: 'Muhammad Suzaril Shah',
+    authors: [{ name: PERSON.name, url: SITE_URL }],
+    creator: PERSON.name,
+    publisher: PERSON.name,
     icons: settings.favicon_url ? {
       icon: settings.favicon_url,
       shortcut: settings.favicon_url,
@@ -88,10 +97,13 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title,
       description,
-      url: 'https://www.suzarilshah.uk',
-      siteName: 'Suzaril Shah Portfolio',
+      url: SITE_URL,
+      siteName: PERSON.name,
       locale: 'en_US',
-      type: 'website',
+      type: 'profile',
+      firstName: 'Muhammad Suzaril',
+      lastName: 'Shah',
+      username: 'suzarilshah',
       images: [
         {
           url: ogImage,
@@ -105,7 +117,8 @@ export async function generateMetadata(): Promise<Metadata> {
       card: 'summary_large_image',
       title,
       description,
-      creator: '@suzarilshah',
+      creator: PERSON.twitter,
+      site: PERSON.twitter,
       images: [ogImage],
     },
     robots: {
@@ -119,11 +132,15 @@ export async function generateMetadata(): Promise<Metadata> {
         'max-snippet': -1,
       },
     },
-    verification: {
-      google: settings.google_verification || undefined,
-    },
+    verification: verificationTokens(settings),
     alternates: {
-      canonical: 'https://www.suzarilshah.uk',
+      canonical: SITE_URL,
+      // Points agents at the markdown rendering of this page.
+      types: {
+        'text/markdown': `${SITE_URL}/llms-full.txt`,
+        'application/rss+xml': `${SITE_URL}/feed.xml`,
+        'application/json': `${SITE_URL}/resume.json`,
+      },
     },
     category: 'technology',
     classification: 'Cloud Computing, DevOps, Software Engineering',
@@ -135,28 +152,41 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = await getSettings();
+  const [settings, content, lastModified, badges] = await Promise.all([
+    getSettings(),
+    getVisibleContent(),
+    getLastModified(),
+    getBadges(),
+  ]);
   const accent = settings?.accent_color || 'primary';
   const pattern = settings?.background_pattern || 'dots';
   const gaId = settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
+  const clarityId = settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
 
   return (
     <html lang="en" className="scroll-smooth" data-accent={accent} suppressHydrationWarning>
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased relative min-h-screen`} suppressHydrationWarning>
         {/* SEO Structured Data & Analytics (client-safe in body) */}
-        <StructuredData type="all" profilePhotoUrl={settings.profile_photo_url} />
-        <GoogleAnalytics measurementId={gaId} />
+        <StructuredData
+          profilePhotoUrl={settings.profile_photo_url}
+          identity={settings.identity}
+          credentials={content.hero?.credentials}
+          badges={content.awards ? badges : null}
+          description={settings.seo_description}
+          dateModified={lastModified?.toISOString()}
+        />
+        <DeferredAnalytics measurementId={gaId} clarityId={clarityId} />
+        {/* Sections fade in from script. Without script they must still show. */}
+        <noscript>
+          <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
+        </noscript>
         {/* Global Background Pattern */}
         <BackgroundPattern pattern={pattern} />
 
         {/* Offline Connection Indicator */}
         <OfflineIndicator />
 
-        <StackProvider app={stackServerApp}>
-          <StackTheme>
-            {children}
-          </StackTheme>
-        </StackProvider>
+        {children}
       </body>
     </html>
   );

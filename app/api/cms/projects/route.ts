@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { SecurityValidator } from '@/lib/security/validation';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
-import { getClientIdentifier, apiRateLimiter, createRateLimitResponse } from '@/lib/security/rate-limiter';
-import { addDefaultSecurityHeaders } from '@/lib/security/headers';
+import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async () => {
   try {
@@ -13,7 +12,7 @@ export const GET = createSecureAPIHandler(async () => {
     console.error('Database error:', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
-});
+}, { requireAdmin: true });
 
 export const POST = createSecureAPIHandler(async (request: Request) => {
   try {
@@ -39,6 +38,9 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         sanitized.snapshot_url || null, sanitized.has_snapshot || false
       ]
     );
+
+    // Before the history insert, so a failure there cannot leave a stale page.
+    publicContentChanged();
 
     // Save initial history snapshot
     const newProject = result[0];
@@ -82,6 +84,8 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
         const query = `UPDATE projects SET ${fields.join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`;
         const result = await secureDb.query(query, [id, ...values]);
         
+        publicContentChanged();
+
         // Save history snapshot
         const updatedProject = result[0];
         await secureDb.query(
@@ -106,6 +110,7 @@ export const DELETE = createSecureAPIHandler(async (request: Request) => {
         }
         
         await secureDb.query('DELETE FROM projects WHERE id = $1', [id]);
+        publicContentChanged();
         return NextResponse.json({ success: true });
     } catch (error) {
         return NextResponse.json({ error: 'Database error' }, { status: 500 });

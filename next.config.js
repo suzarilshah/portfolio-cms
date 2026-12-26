@@ -5,9 +5,10 @@ const nextConfig = {
       { protocol: 'https', hostname: '*.public.blob.vercel-storage.com' },
       { protocol: 'https', hostname: 'suzarilshah.github.io' },
       { protocol: 'https', hostname: 'images.credly.com' },
-      { protocol: 'https', hostname: 'via.placeholder.com' },
     ],
     formats: ['image/avif', 'image/webp'],
+    // Upload paths are unique per file, so an optimised copy never goes stale.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
   },
@@ -25,38 +26,6 @@ const nextConfig = {
   compress: true,
   // Increase build performance with caching
   cacheMaxMemorySize: 50 * 1024 * 1024, // 50MB
-  // Static file caching
-  headers: async () => {
-    return [
-      {
-        source: '/:all*(svg|jpg|jpeg|png|gif|ico|webp|avif)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      {
-        source: '/:all*(js|css)',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-      {
-        source: '/_next/static/:path*',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
-    ];
-  },
   // Security headers
   async headers() {
     return [
@@ -88,6 +57,14 @@ const nextConfig = {
         ],
       },
       {
+        // Not content-hashed, so a day rather than a year. Files under
+        // /_next/static are hashed and Next caches those itself.
+        source: '/grid-pattern.svg',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+        ],
+      },
+      {
         source: '/api/(.*)',
         headers: [
           {
@@ -101,10 +78,6 @@ const nextConfig = {
         ],
       },
     ];
-  },
-  // Environment variable validation
-  env: {
-    CUSTOM_KEY: process.env.CUSTOM_KEY,
   },
 };
 

@@ -23,6 +23,135 @@
     scroll-behavior: smooth;
   }
 
+  /* The nav floats over the page, so an anchor that scrolls a heading to
+   * y=0 parks it underneath the nav. Every section opts out of that here
+   * rather than each component remembering to. */
+  section[id],
+  [data-section-key] > section[id] {
+    scroll-margin-top: 6rem;
+  }
+
+  /* Smooth scrolling is a preference, not a given. Honouring this also stops
+   * the entrance animations from running for anyone who asked them not to. */
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    /* Belt and braces: any keyframe animation below is decorative. */
+    .marquee-track,
+    .hero-rise,
+    .hero-lift,
+    .hero-fade,
+    .nav-drop {
+      animation: none !important;
+    }
+  }
+}
+
+/* Layout ------------------------------------------------------------------
+ * `.river` is the shared measure for the sections that use SectionHeading:
+ * Projects, Education, Publications, Community and Contact.
+ *
+ * Deliberately outside `@layer components`.
+ *
+ * Tailwind only emits rules inside a layer when it decides they are used, and
+ * it dropped this entire block — including the `:root` custom properties,
+ * which are not class-shaped and so match nothing it scans for. The markup
+ * kept the `.river` class, the stylesheet had no `.river` rule, and every
+ * converted section silently ran full-bleed with zero padding. Plain CSS is
+ * always emitted. */
+:root {
+  --river-pad: 1.5rem;
+}
+
+.river {
+  width: 100%;
+  max-width: 76rem;
+  /* Centred again. It hung off the left edge to sit beside the fixed index
+     rail; with the rail gone, left-aligned content would leave a growing
+     band of dead space on the right of a wide screen. */
+  margin-inline: auto;
+  padding-left: var(--river-pad);
+  padding-right: var(--river-pad);
+}
+
+@media (min-width: 640px) {
+  :root {
+    --river-pad: 2rem;
+  }
+}
+
+@media (min-width: 1280px) {
+  :root {
+    --river-pad: 3.5rem;
+  }
+
+  .river {
+    max-width: 78rem;
+  }
+}
+
+/* Motion ------------------------------------------------------------------
+ * These run on the compositor rather than through React, so the background
+ * can move continuously without costing the main thread anything.
+ */
+@layer utilities {
+  /* The hero and the navbar enter in CSS, not in script, so they start at the
+   * first paint instead of after hydration. The opacity starts just above zero
+   * because a browser does not count an invisible element as painted, and the
+   * hero text is the largest thing on the first screen. */
+  @keyframes hero-rise {
+    from {
+      opacity: 0.01;
+      transform: translate3d(0, 20px, 0);
+    }
+  }
+  @keyframes hero-lift {
+    from {
+      transform: translate3d(0, 12px, 0);
+    }
+  }
+  @keyframes hero-fade {
+    from {
+      opacity: 0.01;
+    }
+  }
+  @keyframes nav-drop {
+    from {
+      transform: translate3d(0, -100px, 0);
+    }
+  }
+  .hero-rise {
+    animation: hero-rise 0.6s cubic-bezier(0.22, 1, 0.36, 1) var(--rise-delay, 0s) backwards;
+  }
+  .hero-lift {
+    animation: hero-lift 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+  .hero-fade {
+    animation: hero-fade 0.6s ease-out var(--rise-delay, 0s) backwards;
+  }
+  .nav-drop {
+    animation: nav-drop 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  @keyframes marquee-x {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
+  }
+  .marquee-track {
+    animation: marquee-x var(--marquee-duration, 40s) linear infinite;
+    will-change: transform;
+  }
+  .marquee-paused:hover .marquee-track,
+  .marquee-track:focus-within {
+    animation-play-state: paused;
+  }
+
   /* Indigo theme */
   html[data-accent="indigo"] {
     --p-50: 238 242 255;

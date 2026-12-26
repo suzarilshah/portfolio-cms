@@ -3,6 +3,8 @@
 import { motion } from 'framer-motion';
 import { Mic, Users, Heart, Calendar, MapPin, ExternalLink, ChevronDown, ChevronUp, Award, Video, Globe } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { SectionHeading } from '@/components/layout/SectionFrame';
+import IndexList from '@/components/motion/IndexList';
 
 // --- Data Definitions ---
 
@@ -143,7 +145,7 @@ type SessionizeSession = {
   link: string;
 };
 
-export default function CommunitySection({ content }: { content?: any }) {
+export default function CommunitySection({ content, index }: { content?: any; index?: number }) {
   const [sessions, setSessions] = useState<SessionizeSession[]>([]);
   const [showAllEvents, setShowAllEvents] = useState(false);
   const [showAllPast, setShowAllPast] = useState(false);
@@ -152,6 +154,7 @@ export default function CommunitySection({ content }: { content?: any }) {
   const displayCommunityEvents = content?.communityEvents || communityEvents;
   const displayMlsaInvolvements = content?.mlsaInvolvements || mlsaInvolvements;
   const displayPastEvents = content?.pastEvents || pastEvents;
+  const visiblePast = showAllPast ? displayPastEvents.length : Math.min(6, displayPastEvents.length);
 
   useEffect(() => {
     const fetchSessions = async () => {
@@ -174,29 +177,21 @@ export default function CommunitySection({ content }: { content?: any }) {
     fetchSessions();
   }, []);
 
-  const displayEvents = showAllEvents ? displayCommunityEvents : displayCommunityEvents.slice(0, 4);
-
   return (
-    <section id="community" className="py-24 relative overflow-hidden">
+    <section id="community" className="py-20 sm:py-24 relative overflow-hidden">
       {/* Background Decor */}
       <div className="absolute inset-0 bg-slate-50 -z-20"></div>
       <div className="absolute top-0 right-0 w-1/2 h-full bg-gradient-to-l from-primary-50/50 to-transparent -z-10"></div>
 
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="text-center mb-20">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            <h2 className="font-display text-4xl md:text-5xl font-bold text-slate-900 mb-6">
-              Community & Speaking
-            </h2>
-            <p className="text-slate-600 text-lg max-w-2xl mx-auto leading-relaxed">
-              Empowering the tech ecosystem through global mentorship, impactful speaking engagements, and community leadership.
-            </p>
-          </motion.div>
-        </div>
+      <div className="river">
+        <SectionHeading
+          index={index}
+          title={content?.title || 'Community & Speaking'}
+          standfirst={
+            content?.subtitle ||
+            'Mentorship, speaking and community leadership across the regional tech ecosystem.'
+          }
+        />
 
         <div className="grid lg:grid-cols-12 gap-12">
             {/* LEFT COLUMN: Events & Archive */}
@@ -211,66 +206,20 @@ export default function CommunitySection({ content }: { content?: any }) {
                         </h3>
                     </div>
 
-                    <div className="space-y-6">
-                        {displayEvents.map((event: any, idx: number) => (
-                            <motion.div
-                                key={event.id || idx}
-                                initial={{ opacity: 0, y: 20 }}
-                                whileInView={{ opacity: 1, y: 0 }}
-                                viewport={{ once: true }}
-                                transition={{ delay: idx * 0.1 }}
-                                className="group bg-white rounded-2xl p-6 md:p-8 border border-slate-100 shadow-sm hover:shadow-md transition-all duration-300 relative overflow-hidden"
-                            >
-                                <div className="absolute top-0 left-0 w-1 h-full bg-gradient-to-b from-primary-400 to-primary-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-                                
-                                <div className="flex flex-col md:flex-row md:items-start gap-6">
-                                    <div className="flex-shrink-0 flex flex-col items-center justify-center w-16 h-16 bg-primary-50 text-primary-700 rounded-2xl font-bold leading-none">
-                                        <span className="text-xs uppercase tracking-wider">{event.date ? event.date.split(' ')[0]?.substring(0, 3) : 'TBD'}</span>
-                                        <span className="text-xl">{event.date ? event.date.split(' ')[1] : ''}</span>
-                                    </div>
-                                    
-                                    <div className="flex-grow">
-                                        <div className="flex flex-wrap gap-3 mb-3">
-                                            {event.type === 'upcoming' && (
-                                                <span className="px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold uppercase tracking-wide rounded-full">
-                                                    Upcoming
-                                                </span>
-                                            )}
-                                            <span className="px-3 py-1 bg-slate-100 text-slate-600 text-xs font-medium uppercase tracking-wide rounded-full">
-                                                {event.role}
-                                            </span>
-                                        </div>
-
-                                        <h4 className="text-xl font-bold text-slate-900 mb-2 group-hover:text-primary-600 transition-colors">
-                                            {event.title}
-                                        </h4>
-                                        
-                                        <p className="text-slate-600 mb-4 line-clamp-2">
-                                            {event.topic}
-                                        </p>
-
-                                        <div className="flex items-center justify-between mt-auto">
-                                            <div className="flex items-center text-sm text-slate-500">
-                                                <MapPin size={16} className="mr-2" />
-                                                {event.venue}
-                                            </div>
-                                            
-                                            {event.link && (
-                                                <a 
-                                                    href={event.link} 
-                                                    target="_blank" 
-                                                    rel="noopener noreferrer"
-                                                    className="inline-flex items-center text-sm font-semibold text-primary-600 hover:text-primary-700 transition-colors"
-                                                >
-                                                    Event Details <ExternalLink size={14} className="ml-1.5" />
-                                                </a>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                            </motion.div>
-                        ))}
-                    </div>
+                    {/* An index of appearances rather than a stack of event
+                        cards. The venue and topic move into the hover panel;
+                        what you scan is where and when. */}
+                    <IndexList
+                      visibleCount={showAllEvents ? undefined : 4}
+                      items={displayCommunityEvents.map((event: any, idx: number) => ({
+                        id: String(event.id ?? idx),
+                        title: event.title,
+                        kicker: [event.type === 'upcoming' && 'Upcoming', event.role].filter(Boolean).join(' · '),
+                        meta: event.date,
+                        detail: [event.topic, event.venue].filter(Boolean).join(' · '),
+                        href: event.link || null,
+                      }))}
+                    />
                     
                     {displayCommunityEvents.length > 4 && (
                         <div className="mt-8 text-center">
@@ -296,8 +245,15 @@ export default function CommunitySection({ content }: { content?: any }) {
                     </h3>
                     
                     <div className="grid md:grid-cols-2 gap-x-8 gap-y-4">
-                        {displayPastEvents.slice(0, showAllPast ? undefined : 6).map((event: any, idx: number) => (
-                            <div key={idx} className="flex items-start gap-3 py-2 border-b border-slate-200 last:border-0">
+                        {/* Folded events stay in the HTML, so a crawler reads them.
+                            `hidden` and `flex` both set display, so use only one. */}
+                        {displayPastEvents.map((event: any, idx: number) => (
+                            <div
+                                key={idx}
+                                className={`${idx < visiblePast ? 'flex' : 'hidden'} items-start gap-3 py-2 ${
+                                    idx === visiblePast - 1 ? '' : 'border-b border-slate-200'
+                                }`}
+                            >
                                 <div className="w-1.5 h-1.5 rounded-full bg-slate-300 mt-2 flex-shrink-0"></div>
                                 <div>
                                     <p className="text-slate-800 font-medium text-sm">{event.title}</p>

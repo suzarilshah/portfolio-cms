@@ -2,49 +2,53 @@ import { NextRequest, NextResponse } from 'next/server';
 import { addFullSecurityHeaders, addCORSHeaders } from '@/lib/security/headers';
 import { getClientIdentifier, apiRateLimiter, createRateLimitResponse, shouldRateLimit } from '@/lib/security/rate-limiter';
 
-export function middleware(request: NextRequest) {
-  const response = NextResponse.next();
-
-  // Get client identifier for rate limiting
-  const identifier = getClientIdentifier(request);
-
-  // Apply rate limiting to API routes (excluding auth routes)
-  if (shouldRateLimit(request.nextUrl.pathname)) {
-    const rateLimitResult = apiRateLimiter.check(identifier);
-    if (!rateLimitResult.allowed) {
-      return createRateLimitResponse(rateLimitResult.resetTime);
-    }
-  }
-
-  // Add security headers to all responses
-  if (request.nextUrl.pathname.startsWith('/admin')) {
-    // Enhanced security for admin routes
-    addFullSecurityHeaders(response);
-  } else {
-    // Basic security for public routes
-    addFullSecurityHeaders(response);
-  }
-  
-  // Add CORS headers for API routes
-  if (request.nextUrl.pathname.startsWith('/api/')) {
-    addCORSHeaders(response, {
-      origins: [
-        'http://localhost:3000',
-        'http://localhost:3001',
-        'https://www.suzarilshah.uk',
-        'https://suzarilshah.uk'
-      ],
-      methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-      headers: ['Content-Type', 'Authorization', 'X-Requested-With'],
-      credentials: true
+/**
+ * Agents that ask for markdown get markdown. Browsers always list text/html,
+ * so they are never affected; a client must name text/markdown and prefer it
+ * over HTML to be rewritten.
+ */
+export function wantsMarkdown(accept: string | null): boolean {
+  if (!accept) return false;
+  const types = accept
+    .toLowerCase()
+    .split(',')
+    .map((entry, order) => {
+      const [type, ...params] = entry.split(';').map((part) => part.trim());
+      const quality = Number(params.find((param) => param.startsWith('q='))?.slice(2) ?? 1);
+      return { type, order, quality: Number.isNaN(quality) ? 1 : quality };
     });
+  const md = types.find(({ type }) => type === 'text/markdown');
+  if (!md || md.quality === 0) return false;
+  const html = types.find(({ type }) => type === 'text/html');
+  if (!html) return true;
+  return md.quality === html.quality ? md.order < html.order : md.quality > html.quality;
+}
+
+/** Pages that also exist as markdown. */
+const MARKDOWN_TWINS: Record<string, string> = { '/': '/llms-full.txt', '/faq': '/faq.md' };
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  const twin = MARKDOWN_TWINS[pathname];
+  if (twin && request.method === 'GET' && wantsMarkdown(request.headers.get('accept'))) {
+    // No `Vary: Accept` here or on the HTML: Next replaces the header. Vercel
+    // runs this before its cache, so each client still gets the right format.
+    return NextResponse.rewrite(new URL(twin, request.url));
   }
-  
-  // Handle preflight requests
-  if (request.method === 'OPTIONS') {
-    return new NextResponse(null, { status: 200 });
+
+  // The global API budget. Page routes and Stack Auth are exempt.
+  if (shouldRateLimit(pathname)) {
+    const result = apiRateLimiter.check(getClientIdentifier(request));
+    if (!result.allowed) return createRateLimitResponse(result.resetTime);
   }
-  
+
+  const isApi = pathname.startsWith('/api/');
+  const preflight = isApi && request.method === 'OPTIONS';
+  const response = preflight ? new NextResponse(null, { status: 204 }) : NextResponse.next();
+
+  addFullSecurityHeaders(response);
+  if (isApi) addCORSHeaders(response, request.headers.get('origin'));
   return response;
 }
 

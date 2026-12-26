@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
+import { publicContentChanged } from '@/lib/publish';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
 
 // Prototype Pollution Protection: Validate projectId is a number
@@ -31,7 +32,7 @@ export const GET = createSecureAPIHandler(async (request: Request) => {
     console.error('Database error:', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
-});
+}, { requireAdmin: true });
 
 export const POST = createSecureAPIHandler(async (request: Request) => {
   try {
@@ -58,7 +59,10 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
     let projectId;
     try {
       // Parse and validate snapshot structure
-      snapshot = JSON.parse(historyRes[0].snapshot);
+      // The column is jsonb, so pg has already parsed it. Older rows could be
+      // a JSON string inside the jsonb, which still needs one parse.
+      const stored = historyRes[0].snapshot;
+      snapshot = typeof stored === 'string' ? JSON.parse(stored) : stored;
       projectId = historyRes[0].project_id;
 
       // Validate projectId
@@ -70,11 +74,11 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
     }
 
     // Prototype Pollution Protection: Only extract expected fields
-    const allowedFields = ['title', 'tagline', 'challenge', 'solution', 'impact', 'technologies', 'category', 'icon_name', 'year', 'link'];
+    const allowedFields = ['title', 'tagline', 'challenge', 'solution', 'impact', 'technologies', 'category', 'icon_name', 'year', 'link', 'project_url', 'thumbnail_url'];
     const safeSnapshot: any = {};
 
     for (const field of allowedFields) {
-      if (snapshot.hasOwnProperty(field)) {
+      if (Object.prototype.hasOwnProperty.call(snapshot, field)) {
         safeSnapshot[field] = snapshot[field];
       }
     }
@@ -88,24 +92,34 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       `UPDATE projects SET
         title = $1, tagline = $2, challenge = $3, solution = $4,
         impact = $5, technologies = $6, category = $7,
-        icon_name = $8, year = $9, link = $10, updated_at = NOW()
-       WHERE id = $11
+        icon_name = $8, year = $9, link = $10,
+        project_url = CASE WHEN $14::boolean THEN $11::text ELSE project_url END,
+        thumbnail_url = CASE WHEN $15::boolean THEN $12::text ELSE thumbnail_url END,
+        updated_at = NOW()
+       WHERE id = $13
        RETURNING *`,
       [
         safeSnapshot.title,
         safeSnapshot.tagline || '',
         safeSnapshot.challenge || '',
         safeSnapshot.solution || '',
-        JSON.stringify(safeSnapshot.impact || {}),
+        JSON.stringify(safeSnapshot.impact || []),
         JSON.stringify(safeSnapshot.technologies || []),
         safeSnapshot.category,
         safeSnapshot.icon_name || '',
         safeSnapshot.year || new Date().getFullYear(),
         safeSnapshot.link || '',
-        parseInt(String(projectId))
+        safeSnapshot.project_url ?? null,
+        safeSnapshot.thumbnail_url ?? null,
+        parseInt(String(projectId)),
+        // Early snapshots predate these two columns, so a missing key keeps the
+        // current value. A key that is present and null is a real empty value.
+        'project_url' in safeSnapshot,
+        'thumbnail_url' in safeSnapshot
       ]
     );
 
+    publicContentChanged();
     const restoredProject = result[0];
 
     // Save a new history record indicating this restoration

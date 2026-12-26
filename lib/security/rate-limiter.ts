@@ -95,15 +95,10 @@ if (typeof window === 'undefined') {
 }
 
 export function getClientIdentifier(request: NextRequest): string {
-  // Try to get user ID from auth headers first, fallback to IP
+  // By address only. The key used to include the User-Agent, which let one
+  // client reset its own budget by changing a header it controls.
   const forwarded = request.headers.get('x-forwarded-for');
-  const realIp = request.headers.get('x-real-ip');
-  const ip = forwarded?.split(',')[0] || realIp || 'unknown';
-  
-  // Add user agent for better fingerprinting
-  const userAgent = request.headers.get('user-agent') || 'unknown';
-  
-  return `${ip}:${Buffer.from(userAgent).toString('base64').substring(0, 16)}`;
+  return forwarded?.split(',')[0].trim() || request.headers.get('x-real-ip') || 'unknown';
 }
 
 export function createRateLimitResponse(resetTime: number) {

@@ -39,6 +39,8 @@ interface SectionEditorProps<T> {
   title: string;
   description: string;
   defaultContent: T;
+  /** Converts content saved in an older shape, before the form or a save sees it. */
+  migrate?: (content: T) => T;
   renderForm: (content: T, onChange: (newContent: T) => void) => React.ReactNode;
 }
 
@@ -49,6 +51,7 @@ export default function SectionEditor<T>({
   title,
   description,
   defaultContent,
+  migrate = (content) => content,
   renderForm,
 }: SectionEditorProps<T>) {
   const [content, setContent] = useState<T>(defaultContent);
@@ -72,6 +75,7 @@ export default function SectionEditor<T>({
   // defaultContent is a fresh object literal on every render in most callers,
   // so it cannot be an effect dependency without looping.
   const defaults = useRef(defaultContent);
+  const migrateRef = useRef(migrate);
   const router = useRouter();
 
   const dirty = stable(content) !== baseline;
@@ -99,7 +103,7 @@ export default function SectionEditor<T>({
       })
       .then((data) => {
         if (cancelled) return;
-        const merged = { ...defaults.current, ...(data?.content || {}) } as T;
+        const merged = migrateRef.current({ ...defaults.current, ...(data?.content || {}) } as T);
         setContent(merged);
         setBaseline(stable(merged));
         setRow({ is_visible: data?.is_visible, sort_order: data?.sort_order });
@@ -194,7 +198,7 @@ export default function SectionEditor<T>({
       const res = await fetch(`/api/cms/history?id=${id}`);
       const data = await res.json();
       if (data?.content) {
-        setContent({ ...defaults.current, ...data.content } as T);
+        setContent(migrateRef.current({ ...defaults.current, ...data.content } as T));
         setShowHistory(false);
         setSave({ status: 'idle' });
       }
@@ -270,7 +274,7 @@ export default function SectionEditor<T>({
         </div>
         <div className="flex items-center gap-2">
           <Label>Position</Label>
-          <Meta className="studio-meta">{row.sort_order ?? '—'}</Meta>
+          <Meta className="studio-meta">{row.sort_order ?? '-'}</Meta>
         </div>
       </div>
 

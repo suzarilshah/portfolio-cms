@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useReducedMotion } from 'framer-motion';
 
 interface TypingEffectProps {
   phrases: string[];
@@ -10,45 +11,55 @@ interface TypingEffectProps {
   className?: string;
 }
 
+/**
+ * Types each phrase, pauses, deletes it, and moves to the next.
+ *
+ * It starts with the first phrase complete, so the server-rendered page is not
+ * blank here. Assistive technology and crawlers get the full list once, not a
+ * live region that changes many times a second.
+ */
 export default function TypingEffect({
   phrases,
   typingSpeed = 100,
   deletingSpeed = 50,
   pauseDuration = 2000,
-  className = ''
+  className = '',
 }: TypingEffectProps) {
-  const [currentPhrase, setCurrentPhrase] = useState(0);
-  const [currentText, setCurrentText] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
+  const reduce = useReducedMotion();
+  const [index, setIndex] = useState(0);
+  const [length, setLength] = useState(phrases[0]?.length ?? 0);
+  const [deleting, setDeleting] = useState(false);
+
+  const phrase = phrases[index % Math.max(phrases.length, 1)] ?? '';
 
   useEffect(() => {
-    if (phrases.length === 0) return;
+    if (reduce || phrases.length === 0) return;
 
-    const phrase = phrases[currentPhrase];
-
-    const timeout = setTimeout(() => {
-      if (!isDeleting) {
-        if (currentText.length < phrase.length) {
-          setCurrentText(phrase.slice(0, currentText.length + 1));
+    const complete = !deleting && length >= phrase.length;
+    const timer = setTimeout(
+      () => {
+        if (complete) {
+          setDeleting(true);
+        } else if (!deleting) {
+          setLength((current) => current + 1);
+        } else if (length > 0) {
+          setLength((current) => current - 1);
         } else {
-          setTimeout(() => setIsDeleting(true), pauseDuration);
+          setDeleting(false);
+          setIndex((current) => (current + 1) % phrases.length);
         }
-      } else {
-        if (currentText.length > 0) {
-          setCurrentText(phrase.slice(0, currentText.length - 1));
-        } else {
-          setIsDeleting(false);
-          setCurrentPhrase((prev) => (prev + 1) % phrases.length);
-        }
-      }
-    }, isDeleting ? deletingSpeed : typingSpeed);
-
-    return () => clearTimeout(timeout);
-  }, [currentText, isDeleting, currentPhrase, phrases, typingSpeed, deletingSpeed, pauseDuration]);
+      },
+      complete ? pauseDuration : deleting ? deletingSpeed : typingSpeed
+    );
+    return () => clearTimeout(timer);
+  }, [reduce, phrases.length, phrase, length, deleting, typingSpeed, deletingSpeed, pauseDuration]);
 
   return (
-    <span className={`typing-cursor ${className}`}>
-      {currentText}
-    </span>
+    <>
+      <span className="sr-only">{phrases.join(', ')}</span>
+      <span aria-hidden className={`typing-cursor ${className}`}>
+        {reduce ? phrases[0] : phrase.slice(0, length)}
+      </span>
+    </>
   );
 }

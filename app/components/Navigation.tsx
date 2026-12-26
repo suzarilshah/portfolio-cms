@@ -17,10 +17,33 @@ const navItems = [
   { name: 'Contact', href: '#contact', icon: Mail },
 ];
 
+/**
+ * CMS links win over the list above when `site_settings.nav_items` is set.
+ *
+ * The look here is the original, but the links stay database-driven: a
+ * hardcoded list is exactly how a link to a deleted #blog section survived on
+ * the live site, and the icon is chosen from the href so CMS rows do not have
+ * to carry one.
+ */
+function resolveNavItems(raw: unknown) {
+  if (!Array.isArray(raw)) return navItems;
+  const iconFor = (href: string) =>
+    navItems.find((item) => item.href === href)?.icon || Home;
+  const items = raw
+    .filter(
+      (item: any) =>
+        item && typeof item.label === 'string' && typeof item.href === 'string'
+    )
+    .slice(0, 8)
+    .map((item: any) => ({ name: item.label, href: item.href, icon: iconFor(item.href) }));
+  return items.length > 0 ? items : navItems;
+}
+
 export default function Navigation({ settings }: { settings?: any }) {
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
+  const items = resolveNavItems(settings?.nav_items);
 
   const logoText = settings?.logo_text || 'SUZARIL';
   const logoHighlight = settings?.logo_highlight || 'SHAH';
@@ -31,7 +54,7 @@ export default function Navigation({ settings }: { settings?: any }) {
       setScrolled(window.scrollY > 50);
 
       // Update active section based on scroll position
-      const sections = navItems.map(item => item.href.slice(1));
+      const sections = items.map(item => item.href.slice(1));
       const current = sections.find(section => {
         const element = document.getElementById(section);
         if (element) {
@@ -55,7 +78,7 @@ export default function Navigation({ settings }: { settings?: any }) {
       return isModalOpen;
     };
 
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
 
     // Listen for hash changes (when modal opens/closes)
     const handleHashChange = () => {
@@ -76,10 +99,9 @@ export default function Navigation({ settings }: { settings?: any }) {
   return (
     <>
       {/* Desktop Navigation */}
-      <motion.nav
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-        className={`fixed top-4 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6`}
+      <nav
+        aria-label="Main"
+        className={`nav-drop fixed top-4 left-0 right-0 z-50 transition-all duration-300 px-4 sm:px-6`}
       >
         <div className={`max-w-5xl mx-auto rounded-full transition-all duration-300 ${
           scrolled 
@@ -88,9 +110,9 @@ export default function Navigation({ settings }: { settings?: any }) {
         }`}>
           <div className="flex items-center justify-between">
             {/* Logo */}
-            <a href="#" className="relative z-50 group">
+            <a href="#home" className="relative z-50 group">
               {logoUrl ? (
-                <img src={logoUrl} alt="Logo" className="h-8 w-auto object-contain" />
+                <img src={logoUrl} alt={`${logoText} ${logoHighlight}`} className="h-8 w-auto object-contain" />
               ) : (
                 <div className="font-display font-bold text-xl tracking-tight flex items-center gap-1">
                   <span className="text-slate-900 group-hover:text-primary-600 transition-colors">{logoText}</span>
@@ -100,7 +122,7 @@ export default function Navigation({ settings }: { settings?: any }) {
             </a>
             {/* Desktop Menu */}
             <div className="hidden md:flex items-center gap-1">
-              {navItems.map((item) => (
+              {items.map((item) => (
                 <a
                   key={item.name}
                   href={item.href}
@@ -126,7 +148,7 @@ export default function Navigation({ settings }: { settings?: any }) {
             </motion.button>
           </div>
         </div>
-      </motion.nav>
+      </nav>
 
       {/* Mobile Menu */}
       <AnimatePresence>
@@ -147,7 +169,7 @@ export default function Navigation({ settings }: { settings?: any }) {
               onClick={(e) => e.stopPropagation()}
             >
               <div className="flex flex-col gap-2 p-4 mt-20">
-                {navItems.map((item, index) => (
+                {items.map((item, index) => (
                   <motion.a
                     key={item.name}
                     href={item.href}

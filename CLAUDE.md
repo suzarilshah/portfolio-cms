@@ -21,7 +21,7 @@ npm run dev         # dev server
 npm run build       # production build
 npm run typecheck   # tsc --noEmit
 npm run lint        # eslint (next/core-web-vitals)
-npm test            # vitest, tests/**/*.test.ts
+npm test            # vitest, tests/**/*.test.{ts,tsx}
 npm run test:scripts  # node:test suite for the storage migration script
 ```
 
@@ -32,15 +32,49 @@ every PR.
 
 ### Public page
 
-`app/page.tsx` is a server component with `force-dynamic` + `revalidate = 0`. It
-reads `content_sections`, `badges` and `site_settings`, builds a
+`app/page.tsx` is a server component cached for five minutes (ISR,
+`revalidate = 300`). It reads through `lib/site-data.ts`, builds a
 `section_key → React node` map, then renders `renderOrder.map(...)`.
+
+**All public reads go through `lib/site-data.ts`**, so the page, the layout, the
+JSON-LD and the agent files cannot disagree. **Every CMS write calls
+`publicContentChanged()`** from `lib/publish.ts`, which drops the cached pages in
+`PUBLIC_PATHS` and pings IndexNow. A new write route that skips it leaves the
+site stale for up to five minutes; a new public page must be added to that list.
+
+Do not read cookies, headers or `searchParams` in the root layout or the page:
+that makes the page dynamic again. This is why Stack Auth's provider lives in
+`app/handler/layout.tsx` and the admin layout, not at the root.
 
 **Section order and visibility are database-driven, not code-driven.** Adding a
 section means adding both a row and an entry in the `SectionComponents` map.
 
-Every read falls back to hardcoded defaults if `DATABASE_URL` is missing or the
-query throws, so the site degrades instead of 500ing.
+Without `DATABASE_URL` the reads return defaults. In production a failed query
+throws on purpose: Next then keeps serving the last good page, where a fallback
+would be cached in its place.
+
+Lists that fold ("show all") keep every item in the HTML and use `hidden`, so a
+crawler that cannot press the button still reads them.
+
+**Do not add `app/loading.tsx`.** It wraps the public pages too, and Next then
+sends "Loading..." with the real page in a hidden block that only JavaScript
+reveals. The sign-in and admin screens have their own loading files.
+
+### Agent and SEO files
+
+| Path | Source |
+| --- | --- |
+| `/llms.txt`, `/llms-full.txt`, `/faq.md` | `lib/agent-document.ts` |
+| `/faq` | `lib/faq.ts`, also its FAQPage JSON-LD |
+| `/resume.json` | `lib/resume.ts` (JSON Resume) |
+| `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
+| `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` |
+| JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
+
+`/` and `/faq` return markdown to a client that sends `Accept: text/markdown`
+(`middleware.ts`). All of it is generated from visible CMS content. Do not
+hardcode a role, credential or certification: an expired one was once claimed
+this way. `activeCertifications()` in `lib/badges.ts` is the filter.
 
 Components live in two directories, and the split is load-bearing for imports:
 
@@ -51,7 +85,7 @@ Components live in two directories, and the split is load-bearing for imports:
 ### Admin ("Workbench")
 
 `/admin` is a dark, dense editing surface scoped entirely by the `.wb` class in
-`app/admin/workbench.css`. Nothing in that file may leak into the public page,
+`app/admin/studio.css`. Nothing in that file may leak into the public page,
 which stays light. Its accent reuses `--p-*` from `globals.css`, so the CMS
 wears whatever accent the site is currently set to.
 
@@ -82,8 +116,8 @@ rendering a save button should use `SaveBar` so unsaved state is never a guess.
 
 Two clients against the same database, by design:
 
-- `lib/db.ts` — plain global `pg.Pool`, used by server components
-  (`app/page.tsx`, `app/layout.tsx`)
+- `lib/db.ts` — plain global `pg.Pool`, used by `lib/site-data.ts` and the admin
+  server components
 - `lib/security/database.ts` — `secureDb` singleton used by **all** API routes.
   `validateQuery` rejects a blocklist of dangerous patterns and requires
   placeholders on any query with a `WHERE`/`VALUES`/`SET` clause. Note it also
@@ -115,6 +149,10 @@ Read this before touching anything under `lib/security/`.
   sufficient — being authenticated and being the owner are different questions.
   `app/admin/layout.tsx` gates the UI with the same `isAdminEmail` helper so the
   two cannot drift.
+- **Reads are private too.** CMS `GET` routes pass `{ requireAdmin: true }`: they
+  return drafts, revisions and hidden sections. `badges` is the one exception.
+  `tests/api-access.test.ts` fails if a new one is left open.
+- **CORS** echoes one listed origin, or sends nothing. See `addCORSHeaders`.
 - **Allowlist config.** `ADMIN_EMAILS`, comma-separated. Unset falls back to
   `OWNER_EMAIL`, so a missing variable locks the CMS down rather than opening it.
 - **CSRF** is `isSameOrigin` in `lib/security/csrf.ts`: exact `URL.host` match
@@ -125,7 +163,8 @@ Read this before touching anything under `lib/security/`.
   `shouldRateLimit`; `SecurityMiddleware` only runs a limiter when a route sets
   an explicit `rateLimit` override. Checking both would burn two slots per
   request. Limiters are cached by config in `getRateLimiter` — constructing one
-  per request resets its counters and the cap never trips.
+  per request resets its counters and the cap never trips. The key is the client
+  address only; never add a header the client controls.
 
 Input validation is `lib/security/validation.ts` (`SecurityValidator`). Adding a
 field to a section or project means adding it there too, or the write is
@@ -137,11 +176,15 @@ renderer looks up, and fall back rather than erroring.
 
 - API routes are always wrapped in `createSecureAPIHandler`. Don't export a bare
   handler — it would skip rate limiting, CSRF and authorization.
-- Tests go in `tests/` as `*.test.ts` (vitest). The `scripts/` suite uses
-  `node:test` and has its own runner; `vitest.config.ts` scopes `include` to keep
+- Tests go in `tests/` as `*.test.ts` or `*.test.tsx` (vitest). The `scripts/` suite uses
+  `node:test` and has its own runner; `vitest.config.mts` scopes `include` to keep
   them apart.
-- `<img>` over `next/image` is deliberate for Blob-hosted assets of unknown
-  dimensions; those lint warnings are expected.
+- Public images from the CMS use `components/CmsImage.tsx`. It optimises known
+  hosts and falls back to `<img>` for others, since `next/image` throws on them.
+  A new host goes in both `lib/images.ts` and `next.config.js`.
+- The hero and navbar enter with CSS keyframes, not Framer Motion. The hero text
+  is the LCP element, and a scripted entrance hides it until hydration.
+- `<img>` in `/admin` is deliberate; those lint warnings are expected.
 
 ## Reference docs
 

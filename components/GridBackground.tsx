@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useScroll, useTransform, type MotionValue } from 'framer-motion';
 
 interface GridBackgroundProps {
   className?: string;
@@ -30,13 +30,22 @@ function getHueRotation(targetHue: number): number {
   return targetHue - 75;
 }
 
+/** A pointer axis, scaled to how far one layer should move with it. */
+function useScaled(value: MotionValue<number>, factor: number) {
+  return useTransform(value, (v) => v * factor);
+}
+
 export default function GridBackground({
   className = '',
   svgColor = 'blue',
   overlayOpacity = 30
 }: GridBackgroundProps) {
-  const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-  const [isMobile, setIsMobile] = useState(false);
+  // Motion values, not state: they move the layers without a React render for
+  // every pixel the pointer travels.
+  const mouseX = useMotionValue(0);
+  const mouseY = useMotionValue(0);
+  // Starts true so a phone never sets up the desktop parallax first.
+  const [isMobile, setIsMobile] = useState(true);
   const { scrollY } = useScroll();
 
   // Parallax transforms
@@ -44,6 +53,13 @@ export default function GridBackground({
   const y2 = useTransform(scrollY, [0, 3000], [0, -50]);
   const scale = useTransform(scrollY, [0, 2000], [1, 1.05]);
   const rotate = useTransform(scrollY, [0, 5000], [0, 2]);
+
+  const gridX = useScaled(mouseX, 0.3);
+  const orbs = [
+    { x: useScaled(mouseX, 0.5), y: useScaled(mouseY, 0.5) },
+    { x: useScaled(mouseX, -0.3), y: useScaled(mouseY, -0.3) },
+    { x: useScaled(mouseX, 0.2), y: useScaled(mouseY, 0.2) },
+  ];
 
   // Check for mobile
   useEffect(() => {
@@ -58,14 +74,13 @@ export default function GridBackground({
     if (isMobile) return;
 
     const handleMouseMove = (e: MouseEvent) => {
-      const x = (e.clientX / window.innerWidth - 0.5) * 15;
-      const y = (e.clientY / window.innerHeight - 0.5) * 15;
-      setMousePosition({ x, y });
+      mouseX.set((e.clientX / window.innerWidth - 0.5) * 15);
+      mouseY.set((e.clientY / window.innerHeight - 0.5) * 15);
     };
 
-    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
     return () => window.removeEventListener('mousemove', handleMouseMove);
-  }, [isMobile]);
+  }, [isMobile, mouseX, mouseY]);
 
   const targetHue = colorHues[svgColor] || 210;
   const hueRotation = getHueRotation(targetHue);
@@ -83,7 +98,7 @@ export default function GridBackground({
           y: isMobile ? 0 : y1,
           scale: isMobile ? 1 : scale,
           rotate: isMobile ? 0 : rotate,
-          x: isMobile ? 0 : mousePosition.x * 0.3,
+          x: isMobile ? 0 : gridX,
         }}
       >
         <div
@@ -130,25 +145,22 @@ export default function GridBackground({
           <motion.div
             className="absolute -top-40 -right-40 w-[600px] h-[600px] rounded-full blur-3xl"
             style={{
-              x: mousePosition.x * 0.5,
-              y: mousePosition.y * 0.5,
+              ...orbs[0],
               backgroundColor: 'rgb(var(--p-200) / 0.2)',
             }}
           />
           <motion.div
             className="absolute top-1/3 -left-40 w-[500px] h-[500px] rounded-full blur-3xl"
             style={{
-              x: mousePosition.x * -0.3,
-              y: mousePosition.y * -0.3,
+              ...orbs[1],
               backgroundColor: 'rgb(var(--p-100) / 0.25)',
             }}
           />
           <motion.div
             className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] rounded-full blur-3xl"
             style={{
-              x: mousePosition.x * 0.2,
-              y: mousePosition.y * 0.2,
-              backgroundColor: 'rgba(168, 85, 247, 0.08)',
+              ...orbs[2],
+              backgroundColor: 'rgb(var(--p-300) / 0.12)',
             }}
           />
         </>

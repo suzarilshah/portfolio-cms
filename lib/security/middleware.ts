@@ -28,7 +28,7 @@ export class SecurityMiddleware {
       requireAuth = requireAdmin,
       rateLimit,
       validateContentType = true,
-      allowedMethods = ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+      allowedMethods = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       requireCSRF = false
     } = options;
 
@@ -72,7 +72,7 @@ export class SecurityMiddleware {
     }
 
     // Content-Type validation for POST/PUT requests
-    if (validateContentType && ['POST', 'PUT'].includes(request.method)) {
+    if (validateContentType && ['POST', 'PUT', 'PATCH'].includes(request.method)) {
       const contentType = request.headers.get('content-type');
       if (!contentType || !contentType.includes('application/json')) {
         return NextResponse.json(

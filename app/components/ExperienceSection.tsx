@@ -50,23 +50,6 @@ const defaultWorkExperience = [
   }
 ];
 
-const defaultPMExperience = [
-  {
-    company: 'Your PM Experience',
-    role: 'Project Manager',
-    period: '2024 – Present',
-    location: 'Remote',
-    description: 'Add your project management experience here. Describe your leadership, stakeholder management, and delivery achievements.',
-    tags: ['Agile', 'Scrum', 'Stakeholder Management'],
-    type: 'project_management',
-    team_size: '10-15',
-    budget: '$500K+',
-    methodologies: ['Agile', 'Scrum'],
-    tools: ['Jira', 'Confluence'],
-    key_achievements: ['On-time delivery', 'Budget adherence']
-  }
-];
-
 const defaultTypingPhrases = [
   "Engineering Excellence",
   "Project Leadership",
@@ -105,7 +88,7 @@ function WorkExperienceCard({ exp, index, isLast }: { exp: ExperienceItem; index
         <span className={`font-display text-lg font-bold ${index === 0 ? 'text-primary-600' : 'text-slate-900'}`}>
           {exp.period || 'Present'}
         </span>
-        <span className="text-xs font-medium text-slate-400 uppercase tracking-wider mt-1">
+        <span className="text-xs font-medium text-slate-500 uppercase tracking-wider mt-1">
           {exp.location ? exp.location.split(',')[0] : 'Remote'}
         </span>
       </div>
@@ -195,7 +178,7 @@ function PMExperienceCard({ exp, index }: { exp: ExperienceItem; index: number }
           </div>
           <div className="text-right">
             <span className="text-sm font-bold text-primary-600">{exp.period}</span>
-            <p className="text-xs text-slate-400 mt-0.5">{exp.location}</p>
+            <p className="text-xs text-slate-500 mt-0.5">{exp.location}</p>
           </div>
         </div>
 
@@ -346,12 +329,12 @@ export default function ExperienceSection({ content, settings }: { content?: any
   const [showEmailModal, setShowEmailModal] = useState(false);
 
   // Parse content with fallbacks
-  const workExperience = content?.work_experience || content?.jobs || defaultWorkExperience;
-  const pmExperience = content?.project_management || defaultPMExperience;
+  const workExperience: ExperienceItem[] = content?.work_experience || content?.jobs || defaultWorkExperience;
+  const pmExperience: ExperienceItem[] = content?.project_management || [];
   const typingPhrases = content?.typing_phrases || defaultTypingPhrases;
   const showTypingEffect = content?.show_typing_effect !== false;
 
-  const displayedWork = showAll ? workExperience : workExperience.slice(0, 2);
+  const visibleCount = showAll ? workExperience.length : Math.min(2, workExperience.length);
   const resumeUrl = settings?.resume_url;
 
   return (
@@ -401,8 +384,8 @@ export default function ExperienceSection({ content, settings }: { content?: any
           </motion.button>}
         </div>
 
-        {/* Tab Navigation */}
-        <motion.div
+        {/* Tab Navigation. With only one track there is nothing to switch. */}
+        {pmExperience.length > 0 && <motion.div
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -422,7 +405,7 @@ export default function ExperienceSection({ content, settings }: { content?: any
             label="Project Management"
             count={pmExperience.length}
           />
-        </motion.div>
+        </motion.div>}
 
         {/* Content Area */}
         <AnimatePresence mode="wait">
@@ -436,13 +419,12 @@ export default function ExperienceSection({ content, settings }: { content?: any
             >
               {/* Work Experience Timeline */}
               <div className="relative space-y-0">
-                {displayedWork.map((exp: ExperienceItem, index: number) => (
-                  <WorkExperienceCard
-                    key={index}
-                    exp={exp}
-                    index={index}
-                    isLast={index === displayedWork.length - 1}
-                  />
+                {/* Every role is in the page, folded ones included, so a crawler
+                    that cannot press the button still reads the whole career. */}
+                {workExperience.map((exp, index) => (
+                  <div key={index} hidden={index >= visibleCount}>
+                    <WorkExperienceCard exp={exp} index={index} isLast={index === visibleCount - 1} />
+                  </div>
                 ))}
               </div>
 
@@ -477,15 +459,6 @@ export default function ExperienceSection({ content, settings }: { content?: any
               {pmExperience.map((exp: ExperienceItem, index: number) => (
                 <PMExperienceCard key={index} exp={exp} index={index} />
               ))}
-
-              {/* Empty State for PM */}
-              {pmExperience.length === 0 && (
-                <div className="text-center py-10 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200">
-                  <Target size={36} className="mx-auto text-slate-300 mb-3" />
-                  <h3 className="text-base font-bold text-slate-600 mb-1">No Project Management Experience Added</h3>
-                  <p className="text-sm text-slate-500">Add your PM roles in the admin panel</p>
-                </div>
-              )}
             </motion.div>
           )}
         </AnimatePresence>

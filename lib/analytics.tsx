@@ -1,62 +1,73 @@
 'use client';
 
-import Script from 'next/script';
+import { useEffect } from 'react';
 
-interface AnalyticsProps {
+// IDs come from the CMS settings table and end up in script URLs, so they are
+// checked against their documented shapes first.
+const GA_ID = /^G-[A-Z0-9]{4,20}$/i;
+const CLARITY_ID = /^[a-z0-9]{6,20}$/i;
+
+const FIRST_INPUT = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const;
+
+function inject(src: string) {
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = src;
+  document.head.appendChild(script);
+}
+
+function startGoogleAnalytics(id: string) {
+  const w = window as any;
+  w.dataLayer = w.dataLayer || [];
+  // gtag.js reads the `arguments` object itself, so this cannot be an arrow
+  // function pushing an array.
+  w.gtag = function gtag() {
+    w.dataLayer.push(arguments);
+  };
+  w.gtag('js', new Date());
+  w.gtag('config', id);
+  inject(`https://www.googletagmanager.com/gtag/js?id=${id}`);
+}
+
+function startClarity(id: string) {
+  const w = window as any;
+  w.clarity =
+    w.clarity ||
+    function clarity() {
+      (w.clarity.q = w.clarity.q || []).push(arguments);
+    };
+  inject(`https://www.clarity.ms/tag/${id}`);
+}
+
+/**
+ * GA4 and Microsoft Clarity, loaded on the visitor's first interaction.
+ *
+ * Together they are about 200 KB of script that competes with the page for the
+ * main thread while it is still painting. Waiting for the first scroll, tap,
+ * key or mouse move keeps them out of LCP and TBT. The cost is that a visitor
+ * who leaves without touching the page is not counted.
+ */
+export function DeferredAnalytics({
+  measurementId,
+  clarityId,
+}: {
   measurementId?: string;
+  clarityId?: string;
+}) {
+  useEffect(() => {
+    const ga = measurementId && GA_ID.test(measurementId) ? measurementId : null;
+    const clarity = clarityId && CLARITY_ID.test(clarityId) ? clarityId : null;
+    if (!ga && !clarity) return;
+
+    const stop = () => FIRST_INPUT.forEach((type) => window.removeEventListener(type, start));
+    const start = () => {
+      stop();
+      if (ga) startGoogleAnalytics(ga);
+      if (clarity) startClarity(clarity);
+    };
+    FIRST_INPUT.forEach((type) => window.addEventListener(type, start, { passive: true }));
+    return stop;
+  }, [measurementId, clarityId]);
+
+  return null;
 }
-
-export function GoogleAnalytics({ measurementId }: AnalyticsProps) {
-  if (!measurementId) {
-    return null;
-  }
-
-  return (
-    <>
-      <Script
-        strategy="afterInteractive"
-        src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}
-      />
-      <Script
-        id="google-analytics"
-        strategy="afterInteractive"
-        dangerouslySetInnerHTML={{
-          __html: `
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', '${measurementId}', {
-              page_path: window.location.pathname,
-              anonymize_ip: true,
-            });
-          `,
-        }}
-      />
-    </>
-  );
-}
-
-// Event tracking helpers
-export const trackEvent = (eventName: string, eventParams?: Record<string, any>) => {
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('event', eventName, eventParams);
-  }
-};
-
-export const trackPageView = (url: string) => {
-  if (typeof window !== 'undefined' && (window as any).gtag) {
-    (window as any).gtag('config', process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID, {
-      page_path: url,
-    });
-  }
-};
-
-// Common event tracking functions
-export const events = {
-  downloadResume: () => trackEvent('download_resume', { category: 'engagement' }),
-  viewProject: (projectName: string) => trackEvent('view_project', { project_name: projectName }),
-  contactFormSubmit: () => trackEvent('contact_form_submit', { category: 'conversion' }),
-  socialLinkClick: (platform: string) => trackEvent('social_link_click', { platform }),
-  sectionView: (section: string) => trackEvent('section_view', { section_name: section }),
-  bookingClick: () => trackEvent('booking_click', { category: 'conversion' }),
-};

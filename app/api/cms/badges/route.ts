@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
+import { publicContentChanged } from '@/lib/publish';
 import * as cheerio from 'cheerio';
 
 // SSRF Protection: Validate badge_id to allow alphanumeric characters and hyphens (for UUID format)
@@ -74,6 +75,7 @@ export const PATCH = createSecureAPIHandler(async (request: Request) => {
       'UPDATE badges SET title = $1, image_url = $2, issuer = $3 WHERE id = $4 RETURNING *',
       [title, image_url, issuer, idNum]
     );
+    publicContentChanged();
     return NextResponse.json(updated[0]);
   } catch (error) {
     console.error('Database error:', error);
@@ -136,6 +138,7 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       `INSERT INTO badges (badge_id, sort_order, title, image_url, issuer) VALUES ($1, $2, $3, $4, $5) RETURNING *`,
       [badge_id, sortOrderNum, title, image_url, issuer]
     );
+    publicContentChanged();
     console.log(`[POST /api/cms/badges] Created badge with ID: ${result[0].id}, badge_id: ${badge_id}`);
     return NextResponse.json(result[0], {
       headers: {
@@ -181,6 +184,7 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
     });
 
     await Promise.all(updatePromises);
+    publicContentChanged();
 
     return NextResponse.json({ success: true });
   } catch (error) {
@@ -203,6 +207,7 @@ export const DELETE = createSecureAPIHandler(async (request: Request) => {
     }
 
     await secureDb.query('DELETE FROM badges WHERE id = $1', [idNum]);
+    publicContentChanged();
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('Database error:', error);

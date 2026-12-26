@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { secureDb } from '@/lib/security/database';
 import { SecurityValidator } from '@/lib/security/validation';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
+import { publicContentChanged } from '@/lib/publish';
 
 export const GET = createSecureAPIHandler(async (request: Request) => {
   const { searchParams } = new URL(request.url);
@@ -24,7 +25,7 @@ export const GET = createSecureAPIHandler(async (request: Request) => {
     console.error('Database error:', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
-});
+}, { requireAdmin: true });
 
 export const POST = createSecureAPIHandler(async (request: Request) => {
   try {
@@ -47,6 +48,10 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
        RETURNING *`,
       [sanitized.sectionKey, JSON.stringify(sanitized.content)]
     );
+
+    // The live row has changed now, so clear the cache before the history
+    // insert: if that fails, visitors must still get the new content.
+    publicContentChanged();
 
     // Save to History
     await secureDb.query(
