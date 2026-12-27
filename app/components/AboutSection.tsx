@@ -34,6 +34,8 @@ export interface AboutContent {
   bio?: string;
   /** Shown on /resume, not in this section. See `resumeSummary` in lib/resume-view.ts. */
   resume_summary?: string;
+  /** The versions of the resume PDF. See `resumeTargets` in lib/resume-view.ts. */
+  resume_targets?: Array<{ label?: string; summary?: string; skills?: string[]; certifications?: string[] }>;
   skills?: string[];
   quote?: { text?: string; attribution?: string };
   interests?: Array<{ label?: string; icon?: string }>;

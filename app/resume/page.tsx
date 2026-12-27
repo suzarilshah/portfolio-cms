@@ -95,7 +95,7 @@ export default async function ResumePage() {
             <ArrowLeft size={16} aria-hidden />
             Full site
           </Link>
-          <PrintButton />
+          <PrintButton resume={resume} siteUrl={SITE_URL} />
         </div>
         <p className="hidden font-mono text-xs text-slate-500 print:block">{ADDRESS}</p>
 

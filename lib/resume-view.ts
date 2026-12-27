@@ -28,6 +28,34 @@ export const RESUME_URL = `${SITE_URL}/resume`;
 
 export type ResumeView = ReturnType<typeof buildResumeView>;
 
+/** One version of the PDF, written by the owner for one target role. */
+export type ResumeTarget = { id: string; label: string; summary: string; skills: string[]; certifications: string[] };
+
+/**
+ * The resume versions saved in the CMS (`about.resume_targets`).
+ *
+ * A version never adds a fact. It gives the summary for one target role, the
+ * skills to name first, and the certifications to put first.
+ */
+export function resumeTargets(content: Record<string, any>): ResumeTarget[] {
+  const seen = new Set<string>();
+  return list(content.about?.resume_targets)
+    .map((item) => ({
+      label: text(item?.label),
+      summary: text(item?.summary),
+      skills: list(item?.skills).map(text).filter(Boolean),
+      certifications: list(item?.certifications).map(text).filter(Boolean),
+    }))
+    .filter((item) => item.label)
+    .map((item) => {
+      const base = item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'version';
+      let id = base;
+      for (let n = 2; seen.has(id); n += 1) id = `${base}-${n}`;
+      seen.add(id);
+      return { id, ...item };
+    });
+}
+
 /**
  * The words of /resume, as plain text.
  *
@@ -53,6 +81,7 @@ export function buildResumeView({
   return {
     name: ownerName(settings),
     role: [text(identity.job_title), text(identity.employer)].filter(Boolean).join(' at '),
+    locality: text(identity.locality),
     facts: [text(identity.locality), ...credentials].filter(Boolean),
     summary: resumeSummary(settings, content),
     email: contactEmail(content),
@@ -65,6 +94,8 @@ export function buildResumeView({
         period: period(role?.period),
         role: text(role?.role),
         place: [text(role?.company), text(role?.location)].filter(Boolean).join(' · '),
+        company: text(role?.company),
+        location: text(role?.location),
         description: text(role?.description),
       }))
       .filter((role) => role.role || role.place),
@@ -97,6 +128,7 @@ export function buildResumeView({
       .filter((item) => item.title),
     moreArticles: Math.max(0, articles.length - RESUME_ARTICLES),
     skills: list(content.about?.skills).map(text).filter(Boolean),
+    targets: resumeTargets(content),
     projects: (content.projects ? projects : []).map((project) => ({
       year: text(project.year),
       title: text(project.title),
