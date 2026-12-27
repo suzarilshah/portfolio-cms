@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import SectionEditor from '../components/SectionEditor';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
 import { Plus, Trash2 } from 'lucide-react';
@@ -21,6 +22,11 @@ const defaultAbout: AboutContent = {
 };
 
 export default function AboutPage() {
+  // One key for each resume version. A card holds half-typed text, so a key made
+  // from the position would give that text to the next card after a removal.
+  const targetKeys = useRef<number[]>([]);
+  const nextKey = useRef(0);
+
   return (
     <SectionEditor<AboutContent>
       sectionKey="about"
@@ -30,6 +36,7 @@ export default function AboutPage() {
       renderForm={(content, onChange) => {
         const interests = content.interests ?? [];
         const targets = content.resume_targets ?? [];
+        while (targetKeys.current.length < targets.length) targetKeys.current.push(nextKey.current++);
         const setTarget = (index: number, patch: NonNullable<AboutContent['resume_targets']>[number]) =>
           onChange({
             ...content,
@@ -128,7 +135,7 @@ export default function AboutPage() {
               ) : (
                 <ul className="space-y-3">
                   {targets.map((target, index) => (
-                    <li key={index} className="space-y-4 rounded-[var(--r-field)] bg-[var(--sunken)] p-4">
+                    <li key={targetKeys.current[index]} className="space-y-4 rounded-[var(--r-field)] bg-[var(--sunken)] p-4">
                       <div className="flex items-end gap-2">
                         <div className="min-w-0 flex-1">
                           <Field label="Target role">
@@ -142,9 +149,10 @@ export default function AboutPage() {
                         </div>
                         <Button
                           aria-label={`Remove the version ${target.label || index + 1}`}
-                          onClick={() =>
-                            onChange({ ...content, resume_targets: targets.filter((_, at) => at !== index) })
-                          }
+                          onClick={() => {
+                            targetKeys.current.splice(index, 1);
+                            onChange({ ...content, resume_targets: targets.filter((_, at) => at !== index) });
+                          }}
                         >
                           <Trash2 size={14} />
                         </Button>
@@ -170,6 +178,7 @@ export default function AboutPage() {
                         <TagInput
                           values={target.skills ?? []}
                           max={RESUME_TARGET_LIMITS.skills}
+                          maxLength={RESUME_TARGET_LIMITS.skill}
                           onChange={(skills) => setTarget(index, { skills })}
                         />
                       </Field>
@@ -180,6 +189,7 @@ export default function AboutPage() {
                         <TagInput
                           values={target.certifications ?? []}
                           max={RESUME_TARGET_LIMITS.certifications}
+                          maxLength={RESUME_TARGET_LIMITS.certification}
                           onChange={(certifications) => setTarget(index, { certifications })}
                         />
                       </Field>

@@ -35,10 +35,25 @@ async function read<T>(label: string, sql: string, params: unknown[] = []): Prom
   }
 }
 
-export const getSettings = cache(
+const readSettings = cache(
   async (): Promise<Record<string, any>> =>
     (await read<Record<string, any>>('settings', 'SELECT * FROM site_settings WHERE id = $1', [1]))[0] ?? {}
 );
+
+/**
+ * The settings row for public pages. Pages hand it to client components, which
+ * puts it in the page source, so the address of the resume file is left out:
+ * `/api/resume/download` gives it in return for an email address.
+ */
+export const getSettings = cache(async (): Promise<Record<string, any>> => {
+  const { resume_url, ...settings } = await readSettings();
+  return { ...settings, has_resume_file: Boolean(resume_url) };
+});
+
+/** For the download route only. Do not pass it to a page. */
+export async function getResumeFileUrl(): Promise<string> {
+  return (await readSettings()).resume_url || '';
+}
 
 export const getSections = cache(() =>
   read<SectionRow>(

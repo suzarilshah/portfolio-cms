@@ -20,8 +20,8 @@ export function tailorResume(resume: ResumeView, target?: ResumeTarget | null) {
     ? ranked.filter((entry) => entry.rank !== Infinity).sort((a, b) => a.rank - b.rank || a.index - b.index)
     : ranked.slice(0, ATS_CERTIFICATION_LINES);
   const taken = new Set(first.map((entry) => entry.index));
-  const skills = [...(target?.skills ?? [])];
-  for (const skill of resume.skills) if (!skills.some((item) => same(item, skill))) skills.push(skill);
+  const skills: string[] = [];
+  for (const skill of [...(target?.skills ?? []), ...resume.skills]) if (!skills.some((item) => same(item, skill))) skills.push(skill);
 
   return {
     label: target?.label ?? '',

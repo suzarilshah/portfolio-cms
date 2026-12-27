@@ -2,8 +2,12 @@ import { tailorResume } from '@/lib/resume-tailor';
 import type { ResumeTarget, ResumeView } from '@/lib/resume-view';
 
 const plainUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
-/** "2024–2025" → "2024 - 2025": a plain hyphen is the form every parser reads. */
-const plainDates = (period: string) => period.replace(/\s*[–—-]\s*/g, ' - ');
+/**
+ * "2024–2025" → "2024 - 2025": a plain hyphen is the form every parser reads.
+ * A hyphen inside one date, such as "2024-01", stays as it is.
+ */
+const plainDates = (period: string) =>
+  period.replace(/\s*[–—]\s*|\s+-\s+/g, ' - ').replace(/(\d{4})-(?=[A-Za-z])/g, '$1 - ');
 const joined = (parts: string[], separator: string) => parts.filter(Boolean).join(separator);
 
 /**
@@ -38,6 +42,7 @@ export default function AtsResume({
     <div className="ats-resume">
       <p className="ats-name">{resume.name}</p>
       {resume.role && <p className="ats-role">{resume.role}</p>}
+      {resume.credentials.length > 0 && <p className="ats-credentials">{resume.credentials.join(' | ')}</p>}
       <p className="ats-contact">
         {contact.map((item, index) => (
           <span key={item.text}>
@@ -103,7 +108,7 @@ export default function AtsResume({
           {version.certifications.rest.length > 0 && (
             <p className="ats-body">
               {version.certifications.first.length > 0 && 'Other certifications: '}
-              {version.certifications.rest.map((item) => item.name).join('; ')}
+              {version.certifications.rest.map((item) => joined([item.name, item.issuer], ' - ')).join('; ')}
             </p>
           )}
         </section>

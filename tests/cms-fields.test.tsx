@@ -43,7 +43,7 @@ describe('hero fields', () => {
 
   it('keep the resume download in place of the second button', () => {
     const content = { secondary_cta: { label: 'Read the blog', href: '#blog' } };
-    const page = html(<HeroSection content={content} settings={{ resume_url: 'https://x.example/cv.pdf' }} />);
+    const page = html(<HeroSection content={content} settings={{ has_resume_file: true }} />);
     expect(page).toContain('Download Resume');
     expect(page).not.toContain('Read the blog');
   });

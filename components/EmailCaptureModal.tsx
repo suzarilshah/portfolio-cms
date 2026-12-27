@@ -3,62 +3,28 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Mail, Download, CheckCircle } from 'lucide-react';
+import { RESUME_EMAIL_NOTICE, requestResume } from '@/lib/resume-request';
 
 interface EmailCaptureModalProps {
   isOpen: boolean;
   onClose: () => void;
-  resumeUrl: string;
 }
 
-export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailCaptureModalProps) {
+export default function EmailCaptureModal({ isOpen, onClose }: EmailCaptureModalProps) {
   const [email, setEmail] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
+  // The address of the file. The server gives it only in return for an email.
+  const [fileUrl, setFileUrl] = useState('');
   const [error, setError] = useState('');
-
-  const validateEmail = (email: string) => {
-    const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return re.test(email);
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
-    if (!validateEmail(email)) {
-      setError('Please enter a valid email address');
-      return;
-    }
-
     setIsSubmitting(true);
-
     try {
-      const response = await fetch('/api/resume/download', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ email }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to save email');
-      }
-
-      setIsSuccess(true);
-
-      // Auto download resume after 1.5 seconds
-      setTimeout(() => {
-        window.open(resumeUrl, '_blank');
-        onClose();
-        // Reset form after closing
-        setTimeout(() => {
-          setIsSuccess(false);
-          setEmail('');
-        }, 300);
-      }, 1500);
+      setFileUrl((await requestResume({ email, file: true })).url);
     } catch (err) {
-      setError('Something went wrong. Please try again.');
+      setError((err as Error).message);
     } finally {
       setIsSubmitting(false);
     }
@@ -98,7 +64,7 @@ export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailC
               <X size={20} className="text-slate-600" />
             </button>
 
-            {!isSuccess ? (
+            {!fileUrl ? (
               <>
                 {/* Header */}
                 <div className="bg-gradient-to-br from-primary-50 to-white p-8 pb-6">
@@ -109,7 +75,7 @@ export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailC
                     Download Resume
                   </h3>
                   <p className="text-slate-600">
-                    Enter your email to receive updates and download the resume
+                    Enter your email to download the resume
                   </p>
                 </div>
 
@@ -121,6 +87,7 @@ export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailC
                     </label>
                     <input
                       type="email"
+                      autoComplete="email"
                       id="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
@@ -129,7 +96,7 @@ export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailC
                       required
                     />
                     {error && (
-                      <p className="mt-2 text-sm text-red-600">{error}</p>
+                      <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>
                     )}
                   </div>
 
@@ -154,7 +121,7 @@ export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailC
                   </motion.button>
 
                   <p className="mt-4 text-xs text-slate-500 text-center">
-                    We respect your privacy. Your email will only be used to send you updates.
+                    {RESUME_EMAIL_NOTICE}
                   </p>
                 </form>
               </>
@@ -173,9 +140,17 @@ export default function EmailCaptureModal({ isOpen, onClose, resumeUrl }: EmailC
                   Thank You!
                 </h3>
                 <p className="text-slate-600 mb-4">
-                  Your email has been recorded. The download will start automatically.
+                  Your resume file is ready.
                 </p>
-                <div className="w-8 h-8 border-2 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto" />
+                <a
+                  href={fileUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 bg-primary-600 text-white py-3 px-6 rounded-lg font-semibold hover:bg-primary-700 transition-colors"
+                >
+                  <Download size={20} />
+                  Open the resume
+                </a>
               </div>
             )}
           </motion.div>

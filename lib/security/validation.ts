@@ -392,11 +392,19 @@ export class SecurityValidator {
       // is kept: it says "no versions", so "Save as PDF" asks nothing.
       if (Array.isArray(content.resume_targets)) {
         const limits = RESUME_TARGET_LIMITS;
-        const words = (value: unknown, each: number, most: number) =>
-          (Array.isArray(value) ? value : [])
-            .filter((item: unknown): item is string => typeof item === 'string' && item.trim() !== '' && item.length <= each)
-            .map((item) => this.sanitizeHtml(item.trim()))
-            .slice(0, most);
+        // An entry over a limit is an error, like a long text: the editor shows
+        // what it sent, so a silent cut would look saved until the next load.
+        const words = (value: unknown, each: number, most: number, name: string) => {
+          const items = (Array.isArray(value) ? value : [])
+            .filter((item: unknown): item is string => typeof item === 'string')
+            .map((item) => item.trim())
+            .filter(Boolean);
+          if (items.length > most) errors.push(`${name}: max ${most}`);
+          for (const item of items) {
+            if (item.length > each) errors.push(`${name}: "${item.slice(0, 30)}…" must have max ${each} characters`);
+          }
+          return items.map((item) => this.sanitizeHtml(item));
+        };
         const targets: any[] = [];
 
         if (content.resume_targets.length > limits.versions) {
@@ -417,8 +425,13 @@ export class SecurityValidator {
           targets.push({
             label: this.sanitizeHtml(label),
             summary: this.sanitizeHtml(summary),
-            skills: words(item.skills, limits.skill, limits.skills),
-            certifications: words(item.certifications, limits.certification, limits.certifications),
+            skills: words(item.skills, limits.skill, limits.skills, `Resume version ${index + 1}, skills`),
+            certifications: words(
+              item.certifications,
+              limits.certification,
+              limits.certifications,
+              `Resume version ${index + 1}, certifications`
+            ),
           });
         });
         sanitized.resume_targets = targets;
