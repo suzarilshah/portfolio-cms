@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 import Footer from '../components/Footer';
 import PrintButton from './PrintButton';
+import { RoleItem, RoleProvider, RoleSelect, RoleWords } from './RoleFilter';
+import { roleFilter } from '@/lib/resume-tailor';
 import { RESUME_URL, buildResumeView, resumeJsonLd } from '@/lib/resume-view';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { SITE_URL } from '@/lib/site';
@@ -45,22 +47,39 @@ const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
 const textLink = `font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 transition-colors hover:text-primary-700 hover:decoration-primary-600 ${focusRing}`;
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
+/** `roles`: the target roles of each item. No item for the chosen role: no section. */
+function Section({ title, roles, children }: { title: string; roles?: string[][]; children: ReactNode }) {
+  const section = (
     <section>
       <h2 className="mb-3 text-[13px] font-semibold tracking-[0.02em] text-slate-600">{title}</h2>
       {children}
     </section>
   );
+  return roles ? (
+    <RoleItem as="div" roles={[...new Set(roles.flat())]}>
+      {section}
+    </RoleItem>
+  ) : (
+    section
+  );
 }
 
 /** A dated row: the date in a narrow column, the entry beside it. */
-function Row({ when, children }: { when: string; children: ReactNode }) {
-  return (
-    <li className="grid break-inside-avoid gap-x-4 gap-y-0.5 border-b border-slate-200 py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
+function Row({ when, roles, general, children }: { when: string; roles?: string[]; general?: boolean; children: ReactNode }) {
+  const className =
+    'grid break-inside-avoid gap-x-4 gap-y-0.5 border-b border-slate-200 py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]';
+  const row = (
+    <>
       <p className="pt-0.5 text-sm tabular-nums text-slate-600">{when}</p>
       <div className="min-w-0">{children}</div>
-    </li>
+    </>
+  );
+  return roles ? (
+    <RoleItem roles={roles} general={general} className={className}>
+      {row}
+    </RoleItem>
+  ) : (
+    <li className={className}>{row}</li>
   );
 }
 
@@ -70,8 +89,8 @@ const plainRow = 'border-b border-slate-200 py-2 text-[15px] leading-normal text
 
 /**
  * The resume: the same CMS content as the home page, as one plain page that a
- * reader can send and bookmark. The PDF comes from PrintButton. The home page links here from its
- * "Resume" button. It wears the quiet sub-page look of /faq and /work.
+ * reader can send and bookmark. RoleFilter shows only the parts for one target
+ * role. The PDF comes from PrintButton. The home page links here from its "Resume" button. It wears the quiet sub-page look of /faq and /work.
  */
 export default async function ResumePage() {
   const [{ settings, resume }, lastModified] = await Promise.all([view(), getLastModified()]);
@@ -79,9 +98,23 @@ export default async function ResumePage() {
     { label: resume.email, url: `mailto:${resume.email}` },
     ...resume.profiles,
   ].filter((item) => item.label);
+  const versions = resume.targets.map(({ id, label }) => ({ id, label }));
+  const roles = roleFilter(resume);
+  // Counted against the general page: an article that it folds away is not "hidden by the role".
+  const listed = [
+    ...roles.experience,
+    ...roles.projects,
+    ...roles.publications.filter((_, index) => !resume.publications[index].more),
+    ...roles.skills,
+    ...roles.awards,
+    ...roles.certifications,
+  ];
+  const hiddenCount = Object.fromEntries(
+    versions.map(({ id }) => [id, listed.filter((item) => !item.includes(id)).length])
+  );
 
   return (
-    <>
+    <RoleProvider versions={versions}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(resumeJsonLd(resume.name, lastModified?.toISOString())) }}
@@ -97,7 +130,7 @@ export default async function ResumePage() {
           </Link>
           <PrintButton
             name={resume.name}
-            versions={resume.targets.map(({ id, label }) => ({ id, label }))}
+            versions={versions}
             siteUrl={SITE_URL}
           />
         </div>
@@ -126,15 +159,16 @@ export default async function ResumePage() {
               {resume.summary}
             </p>
           )}
+          {versions.length > 0 && <RoleSelect versions={versions} hiddenCount={hiddenCount} />}
         </header>
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-12">
           <div className="space-y-10">
             {resume.experience.length > 0 && (
-              <Section title="Experience">
+              <Section title="Experience" roles={roles.experience}>
                 <ul className="border-t border-slate-200">
                   {resume.experience.map((role, index) => (
-                    <Row key={index} when={role.period}>
+                    <Row key={index} when={role.period} roles={roles.experience[index]}>
                       <h3 className={rowTitle}>{role.role}</h3>
                       {role.place && <p className={rowDetail}>{role.place}</p>}
                       {role.description && (
@@ -149,10 +183,10 @@ export default async function ResumePage() {
             )}
 
             {resume.projects.length > 0 && (
-              <Section title="Projects">
+              <Section title="Projects" roles={roles.projects}>
                 <ul className="border-t border-slate-200">
-                  {resume.projects.map((project) => (
-                    <Row key={project.path} when={project.year}>
+                  {resume.projects.map((project, index) => (
+                    <Row key={project.path} when={project.year} roles={roles.projects[index]}>
                       <h3 className={rowTitle}>
                         <Link href={project.path} className={`-my-1 inline-block py-1 ${textLink}`}>
                           {project.title}
@@ -179,10 +213,10 @@ export default async function ResumePage() {
             )}
 
             {resume.publications.length > 0 && (
-              <Section title="Publications">
+              <Section title="Publications" roles={roles.publications}>
                 <ul className="border-t border-slate-200">
                   {resume.publications.map((item, index) => (
-                    <Row key={index} when={item.year}>
+                    <Row key={index} when={item.year} roles={roles.publications[index]} general={!item.more}>
                       <h3 className={rowTitle}>
                         {item.url ? (
                           <a href={item.url} className={`-my-1 inline-block py-1 ${textLink}`}>
@@ -197,11 +231,11 @@ export default async function ResumePage() {
                   ))}
                 </ul>
                 {resume.moreArticles > 0 && (
-                  <p className="mt-1 text-[15px]">
+                  <RoleItem as="div" roles={[]} className="mt-1 text-[15px]">
                     <Link href="/#publications" className={`inline-flex min-h-11 items-center ${textLink}`}>
                       {resume.moreArticles} more {resume.moreArticles === 1 ? 'article' : 'articles'} on the full site
                     </Link>
-                  </p>
+                  </RoleItem>
                 )}
               </Section>
             )}
@@ -211,30 +245,30 @@ export default async function ResumePage() {
             {resume.skills.length > 0 && (
               <Section title="Skills">
                 <p className="border-y border-slate-200 py-3 text-[15px] leading-relaxed text-slate-900">
-                  {resume.skills.join(', ')}
+                  <RoleWords items={resume.skills} roles={roles.skills} />
                 </p>
               </Section>
             )}
 
             {resume.awards.length > 0 && (
-              <Section title="Awards">
+              <Section title="Awards" roles={roles.awards}>
                 <ul className="border-t border-slate-200">
                   {resume.awards.map((item, index) => (
-                    <li key={index} className={plainRow}>
+                    <RoleItem key={index} roles={roles.awards[index]} className={plainRow}>
                       {item.title}
                       {item.detail && <span className="text-slate-600"> · {item.detail}</span>}
-                    </li>
+                    </RoleItem>
                   ))}
                 </ul>
               </Section>
             )}
 
             {resume.certifications.length > 0 && (
-              <Section title="Certifications">
+              <Section title="Certifications" roles={roles.certifications}>
                 <ul className="border-t border-slate-200">
                   {resume.certifications.map((item, index) =>
                     item.url ? (
-                      <li key={index} className="border-b border-slate-200">
+                      <RoleItem key={index} roles={roles.certifications[index]} className="border-b border-slate-200">
                         <a
                           href={item.url}
                           className={`group block py-2 text-[15px] leading-normal text-slate-900 [overflow-wrap:anywhere] ${focusRing}`}
@@ -244,12 +278,12 @@ export default async function ResumePage() {
                           </span>
                           {item.issuer && <span className="text-slate-600"> · {item.issuer}</span>}
                         </a>
-                      </li>
+                      </RoleItem>
                     ) : (
-                      <li key={index} className={plainRow}>
+                      <RoleItem key={index} roles={roles.certifications[index]} className={plainRow}>
                         {item.name}
                         {item.issuer && <span className="text-slate-600"> · {item.issuer}</span>}
-                      </li>
+                      </RoleItem>
                     )
                   )}
                 </ul>
@@ -269,6 +303,6 @@ export default async function ResumePage() {
       <div className="print:hidden">
         <Footer content={settings.footer} settings={settings} sectionBase="/" />
       </div>
-    </>
+    </RoleProvider>
   );
 }

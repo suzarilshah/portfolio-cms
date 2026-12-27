@@ -52,7 +52,7 @@ describe('resume view', () => {
       ['2025 – Present', 'Engineer', 'Swift · Kuala Lumpur'],
       ['2022–2024', 'Lead', 'Lab'],
     ]);
-    expect(resume.projects).toEqual([{ year: '2025', title: 'Octo', tagline: 'Video from a script.', path: '/work/octo-8' }]);
+    expect(resume.projects).toEqual([{ year: '2025', title: 'Octo', tagline: 'Video from a script.', technologies: [], path: '/work/octo-8' }]);
   });
 
   it('leaves out a certification that ended', () => {
@@ -61,10 +61,11 @@ describe('resume view', () => {
     ]);
   });
 
-  it('keeps every journal paper and cuts only the articles', () => {
+  it('keeps every journal paper and folds only the articles', () => {
     const resume = buildResumeView(source);
-    expect(resume.publications).toHaveLength(1 + RESUME_ARTICLES);
-    expect(resume.publications[0].title).toBe('Paper');
+    expect(resume.publications).toHaveLength(1 + RESUME_ARTICLES + 3);
+    expect(resume.publications.filter((item) => !item.more)).toHaveLength(1 + RESUME_ARTICLES);
+    expect(resume.publications[0]).toMatchObject({ title: 'Paper', more: false });
     expect(resume.moreArticles).toBe(3);
   });
 
@@ -167,6 +168,30 @@ describe('/resume', () => {
     const html = renderToStaticMarkup(await ResumePage());
     expect(html).toContain('At Swift, I run payments.');
     expect(html).not.toContain('A long personal text.');
+  });
+
+  describe('role filter', () => {
+    const page = async () => renderToStaticMarkup(await ResumePage()).replace(/<dialog.*?<\/dialog>/s, '');
+
+    it('offers each role, and keeps every item in the HTML', async () => {
+      data.settings = source.settings;
+      data.content = {
+        ...source.content,
+        about: { ...source.content.about, resume_targets: [{ label: 'Trainer', summary: 'Trains.', experience: [{ company: 'Lab', bullets: ['Taught.'] }] }] },
+      };
+      const html = await page();
+      expect(html).toMatch(/<select[^>]*>.*Any role.*<option value="trainer">Trainer<\/option>/s);
+      for (const item of ['Runs payments.', 'Lead', 'Article 8', 'Docker, Azure']) expect(html).toContain(item);
+      expect(html).not.toContain('Taught.');
+      expect(html).not.toContain('Trains.');
+      // Only the articles that the general page folds are hidden before a choice.
+      expect(html.match(/<(li|div) hidden=""/g)).toHaveLength(3);
+    });
+
+    it('is not there without versions', async () => {
+      data.content = source.content;
+      expect(await page()).not.toContain('<select');
+    });
   });
 
   it('has its own address for search engines', async () => {

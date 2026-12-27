@@ -1,11 +1,11 @@
-import type { ResumeTarget, ResumeView } from '@/lib/resume-view';
+import type { TailoredResume } from '@/lib/resume-tailor';
 
 /** Said beside each field that asks for the address. Keep it true. */
 export const RESUME_EMAIL_NOTICE =
   'Required. I save your address to see who downloads my resume, and I may write to you about it. I do not share it.';
 
 /** What the server gives for an address: the text of one PDF, or the uploaded file. */
-export type ResumePdf = { resume: ResumeView; target: ResumeTarget | null };
+export type ResumePdf = TailoredResume;
 export type ResumeFile = { url: string };
 
 /** Trades an email address for the resume. Throws an Error whose message can be shown. */

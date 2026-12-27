@@ -178,6 +178,11 @@
     margin-top: 4pt;
   }
 
+  /* An address on two lines reads as two broken ones. */
+  .ats-resume .ats-contact a {
+    white-space: nowrap;
+  }
+
   .ats-resume h2 {
     margin-top: 11pt;
     border-bottom: 0.75pt solid #000;
@@ -198,7 +203,8 @@
     margin-top: 5pt;
   }
 
-  .ats-resume .ats-meta {
+  /* With text under it. A last line must not pull the next entry to its page. */
+  .ats-resume .ats-meta:not(:last-child) {
     break-after: avoid;
   }
 
@@ -210,12 +216,19 @@
 
   .ats-resume ul {
     margin-top: 4pt;
-    padding-left: 13pt;
-    list-style: disc;
+    padding-left: 10pt;
+    list-style: none;
+  }
+
+  /* A real character: the browser draws `disc` as a shape, and a parser then
+     sees no sign that a new point starts. */
+  .ats-resume li::before {
+    content: '\2022\00a0\00a0';
   }
 
   .ats-resume li {
     margin-top: 1.5pt;
+    text-indent: -9pt;
     break-inside: avoid;
   }
 }

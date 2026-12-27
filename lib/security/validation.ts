@@ -1,4 +1,4 @@
-import { RESUME_SUMMARY_MAX, RESUME_TARGET_LIMITS, interestIcon } from '@/lib/content/about';
+import { RESUME_PICKS, RESUME_SUMMARY_MAX, RESUME_TARGET_LIMITS, interestIcon } from '@/lib/content/about';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -420,9 +420,39 @@ export class SecurityValidator {
           if (summary.length > RESUME_SUMMARY_MAX) {
             errors.push(`Resume version ${index + 1}: the summary must have max ${RESUME_SUMMARY_MAX} characters`);
           }
+          const headline = typeof item.headline === 'string' ? item.headline.trim() : '';
+          if (headline.length > limits.headline) {
+            errors.push(`Resume version ${index + 1}: the headline must have max ${limits.headline} characters`);
+          }
           // A version with no role name cannot be chosen, so it is not kept.
           if (!label) return;
+          // A list that was never saved stays away: it means "as the general
+          // PDF", where an empty one means "leave this section out".
+          const optional: any = {};
+          if (headline) optional.headline = this.sanitizeHtml(headline);
+          if (Array.isArray(item.experience)) {
+            if (item.experience.length > limits.roles) {
+              errors.push(`Resume version ${index + 1}, experience: max ${limits.roles} jobs`);
+            }
+            optional.experience = item.experience
+              .filter((job: any) => job && typeof job.company === 'string' && job.company.trim())
+              .map((job: any) => ({
+                company: this.sanitizeHtml(job.company.trim().slice(0, 200)),
+                bullets: words(
+                  job.bullets,
+                  limits.bullet,
+                  limits.bullets,
+                  `Resume version ${index + 1}, ${job.company.trim().slice(0, 40)}`
+                ),
+              }));
+          }
+          for (const key of RESUME_PICKS) {
+            if (Array.isArray(item[key])) {
+              optional[key] = words(item[key], limits.pick, limits.picks, `Resume version ${index + 1}, ${key}`);
+            }
+          }
           targets.push({
+            ...optional,
             label: this.sanitizeHtml(label),
             summary: this.sanitizeHtml(summary),
             skills: words(item.skills, limits.skill, limits.skills, `Resume version ${index + 1}, skills`),
