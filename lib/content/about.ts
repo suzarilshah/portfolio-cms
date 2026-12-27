@@ -37,3 +37,6 @@ export function interestIcon(name: unknown): AboutInterestIcon {
   if (key === 'gamepad') return 'gaming';
   return ABOUT_INTEREST_ICONS.find((icon) => icon === key) ?? DEFAULT_INTEREST_ICON;
 }
+
+/** The longest summary /resume takes. Four sentences fit; a biography does not. */
+export const RESUME_SUMMARY_MAX = 600;
