@@ -1,4 +1,4 @@
-import { RESUME_SUMMARY_MAX, interestIcon } from '@/lib/content/about';
+import { RESUME_SUMMARY_MAX, RESUME_TARGET_LIMITS, interestIcon } from '@/lib/content/about';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -386,6 +386,42 @@ export class SecurityValidator {
         } else {
           sanitized.resume_summary = this.sanitizeHtml(content.resume_summary.trim());
         }
+      }
+
+      // The versions of the resume PDF, one for each target role. An empty list
+      // is kept: it says "no versions", so "Save as PDF" asks nothing.
+      if (Array.isArray(content.resume_targets)) {
+        const limits = RESUME_TARGET_LIMITS;
+        const words = (value: unknown, each: number, most: number) =>
+          (Array.isArray(value) ? value : [])
+            .filter((item: unknown): item is string => typeof item === 'string' && item.trim() !== '' && item.length <= each)
+            .map((item) => this.sanitizeHtml(item.trim()))
+            .slice(0, most);
+        const targets: any[] = [];
+
+        if (content.resume_targets.length > limits.versions) {
+          errors.push(`Resume versions: max ${limits.versions}`);
+        }
+        content.resume_targets.slice(0, limits.versions).forEach((item: any, index: number) => {
+          if (!item || typeof item !== 'object') return;
+          const label = typeof item.label === 'string' ? item.label.trim() : '';
+          const summary = typeof item.summary === 'string' ? item.summary.trim() : '';
+          if (label.length > limits.label) {
+            errors.push(`Resume version ${index + 1}: the role must have max ${limits.label} characters`);
+          }
+          if (summary.length > RESUME_SUMMARY_MAX) {
+            errors.push(`Resume version ${index + 1}: the summary must have max ${RESUME_SUMMARY_MAX} characters`);
+          }
+          // A version with no role name cannot be chosen, so it is not kept.
+          if (!label) return;
+          targets.push({
+            label: this.sanitizeHtml(label),
+            summary: this.sanitizeHtml(summary),
+            skills: words(item.skills, limits.skill, limits.skills),
+            certifications: words(item.certifications, limits.certification, limits.certifications),
+          });
+        });
+        sanitized.resume_targets = targets;
       }
 
       // Handle skills array (for about section)

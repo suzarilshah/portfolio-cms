@@ -44,7 +44,8 @@
     .hero-lift,
     .hero-fade,
     .nav-drop,
-    .resume-hint {
+    .resume-hint,
+    .resume-dialog[open] {
       animation: none !important;
     }
   }
@@ -106,6 +107,11 @@
   animation: resume-hint-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
+/* The "which role?" prompt of "Save as PDF" on /resume enters the same way. */
+.resume-dialog[open] {
+  animation: resume-hint-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
 /* Paper: /resume is made to be printed and saved as a PDF. */
 @media print {
   @page {
@@ -118,6 +124,94 @@
 
   body {
     background: #fff;
+  }
+}
+
+/*
+ * The PDF of /resume, for applicant tracking systems: one column, plain
+ * headings, a system font and no letter-spacing, so each parser reads the same
+ * words in the same order. PrintButton adds it to the page and sets
+ * data-ats-print. Without script, the screen page prints as before.
+ */
+.ats-resume {
+  display: none;
+}
+
+@media print {
+  html[data-ats-print] body > :not(.ats-resume) {
+    display: none !important;
+  }
+
+  html[data-ats-print] .ats-resume {
+    display: block;
+    background: #fff;
+    color: #000;
+    font: 400 10pt/1.4 Arial, Helvetica, sans-serif;
+    font-feature-settings: normal;
+    font-variant-ligatures: none;
+    letter-spacing: 0;
+    text-align: left;
+  }
+
+  .ats-resume a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .ats-resume .ats-name {
+    font-size: 20pt;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .ats-resume .ats-role {
+    margin-top: 2pt;
+    font-size: 11.5pt;
+  }
+
+  .ats-resume .ats-contact {
+    margin-top: 4pt;
+  }
+
+  .ats-resume h2 {
+    margin-top: 11pt;
+    border-bottom: 0.75pt solid #000;
+    padding-bottom: 1.5pt;
+    font-size: 11pt;
+    font-weight: 700;
+    break-after: avoid;
+  }
+
+  .ats-resume h3 {
+    margin-top: 7pt;
+    font-size: 10.5pt;
+    font-weight: 700;
+    break-after: avoid;
+  }
+
+  .ats-resume h2 + .ats-entry h3 {
+    margin-top: 5pt;
+  }
+
+  .ats-resume .ats-meta {
+    break-after: avoid;
+  }
+
+  .ats-resume .ats-body {
+    margin-top: 3pt;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .ats-resume ul {
+    margin-top: 4pt;
+    padding-left: 13pt;
+    list-style: disc;
+  }
+
+  .ats-resume li {
+    margin-top: 1.5pt;
+    break-inside: avoid;
   }
 }
 

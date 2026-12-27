@@ -22,8 +22,9 @@ const SECTION_TITLES: Record<string, string> = {
 };
 
 // Presentation-only keys that carry no meaning for a reader: styling, the
-// line above a heading, how many items a list shows.
-const SKIP_KEY = /^(id|eyebrow|curved_text.*|max_?posts|icon|icon_name|color|accent|theme|layout|variant|sort_order|order|is_visible|visible|show_.*|typing_phrases|.*_color|.*_opacity|has_snapshot|snapshot_url|thumbnail_url|image|image_url|logo|logo_url|photo|photo_url|avatar|.*_image|created_at|updated_at|badge_id)$/i;
+// line above a heading, how many items a list shows. `resume_targets` are the
+// versions of one summary for the PDF: the same facts, said several times.
+const SKIP_KEY = /^(id|eyebrow|curved_text.*|max_?posts|icon|icon_name|color|accent|theme|layout|variant|sort_order|order|is_visible|visible|show_.*|typing_phrases|.*_color|.*_opacity|resume_targets|has_snapshot|snapshot_url|thumbnail_url|image|image_url|logo|logo_url|photo|photo_url|avatar|.*_image|created_at|updated_at|badge_id)$/i;
 
 // Keys that name an item, in order of preference.
 const TITLE_KEYS = ['title', 'name', 'role', 'position', 'degree', 'headline', 'label', 'metric'];

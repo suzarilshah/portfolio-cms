@@ -40,3 +40,6 @@ export function interestIcon(name: unknown): AboutInterestIcon {
 
 /** The longest summary /resume takes. Four sentences fit; a biography does not. */
 export const RESUME_SUMMARY_MAX = 600;
+
+/** Limits of a resume version: one target role for the PDF of /resume. */
+export const RESUME_TARGET_LIMITS = { versions: 8, label: 60, skills: 24, skill: 50, certifications: 12, certification: 80 };

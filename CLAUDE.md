@@ -110,6 +110,20 @@ in the About editor), read by `resumeSummary()` in `lib/resume-view.ts` for the
 page and for `/resume.json`. Never saved: the biography shows. Saved empty: no
 summary shows. The home page does not use this field.
 
+**The PDF of `/resume` is not the screen page.** "Save as PDF" prints
+`app/resume/AtsResume.tsx`: one column, standard headings, Arial, no icons, the
+addresses written out, so an applicant tracking system (ATS) reads each word in
+order. `PrintButton.tsx` adds it to the page after load and sets
+`data-ats-print`; `.ats-resume` in `globals.css` shows it on paper only. Keep it
+plain: no table, no columns, no picture, no text in a header or footer.
+
+`about.resume_targets` ("Resume versions" in the About editor) holds one version
+for each role the owner applies for. With versions saved, the button first asks
+which role the PDF is for. A version changes the summary and the order of the
+skills and the certifications (`lib/resume-tailor.ts`). It cannot add a fact:
+`tests/resume-pdf.test.tsx` fails if a version shows a certification that the
+badges do not hold. Do not write role texts in code, and do not promise a score.
+
 Components live in these directories, and the split is load-bearing for imports:
 
 - `app/components/` — page sections (Hero, About, Experience, …)

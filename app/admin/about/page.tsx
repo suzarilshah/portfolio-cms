@@ -3,7 +3,12 @@
 import SectionEditor from '../components/SectionEditor';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
 import { Plus, Trash2 } from 'lucide-react';
-import { ABOUT_INTEREST_ICONS, DEFAULT_INTEREST_ICON, RESUME_SUMMARY_MAX } from '@/lib/content/about';
+import {
+  ABOUT_INTEREST_ICONS,
+  DEFAULT_INTEREST_ICON,
+  RESUME_SUMMARY_MAX,
+  RESUME_TARGET_LIMITS,
+} from '@/lib/content/about';
 import { DEFAULT_ABOUT, type AboutContent } from '@/app/components/AboutSection';
 
 const defaultAbout: AboutContent = {
@@ -24,6 +29,12 @@ export default function AboutPage() {
       defaultContent={defaultAbout}
       renderForm={(content, onChange) => {
         const interests = content.interests ?? [];
+        const targets = content.resume_targets ?? [];
+        const setTarget = (index: number, patch: NonNullable<AboutContent['resume_targets']>[number]) =>
+          onChange({
+            ...content,
+            resume_targets: targets.map((target, at) => (at === index ? { ...target, ...patch } : target)),
+          });
 
         return (
           <div className="space-y-7">
@@ -83,6 +94,101 @@ export default function AboutPage() {
                 )}
               </div>
             </Field>
+
+            <div>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Label>Resume versions</Label>
+                  <Meta>
+                    {targets.length}/{RESUME_TARGET_LIMITS.versions}
+                  </Meta>
+                </div>
+                <Button
+                  onClick={() =>
+                    onChange({
+                      ...content,
+                      resume_targets: [...targets, { label: '', summary: '', skills: [], certifications: [] }],
+                    })
+                  }
+                  disabled={targets.length >= RESUME_TARGET_LIMITS.versions}
+                >
+                  <Plus size={14} />
+                  Add
+                </Button>
+              </div>
+              <p className="mb-3 text-[13px] leading-normal text-[var(--muted)]">
+                One version of the PDF for each role you apply for. &ldquo;Save as PDF&rdquo; on /resume
+                asks which one to print. Each version has the same facts in a different order.
+              </p>
+
+              {targets.length === 0 ? (
+                <p className="rounded-[var(--r-field)] bg-[var(--sunken)] px-4 py-5 text-center text-[13px] text-[var(--muted)]">
+                  No versions. &ldquo;Save as PDF&rdquo; prints the general resume and asks nothing.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {targets.map((target, index) => (
+                    <li key={index} className="space-y-4 rounded-[var(--r-field)] bg-[var(--sunken)] p-4">
+                      <div className="flex items-end gap-2">
+                        <div className="min-w-0 flex-1">
+                          <Field label="Target role">
+                            <Input
+                              maxLength={RESUME_TARGET_LIMITS.label}
+                              placeholder="Cloud Solution Architect"
+                              value={target.label ?? ''}
+                              onChange={(e) => setTarget(index, { label: e.target.value })}
+                            />
+                          </Field>
+                        </div>
+                        <Button
+                          aria-label={`Remove the version ${target.label || index + 1}`}
+                          onClick={() =>
+                            onChange({ ...content, resume_targets: targets.filter((_, at) => at !== index) })
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                      <Field
+                        label="Summary for this role"
+                        hint="Empty: this version uses the resume summary above."
+                      >
+                        <Textarea
+                          rows={4}
+                          maxLength={RESUME_SUMMARY_MAX}
+                          value={target.summary ?? ''}
+                          onChange={(e) => setTarget(index, { summary: e.target.value })}
+                        />
+                        <Meta>
+                          {(target.summary ?? '').length}/{RESUME_SUMMARY_MAX}
+                        </Meta>
+                      </Field>
+                      <Field
+                        label="Skills to name first"
+                        hint="Use the words of the job advert, and only skills you have. Your other skills follow."
+                      >
+                        <TagInput
+                          values={target.skills ?? []}
+                          max={RESUME_TARGET_LIMITS.skills}
+                          onChange={(skills) => setTarget(index, { skills })}
+                        />
+                      </Field>
+                      <Field
+                        label="Certifications to put first"
+                        hint="A part of the name is enough: PMP, Solutions Architect. Only certifications you hold show."
+                      >
+                        <TagInput
+                          values={target.certifications ?? []}
+                          max={RESUME_TARGET_LIMITS.certifications}
+                          onChange={(certifications) => setTarget(index, { certifications })}
+                        />
+                      </Field>
+                      {!(target.label ?? '').trim() && <Meta>A version with no role name is not saved.</Meta>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
 
             <Field
               label="What you work with"
