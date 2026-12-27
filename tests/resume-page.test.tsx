@@ -13,7 +13,10 @@ vi.mock('@/lib/site-data', () => ({
 import Navigation from '@/app/components/Navigation';
 import ResumePage, { generateMetadata } from '@/app/resume/page';
 import sitemap from '@/app/sitemap';
+import { RESUME_SUMMARY_MAX } from '@/lib/content/about';
+import { buildResume } from '@/lib/resume';
 import { RESUME_ARTICLES, RESUME_URL, buildResumeView, resumeJsonLd } from '@/lib/resume-view';
+import { SecurityValidator } from '@/lib/security/validation';
 import { LD_IDS, PERSON } from '@/lib/site';
 
 const project = { id: 8, title: 'Octo', tagline: 'Video from a script.', year: '2025' } as any;
@@ -82,6 +85,46 @@ describe('resume view', () => {
     expect([resume.experience, resume.education, resume.certifications, resume.skills]).toEqual([[], [], [], []]);
   });
 
+  // The About editor has a "Resume summary" field. It must change the page.
+  describe('summary', () => {
+    const saved = (about: object) =>
+      (SecurityValidator.validateSectionContent('about', about) as any).sanitized.content;
+    const withAbout = (about: object) => ({ ...source, content: { ...source.content, about } });
+    const summary = (about: object) => buildResumeView(withAbout(about)).summary;
+
+    it('is the saved resume summary, in place of the biography', () => {
+      const about = saved({ bio: 'A long personal text.', resume_summary: '  At Swift, I run payments.  ' });
+      expect(about.resume_summary).toBe('At Swift, I run payments.');
+      expect(summary(about)).toBe('At Swift, I run payments.');
+    });
+
+    it('is the biography when no resume summary was ever saved', () => {
+      expect(summary(saved({ bio: 'A long personal text.' }))).toBe('A long personal text.');
+    });
+
+    it('is empty after the owner empties it', () => {
+      const about = saved({ bio: 'A long personal text.', resume_summary: '' });
+      expect(about.resume_summary).toBe('');
+      expect(summary(about)).toBe('');
+    });
+
+    it('is the same text in /resume.json', () => {
+      const json = (about: object) =>
+        buildResume({ ...withAbout(about), projects: [], profiles: [] } as any).basics.summary;
+      expect(json({ bio: 'Bio.', resume_summary: 'Short.' })).toBe('Short.');
+      expect(json({ bio: 'Bio.' })).toBe('Bio.');
+      expect(json({ bio: 'Bio.', resume_summary: '' })).toBeUndefined();
+    });
+
+    it('refuses a text that is too long, and does not cut it', () => {
+      const result = SecurityValidator.validateSectionContent('about', {
+        resume_summary: 'x'.repeat(RESUME_SUMMARY_MAX + 1),
+      }) as any;
+      expect(JSON.stringify(result)).toContain('Resume summary must have max');
+      expect(result.sanitized?.content?.resume_summary).toBeUndefined();
+    });
+  });
+
   it('links the page to the person in the structured data', () => {
     const [page, crumbs] = resumeJsonLd('A Name')['@graph'] as any[];
     expect(page.url).toBe(RESUME_URL);
@@ -116,6 +159,14 @@ describe('/resume', () => {
     data.content = { hero: source.content.hero };
     const html = renderToStaticMarkup(await ResumePage());
     expect(html.match(/Docker Captain/g)).toHaveLength(1);
+  });
+
+  it('shows the resume summary and not the biography', async () => {
+    data.settings = source.settings;
+    data.content = { about: { bio: 'A long personal text.', resume_summary: 'At Swift, I run payments.' } };
+    const html = renderToStaticMarkup(await ResumePage());
+    expect(html).toContain('At Swift, I run payments.');
+    expect(html).not.toContain('A long personal text.');
   });
 
   it('has its own address for search engines', async () => {

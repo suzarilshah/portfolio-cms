@@ -9,6 +9,18 @@ const text = (value: unknown) => (typeof value === 'string' ? stripHtml(value) :
 const list = (value: unknown): any[] => (Array.isArray(value) ? value : []);
 const period = (value: unknown) => displayPeriod(text(value));
 
+/**
+ * The text under the name on /resume, and the summary in /resume.json.
+ *
+ * A resume summary that was never saved gives the biography. One that was saved
+ * empty gives nothing: the owner cleared it.
+ */
+export function resumeSummary(settings: Record<string, any>, content: Record<string, any>): string {
+  const own = content.about?.resume_summary;
+  if (typeof own === 'string') return text(own);
+  return text(content.about?.bio) || text(settings.seo_description);
+}
+
 /** Articles shown before the link to the full list. Journal papers are never cut. */
 export const RESUME_ARTICLES = 5;
 
@@ -42,7 +54,7 @@ export function buildResumeView({
     name: ownerName(settings),
     role: [text(identity.job_title), text(identity.employer)].filter(Boolean).join(' at '),
     facts: [text(identity.locality), ...credentials].filter(Boolean),
-    summary: text(content.about?.bio) || text(settings.seo_description),
+    summary: resumeSummary(settings, content),
     email: contactEmail(content),
     profiles: mergeProfiles(identity.same_as).map((url) => ({
       label: new URL(url).hostname.replace(/^www\./, ''),

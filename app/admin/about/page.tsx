@@ -3,7 +3,7 @@
 import SectionEditor from '../components/SectionEditor';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
 import { Plus, Trash2 } from 'lucide-react';
-import { ABOUT_INTEREST_ICONS, DEFAULT_INTEREST_ICON } from '@/lib/content/about';
+import { ABOUT_INTEREST_ICONS, DEFAULT_INTEREST_ICON, RESUME_SUMMARY_MAX } from '@/lib/content/about';
 import { DEFAULT_ABOUT, type AboutContent } from '@/app/components/AboutSection';
 
 const defaultAbout: AboutContent = {
@@ -51,6 +51,37 @@ export default function AboutPage() {
                 value={content.bio || ''}
                 onChange={(e) => onChange({ ...content, bio: e.target.value })}
               />
+            </Field>
+
+            <Field
+              label="Resume summary"
+              hint="The text under your name on /resume. Say what you are responsible for, in two to four sentences."
+            >
+              <Textarea
+                rows={4}
+                maxLength={RESUME_SUMMARY_MAX}
+                value={content.resume_summary ?? ''}
+                onChange={(e) => onChange({ ...content, resume_summary: e.target.value })}
+              />
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <Meta>
+                  {content.resume_summary === undefined
+                    ? 'Not set. The resume page shows the biography.'
+                    : content.resume_summary.trim() === ''
+                      ? 'Empty. The resume page shows no summary.'
+                      : `${content.resume_summary.length}/${RESUME_SUMMARY_MAX}`}
+                </Meta>
+                {content.resume_summary !== undefined && (
+                  <Button
+                    onClick={() => {
+                      const { resume_summary: _cleared, ...rest } = content;
+                      onChange(rest);
+                    }}
+                  >
+                    Use the biography
+                  </Button>
+                )}
+              </div>
             </Field>
 
             <Field

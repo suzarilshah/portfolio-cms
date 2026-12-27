@@ -105,6 +105,11 @@ and do not read a cookie for it: both were considered and refused. The inline
 navbar links start at 1024px (`lg`), because seven links and the button do not
 fit below that; under 360px the button is only in the phone menu.
 
+The text under the name on `/resume` is `about.resume_summary` ("Resume summary"
+in the About editor), read by `resumeSummary()` in `lib/resume-view.ts` for the
+page and for `/resume.json`. Never saved: the biography shows. Saved empty: no
+summary shows. The home page does not use this field.
+
 Components live in these directories, and the split is load-bearing for imports:
 
 - `app/components/` — page sections (Hero, About, Experience, …)

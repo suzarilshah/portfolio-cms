@@ -32,6 +32,8 @@ export interface AboutContent {
   eyebrow?: string;
   heading?: string;
   bio?: string;
+  /** Shown on /resume, not in this section. See `resumeSummary` in lib/resume-view.ts. */
+  resume_summary?: string;
   skills?: string[];
   quote?: { text?: string; attribution?: string };
   interests?: Array<{ label?: string; icon?: string }>;

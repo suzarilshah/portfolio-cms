@@ -1,4 +1,4 @@
-import { interestIcon } from '@/lib/content/about';
+import { RESUME_SUMMARY_MAX, interestIcon } from '@/lib/content/about';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -375,6 +375,16 @@ export class SecurityValidator {
           errors.push('Bio must be a string with max 5000 characters');
         } else {
           sanitized.bio = this.sanitizeHtml(content.bio.trim());
+        }
+      }
+
+      // The summary at the top of /resume. An empty one is kept: it says "show
+      // no summary", where none at all means the biography.
+      if (typeof content.resume_summary === 'string') {
+        if (content.resume_summary.length > RESUME_SUMMARY_MAX) {
+          errors.push(`Resume summary must have max ${RESUME_SUMMARY_MAX} characters`);
+        } else {
+          sanitized.resume_summary = this.sanitizeHtml(content.resume_summary.trim());
         }
       }
 

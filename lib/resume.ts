@@ -1,4 +1,5 @@
 import { parseBadge, activeCertifications } from '@/lib/badges';
+import { resumeSummary } from '@/lib/resume-view';
 import { stripHtml } from '@/lib/agent-content';
 import { allRoles, contactEmail, isCurrent, ownerName } from '@/lib/faq';
 import { SITE_URL } from '@/lib/site';
@@ -42,7 +43,7 @@ export function buildResume({
       image: text(settings.profile_photo_url),
       email: contactEmail(content),
       url: SITE_URL,
-      summary: text(content.about?.bio) || text(settings.seo_description),
+      summary: resumeSummary(settings, content) || undefined,
       location: { city: text(identity.locality), countryCode: text(identity.country) },
       profiles: profiles.map((url) => ({ network: new URL(url).hostname.replace(/^www\./, ''), url })),
     },
