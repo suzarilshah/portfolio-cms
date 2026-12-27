@@ -205,7 +205,7 @@ export default function Navigation({ settings }: { settings?: any }) {
                       >
                         <p className="text-[15px] font-semibold leading-snug text-slate-900">Short on time?</p>
                         <p className="mt-1 text-sm leading-normal text-slate-600">
-                          Resume mode shows my career on one page. You can print it.
+                          Resume mode shows my career on one page. You can save it as a PDF.
                         </p>
                         <button
                           type="button"

@@ -19,7 +19,7 @@ async function getData() {
     profile_photo_url: null,
     favicon_url: null,
     accent_color: 'primary',
-    resume_url: null,
+    has_resume_file: false,
     background_svg_color: 'blue',
     background_overlay_opacity: 30,
     // Chrome that used to be hardcoded in components. Null means "the
@@ -41,6 +41,11 @@ async function getData() {
   const sectionData: Record<string, any> = Object.fromEntries(
     visible.map((row) => [row.section_key, row.content])
   );
+  // The resume versions are for the PDF, which needs an email address.
+  if (sectionData.about) {
+    const { resume_targets, ...about } = sectionData.about;
+    sectionData.about = about;
+  }
   // A database with no rows yet shows every section with its defaults.
   const renderOrder = visible.length > 0 ? visible.map((row) => row.section_key) : defaultOrder;
 
@@ -51,7 +56,7 @@ async function getData() {
     profile_photo_url: s.profile_photo_url || defaultSettings.profile_photo_url,
     favicon_url: s.favicon_url || defaultSettings.favicon_url,
     accent_color: s.accent_color || defaultSettings.accent_color,
-    resume_url: s.resume_url || defaultSettings.resume_url,
+    has_resume_file: s.has_resume_file ?? defaultSettings.has_resume_file,
     background_svg_color: s.background_svg_color || defaultSettings.background_svg_color,
     background_overlay_opacity: s.background_overlay_opacity ?? defaultSettings.background_overlay_opacity,
     background_grid_intensity:

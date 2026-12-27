@@ -131,7 +131,8 @@
  * The PDF of /resume, for applicant tracking systems: one column, plain
  * headings, a system font and no letter-spacing, so each parser reads the same
  * words in the same order. PrintButton adds it to the page and sets
- * data-ats-print. Without script, the screen page prints as before.
+ * data-ats-print after the visitor gives an email address. Before that, the
+ * page prints a short note.
  */
 .ats-resume {
   display: none;

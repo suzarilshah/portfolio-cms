@@ -109,7 +109,7 @@ function resolveCta(
 }
 
 interface Settings {
-  resume_url?: string;
+  has_resume_file?: boolean;
   [key: string]: any;
 }
 
@@ -131,7 +131,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
   const { label: primaryLabel, ...primaryLink } = resolveCta(content?.primary_cta, DEFAULT_HERO.primary_cta);
   const { label: secondaryLabel, ...secondaryLink } = resolveCta(content?.secondary_cta, DEFAULT_HERO.secondary_cta);
   const credentials = content?.credentials?.length ? content.credentials : DEFAULT_CREDENTIALS;
-  const resumeUrl = settings?.resume_url;
+  const hasResumeFile = settings?.has_resume_file;
   const [showEmailModal, setShowEmailModal] = useState(false);
 
   return (
@@ -198,7 +198,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
                 <ArrowRight className="w-4 h-4 sm:w-5 sm:h-5 group-hover:translate-x-1 transition-transform" />
               </a>
 
-              {resumeUrl ? (
+              {hasResumeFile ? (
                 <button
                   onClick={() => setShowEmailModal(true)}
                   className="group inline-flex items-center justify-between px-6 sm:px-8 py-3 sm:py-4 bg-white border border-slate-200 text-slate-900 rounded-full hover:border-primary-200 hover:bg-slate-50 transition-all duration-300 hover:scale-105 w-full"
@@ -255,7 +255,6 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
       <EmailCaptureModal
         isOpen={showEmailModal}
         onClose={() => setShowEmailModal(false)}
-        resumeUrl={resumeUrl || ''}
       />
     </section>
   );

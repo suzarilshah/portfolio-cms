@@ -162,17 +162,19 @@ describe('the PDF of /resume', () => {
 });
 
 describe('the "Save as PDF" button', () => {
-  const button = (about: object) =>
-    renderToStaticMarkup(<PrintButton resume={buildResumeView(source(about))} siteUrl="https://www.example.test" />);
+  const button = (versions: { id: string; label: string }[]) =>
+    renderToStaticMarkup(<PrintButton name="Owner" versions={versions} siteUrl="https://www.example.test" />);
 
-  it('asks nothing when the CMS has no version', () => {
-    expect(button({})).not.toContain('<dialog');
-    expect(button({ resume_targets: [] })).not.toContain('<dialog');
+  it('asks for an email address, with and without versions', () => {
+    for (const html of [button([]), button([{ id: 'a', label: 'Architect' }])]) {
+      expect(html).toMatch(/<input[^>]*type="email"[^>]*required=""/);
+      expect(html).toContain('I do not share it.');
+    }
+    expect(button([])).not.toContain('type="radio"');
   });
 
   it('asks which role the resume is for when the CMS has versions', () => {
-    const html = button({ resume_targets: [architect, { label: 'Manager, Support' }] });
-    expect(html).toContain('<dialog');
+    const html = button([{ id: 'a', label: 'Cloud Solution Architect' }, { id: 'b', label: 'Manager, Support' }]);
     expect(html).toContain('Which role is this resume for?');
     expect([...html.matchAll(/type="radio"/g)]).toHaveLength(3);
     for (const label of ['General', 'Cloud Solution Architect', 'Manager, Support']) expect(html).toContain(label);

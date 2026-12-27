@@ -150,7 +150,7 @@ describe('/resume', () => {
   it('draws no empty heading for a section that has no content', async () => {
     data.settings = {};
     data.content = {};
-    const html = renderToStaticMarkup(await ResumePage());
+    const html = renderToStaticMarkup(await ResumePage()).replace(/<dialog.*?<\/dialog>/s, '');
     expect(html).not.toMatch(/<h2/);
   });
 

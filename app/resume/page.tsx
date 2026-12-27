@@ -26,7 +26,7 @@ async function view() {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { resume } = await view();
-  const description = `Resume of ${resume.name}${resume.role ? `, ${resume.role}` : ''}. Experience, certifications, projects and education on one page that you can print.`;
+  const description = `Resume of ${resume.name}${resume.role ? `, ${resume.role}` : ''}. Experience, certifications, projects and education on one page, with a PDF version.`;
   return {
     title: TITLE,
     description,
@@ -57,7 +57,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 /** A dated row: the date in a narrow column, the entry beside it. */
 function Row({ when, children }: { when: string; children: ReactNode }) {
   return (
-    <li className="grid break-inside-avoid gap-x-4 gap-y-0.5 border-b border-slate-200 py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)] print:grid-cols-[6.5rem_minmax(0,1fr)]">
+    <li className="grid break-inside-avoid gap-x-4 gap-y-0.5 border-b border-slate-200 py-3.5 sm:grid-cols-[8.5rem_minmax(0,1fr)]">
       <p className="pt-0.5 text-sm tabular-nums text-slate-600">{when}</p>
       <div className="min-w-0">{children}</div>
     </li>
@@ -70,7 +70,7 @@ const plainRow = 'border-b border-slate-200 py-2 text-[15px] leading-normal text
 
 /**
  * The resume: the same CMS content as the home page, as one plain page that a
- * reader can send, bookmark and print. The home page links here from its
+ * reader can send and bookmark. The PDF comes from PrintButton. The home page links here from its
  * "Resume" button. It wears the quiet sub-page look of /faq and /work.
  */
 export default async function ResumePage() {
@@ -86,8 +86,8 @@ export default async function ResumePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(resumeJsonLd(resume.name, lastModified?.toISOString())) }}
       />
-      <main className="river min-h-screen pb-20 pt-6 sm:pb-24 sm:pt-10 print:min-h-0 print:max-w-none print:p-0 print:[zoom:0.8]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5 print:hidden">
+      <main className="river min-h-screen pb-20 pt-6 sm:pb-24 sm:pt-10 print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
           <Link
             href="/"
             className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-50 ${focusRing}`}
@@ -95,11 +95,14 @@ export default async function ResumePage() {
             <ArrowLeft size={16} aria-hidden />
             Full site
           </Link>
-          <PrintButton resume={resume} siteUrl={SITE_URL} />
+          <PrintButton
+            name={resume.name}
+            versions={resume.targets.map(({ id, label }) => ({ id, label }))}
+            siteUrl={SITE_URL}
+          />
         </div>
-        <p className="hidden font-mono text-xs text-slate-500 print:block">{ADDRESS}</p>
 
-        <header className="mt-8 sm:mt-10 print:mt-3">
+        <header className="mt-8 sm:mt-10">
           <h1 className="text-balance font-display text-[clamp(1.75rem,4vw+0.5rem,2.75rem)] font-bold leading-[1.1] tracking-[-0.025em] text-slate-900 [overflow-wrap:anywhere]">
             {resume.name}
           </h1>
@@ -111,7 +114,7 @@ export default async function ResumePage() {
             <ul className="mt-3 flex flex-wrap gap-x-5 text-[15px]">
               {contact.map((item) => (
                 <li key={item.url}>
-                  <a href={item.url} className={`inline-flex min-h-11 items-center print:min-h-0 ${textLink}`}>
+                  <a href={item.url} className={`inline-flex min-h-11 items-center ${textLink}`}>
                     {item.label}
                   </a>
                 </li>
@@ -119,14 +122,14 @@ export default async function ResumePage() {
             </ul>
           )}
           {resume.summary && (
-            <p className="mt-4 max-w-[70ch] whitespace-pre-line text-pretty text-base leading-relaxed text-slate-600 print:max-w-none">
+            <p className="mt-4 max-w-[70ch] whitespace-pre-line text-pretty text-base leading-relaxed text-slate-600">
               {resume.summary}
             </p>
           )}
         </header>
 
-        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-12 print:mt-6 print:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] print:gap-8">
-          <div className="space-y-10 print:space-y-6">
+        <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)] lg:gap-12">
+          <div className="space-y-10">
             {resume.experience.length > 0 && (
               <Section title="Experience">
                 <ul className="border-t border-slate-200">
@@ -135,7 +138,7 @@ export default async function ResumePage() {
                       <h3 className={rowTitle}>{role.role}</h3>
                       {role.place && <p className={rowDetail}>{role.place}</p>}
                       {role.description && (
-                        <p className="mt-2 max-w-[65ch] text-pretty text-[15px] leading-relaxed text-slate-600 print:max-w-none">
+                        <p className="mt-2 max-w-[65ch] text-pretty text-[15px] leading-relaxed text-slate-600">
                           {role.description}
                         </p>
                       )}
@@ -194,7 +197,7 @@ export default async function ResumePage() {
                   ))}
                 </ul>
                 {resume.moreArticles > 0 && (
-                  <p className="mt-1 text-[15px] print:hidden">
+                  <p className="mt-1 text-[15px]">
                     <Link href="/#publications" className={`inline-flex min-h-11 items-center ${textLink}`}>
                       {resume.moreArticles} more {resume.moreArticles === 1 ? 'article' : 'articles'} on the full site
                     </Link>
@@ -204,7 +207,7 @@ export default async function ResumePage() {
             )}
           </div>
 
-          <div className="space-y-10 print:space-y-6">
+          <div className="space-y-10">
             {resume.skills.length > 0 && (
               <Section title="Skills">
                 <p className="border-y border-slate-200 py-3 text-[15px] leading-relaxed text-slate-900">
@@ -255,6 +258,14 @@ export default async function ResumePage() {
           </div>
         </div>
       </main>
+      {/* Paper without the "Save as PDF" button, for example Ctrl+P. */}
+      <div className="hidden print:block">
+        <p className="text-lg font-semibold">{resume.name}</p>
+        {resume.role && <p>{resume.role}</p>}
+        <p className="mt-4">
+          To get this resume as a PDF, open {ADDRESS} and select &ldquo;Save as PDF&rdquo;.
+        </p>
+      </div>
       <div className="print:hidden">
         <Footer content={settings.footer} settings={settings} sectionBase="/" />
       </div>

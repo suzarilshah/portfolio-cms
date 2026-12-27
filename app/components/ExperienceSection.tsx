@@ -335,7 +335,7 @@ export default function ExperienceSection({ content, settings }: { content?: any
   const showTypingEffect = content?.show_typing_effect !== false;
 
   const visibleCount = showAll ? workExperience.length : Math.min(2, workExperience.length);
-  const resumeUrl = settings?.resume_url;
+  const hasResumeFile = settings?.has_resume_file;
 
   return (
     <section id="experience" className="relative py-16 md:py-20 overflow-hidden">
@@ -372,7 +372,7 @@ export default function ExperienceSection({ content, settings }: { content?: any
           </motion.div>
 
           {/* Download Resume Button */}
-          {resumeUrl && <motion.button
+          {hasResumeFile && <motion.button
             initial={{ opacity: 0, y: 10 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -469,7 +469,6 @@ export default function ExperienceSection({ content, settings }: { content?: any
       <EmailCaptureModal
         isOpen={showEmailModal}
         onClose={() => setShowEmailModal(false)}
-        resumeUrl={resumeUrl || ''}
       />
     </section>
   );

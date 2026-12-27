@@ -69,7 +69,8 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/llms.txt`, `/llms-full.txt`, `/faq.md` | `lib/agent-document.ts` |
 | `/faq` | `lib/faq.ts`, also its FAQPage JSON-LD |
 | `/resume.json` | `lib/resume.ts` (JSON Resume) |
-| `/resume` | `app/resume/page.tsx` + `lib/resume-view.ts`, the resume for people; made to print |
+| `/resume` | `app/resume/page.tsx` + `lib/resume-view.ts`, the resume for people |
+| `/api/resume/download` | the PDF text or the resume file, in return for an email address |
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
 | `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
 | `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; its words come from the CMS |
@@ -113,9 +114,17 @@ summary shows. The home page does not use this field.
 **The PDF of `/resume` is not the screen page.** "Save as PDF" prints
 `app/resume/AtsResume.tsx`: one column, standard headings, Arial, no icons, the
 addresses written out, so an applicant tracking system (ATS) reads each word in
-order. `PrintButton.tsx` adds it to the page after load and sets
-`data-ats-print`; `.ats-resume` in `globals.css` shows it on paper only. Keep it
+order. `PrintButton.tsx` adds it to the page and sets `data-ats-print`; `.ats-resume` in `globals.css` shows it on paper only. Keep it
 plain: no table, no columns, no picture, no text in a header or footer.
+
+**The PDF needs an email address, and the server enforces it** (the owner's rule).
+`POST /api/resume/download` checks the address (`lib/email.ts`: the form, then
+whether the domain takes mail), saves it in `resume_downloads`, and only then
+sends the text of one version. So nothing public may hold what it gives: `/resume`
+gets the ids and names of the versions only, `/` drops them, and `getSettings()` replaces
+`resume_url` with `has_resume_file`. Ctrl+P without an address prints a short
+note. `RESUME_EMAIL_NOTICE` tells the visitor what the address is for; keep it
+true. The words of the resume stay public on `/resume` and in `/resume.json`.
 
 `about.resume_targets` ("Resume versions" in the About editor) holds one version
 for each role the owner applies for. With versions saved, the button first asks
