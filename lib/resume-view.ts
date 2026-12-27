@@ -82,6 +82,7 @@ export function buildResumeView({
     name: ownerName(settings),
     role: [text(identity.job_title), text(identity.employer)].filter(Boolean).join(' at '),
     locality: text(identity.locality),
+    credentials: credentials.filter(Boolean),
     facts: [text(identity.locality), ...credentials].filter(Boolean),
     summary: resumeSummary(settings, content),
     email: contactEmail(content),

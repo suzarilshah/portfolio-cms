@@ -20,6 +20,7 @@ const architect = {
 const source = (about: object = {}) => ({
   settings: { identity: { job_title: 'Engineer', employer: 'Swift', locality: 'Kuala Lumpur' } },
   content: {
+    hero: { credentials: [{ label: 'AWS Community Builder' }, { label: 'Docker Captain' }] },
     about: { resume_summary: 'At Swift, I run payments.', skills: ['Docker', 'Azure'], ...about },
     contact: { email: 'owner@example.test' },
     experience: {
@@ -66,6 +67,15 @@ describe('resume versions in the CMS', () => {
     expect(JSON.stringify(many)).toContain('Resume versions: max');
   });
 
+  it('refuses a skill or a certification over a limit, and does not drop it in silence', () => {
+    const errors = (version: object) => JSON.stringify(saved({ resume_targets: [{ label: 'Architect', ...version }] }).errors);
+    expect(errors({ skills: ['x'.repeat(RESUME_TARGET_LIMITS.skill + 1)] })).toContain('skills: \\"xxx');
+    expect(errors({ certifications: ['x'.repeat(RESUME_TARGET_LIMITS.certification + 1)] })).toContain('certifications: \\"xxx');
+    const many = Array.from({ length: RESUME_TARGET_LIMITS.skills + 1 }, (_, i) => `Skill ${i}`);
+    expect(errors({ skills: many })).toContain(`skills: max ${RESUME_TARGET_LIMITS.skills}`);
+    expect(errors({ skills: many.slice(1), certifications: ['PMP'] })).toBe('[]');
+  });
+
   it('stays out of the text for AI agents: the versions say one thing several times', () => {
     const markdown = sectionToMarkdown({ bio: 'Builds cloud systems.', resume_targets: [architect] });
     expect(markdown).toContain('Builds cloud systems.');
@@ -92,6 +102,8 @@ describe('a version of the resume', () => {
 
   it('puts the skills of the version first, and names no skill two times', () => {
     expect(tailorResume(resume, resume.targets[0]).skills).toEqual(['Solution Architecture', 'azure', 'Docker']);
+    const twice = { ...resume.targets[0], skills: ['Azure', 'azure'] };
+    expect(tailorResume(resume, twice).skills).toEqual(['Azure', 'Docker']);
   });
 
   it('puts the certifications of the version first, in the order of the version', () => {
@@ -139,6 +151,21 @@ describe('the PDF of /resume', () => {
     expect(page).toContain('Swift, Kuala Lumpur | 2025 - Present');
     expect(page).toContain('F5 | 2024 - 2025');
     expect(page).toContain('UniKL, Electronics | 2023 - 2025');
+  });
+
+  it('keeps a hyphen inside one date', () => {
+    const dated = source();
+    dated.content.experience.work_experience[0].period = '2024-01 - 2025-02';
+    dated.content.experience.work_experience[1].period = 'Jan 2024-Mar 2025';
+    const page = renderToStaticMarkup(<AtsResume resume={buildResumeView(dated)} siteUrl="https://www.example.test" />);
+    expect(page).toContain('| 2024-01 - 2025-02<');
+    expect(page).toContain('| Jan 2024 - Mar 2025<');
+  });
+
+  it('names the hero credentials, and the issuer of each certification', () => {
+    const page = html(resume.targets[0]);
+    expect(page).toContain('AWS Community Builder | Docker Captain');
+    expect(page).toContain('Other certifications: AWS Certified Cloud Practitioner - Issuer');
   });
 
   it('changes the summary and the order with the version, and keeps each fact', () => {

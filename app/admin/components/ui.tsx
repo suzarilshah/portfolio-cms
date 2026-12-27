@@ -209,11 +209,14 @@ export function TagInput({
   onChange,
   placeholder = 'Type and press Enter…',
   max,
+  maxLength,
 }: {
   values: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
   max?: number;
+  /** The most characters in one tag. */
+  maxLength?: number;
 }) {
   const [draft, setDraft] = useState('');
   const full = max !== undefined && values.length >= max;
@@ -250,6 +253,7 @@ export function TagInput({
       <div className="flex gap-2">
         <Input
           value={draft}
+          maxLength={maxLength}
           disabled={full}
           placeholder={full ? `Limit of ${max} reached` : placeholder}
           onChange={(e) => setDraft(e.target.value)}
