@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import CmsImage from '@/components/CmsImage';
-import { interestIcon, type AboutInterestIcon } from '@/lib/content/about';
+import { interestIcon, type AboutInterestIcon, type SavedResumeTarget } from '@/lib/content/about';
 import { PERSON } from '@/lib/site';
 import {
   BookOpen, Camera, Code, Coffee, Dumbbell, Gamepad, Heart, Music, Plane, Sparkles, Tv, User,
@@ -35,7 +35,7 @@ export interface AboutContent {
   /** Shown on /resume, not in this section. See `resumeSummary` in lib/resume-view.ts. */
   resume_summary?: string;
   /** The versions of the resume PDF. See `resumeTargets` in lib/resume-view.ts. */
-  resume_targets?: Array<{ label?: string; summary?: string; skills?: string[]; certifications?: string[] }>;
+  resume_targets?: SavedResumeTarget[];
   skills?: string[];
   quote?: { text?: string; attribution?: string };
   interests?: Array<{ label?: string; icon?: string }>;

@@ -128,10 +128,22 @@ true. The words of the resume stay public on `/resume` and in `/resume.json`.
 
 `about.resume_targets` ("Resume versions" in the About editor) holds one version
 for each role the owner applies for. With versions saved, the button first asks
-which role the PDF is for. A version changes the summary and the order of the
-skills and the certifications (`lib/resume-tailor.ts`). It cannot add a fact:
-`tests/resume-pdf.test.tsx` fails if a version shows a certification that the
-badges do not hold. Do not write role texts in code, and do not promise a score.
+which role the PDF is for. A version gives the headline, the summary, the skills,
+and the points of each job in the words of that role. It also chooses which jobs,
+certifications, projects, talks, publications, awards and links show.
+`tailorResume()` in `lib/resume-tailor.ts` makes the finished PDF data; the
+server sends only that. A version cannot add a fact: job titles and dates, and
+each item it names, are looked up in the CMS content, and a name that is not
+there gives nothing (`tests/resume-pdf.test.tsx`). For a choice, "not set" means
+the same as the general PDF, and an empty list leaves the section out. The points
+are free text, so the owner approves them. Do not write role texts in code, and
+do not promise a score.
+
+**The role filter on `/resume`** (`app/resume/RoleFilter.tsx`) hides what a
+version leaves out. `roleFilter()` gives the page role ids only: the words of a
+version must never be in its HTML, because the PDF needs an email address. Each
+item stays in the HTML with `hidden`. The role is in the address
+(`/resume?role=<id>`), and only the browser reads it, so the page stays cached.
 
 Components live in these directories, and the split is load-bearing for imports:
 

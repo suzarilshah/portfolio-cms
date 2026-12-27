@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { RESUME_EMAIL_NOTICE, requestResume, type ResumePdf } from '@/lib/resume-request';
 import AtsResume from './AtsResume';
+import { useResumeRole } from './RoleFilter';
 
 const focusRing =
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-600';
@@ -30,6 +31,7 @@ export default function PrintButton({
   siteUrl: string;
 }) {
   const [pdf, setPdf] = useState<ResumePdf | null>(null);
+  const { role } = useResumeRole();
   const [choice, setChoice] = useState('');
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
@@ -53,6 +55,8 @@ export default function PrintButton({
   }, []);
 
   const open = () => {
+    // The role that the visitor looks at is the version they most likely want.
+    flushSync(() => setChoice(role));
     dialog.current?.showModal();
     // On a short screen the browser gives the focus to the list that scrolls.
     dialog.current?.querySelector<HTMLInputElement>('input:checked, input[type="email"]')?.focus();
@@ -65,7 +69,7 @@ export default function PrintButton({
     document.documentElement.setAttribute('data-ats-print', '');
     // The browser offers the page title as the name of the PDF file.
     pageTitle.current = pageTitle.current || document.title;
-    document.title = [name, 'Resume', next.target?.label].filter(Boolean).join(' - ');
+    document.title = [name, 'Resume', next.label].filter(Boolean).join(' - ');
     window.print();
   };
 
@@ -108,7 +112,7 @@ export default function PrintButton({
           {versions.length > 0 && (
             <>
               <p className="mt-1 text-sm leading-normal text-slate-600">
-                Each version has the same facts. The summary, the first skills and the first certifications change.
+                Each version is written for one role and shows only what matters for it.
               </p>
               {/* On a short screen the list scrolls, so the email field and the button stay in view. */}
               <div className="-mx-1 mt-3 min-h-[7.5rem] overflow-y-auto px-1 py-1">
@@ -188,7 +192,7 @@ export default function PrintButton({
       </dialog>
 
       {pdf &&
-        createPortal(<AtsResume resume={pdf.resume} target={pdf.target} siteUrl={siteUrl} />, document.body)}
+        createPortal(<AtsResume resume={pdf} siteUrl={siteUrl} />, document.body)}
     </>
   );
 }

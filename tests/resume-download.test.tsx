@@ -8,8 +8,10 @@ const mail = vi.hoisted(() => ({ takes: vi.fn() }));
 const VERSION = {
   label: 'Cloud Solution Architect',
   summary: 'Only for a visitor who gives an address.',
+  headline: 'Headline behind the email.',
   skills: ['Azure'],
   certifications: [],
+  experience: [{ company: 'Swift', bullets: ['Bullet behind the email.'] }],
 };
 const FILE = 'https://files.example.test/cv.pdf';
 
@@ -76,14 +78,15 @@ describe('POST /api/resume/download', () => {
     expect(db.saved).toHaveBeenCalledOnce();
     expect(db.saved.mock.calls[0][1]).toEqual(['recruiter@company.com']);
     const text = await response.text();
-    expect(JSON.parse(text).target.summary).toBe(VERSION.summary);
+    expect(JSON.parse(text)).toMatchObject({ label: VERSION.label, summary: VERSION.summary, headline: VERSION.headline });
     expect(text).not.toContain('Trains.');
     expect(response.headers.get('cache-control')).toBe('no-store');
   });
 
   it('gives the general resume, and the uploaded file', async () => {
     const general = await (await ask({ email: 'a@company.com', version: '' })).json();
-    expect(general).toMatchObject({ target: null, resume: { summary: 'General.', targets: [] } });
+    expect(general).toMatchObject({ label: '', summary: 'General.' });
+    expect(JSON.stringify(general)).not.toContain('behind the email');
     expect(await (await ask({ email: 'a@company.com', file: true })).json()).toEqual({ url: FILE });
     expect(db.saved).toHaveBeenCalledTimes(2);
   });
@@ -147,6 +150,7 @@ describe('what the public pages hold', () => {
     const page = sent(await ResumePage());
     expect(page).toContain('cloud-solution-architect');
     expect(page).not.toContain(VERSION.summary);
+    expect(page).not.toContain('behind the email');
     expect(page).not.toContain(FILE);
   });
 
@@ -154,6 +158,7 @@ describe('what the public pages hold', () => {
     const page = sent(await Home());
     expect(page).toContain('General.');
     expect(page).not.toContain(VERSION.summary);
+    expect(page).not.toContain('behind the email');
     expect(page).not.toContain(FILE);
   });
 });

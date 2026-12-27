@@ -1,5 +1,6 @@
 import { isActiveBadge, parseBadge } from '@/lib/badges';
 import { stripHtml } from '@/lib/agent-content';
+import { RESUME_PICKS, type ResumePick } from '@/lib/content/about';
 import { displayPeriod } from '@/lib/dates';
 import { allRoles, contactEmail, ownerName } from '@/lib/faq';
 import { projectPath, type ProjectRow } from '@/lib/projects';
@@ -7,6 +8,7 @@ import { LD_IDS, PERSON, SITE_URL, mergeProfiles } from '@/lib/site';
 
 const text = (value: unknown) => (typeof value === 'string' ? stripHtml(value) : '');
 const list = (value: unknown): any[] => (Array.isArray(value) ? value : []);
+const words = (value: unknown) => list(value).map(text).filter(Boolean);
 const period = (value: unknown) => displayPeriod(text(value));
 
 /**
@@ -21,7 +23,7 @@ export function resumeSummary(settings: Record<string, any>, content: Record<str
   return text(content.about?.bio) || text(settings.seo_description);
 }
 
-/** Articles shown before the link to the full list. Journal papers are never cut. */
+/** Articles shown before the link to the full list. Journal papers are never cut, and a target role can name an older article. */
 export const RESUME_ARTICLES = 5;
 
 export const RESUME_URL = `${SITE_URL}/resume`;
@@ -29,22 +31,39 @@ export const RESUME_URL = `${SITE_URL}/resume`;
 export type ResumeView = ReturnType<typeof buildResumeView>;
 
 /** One version of the PDF, written by the owner for one target role. */
-export type ResumeTarget = { id: string; label: string; summary: string; skills: string[]; certifications: string[] };
+export type ResumeTarget = {
+  id: string;
+  label: string;
+  headline: string;
+  summary: string;
+  skills: string[];
+  certifications: string[];
+  /** The jobs to show, with their text for this role. Undefined: each job, with its own text. */
+  experience?: { company: string; bullets: string[] }[];
+} & { [key in ResumePick]?: string[] };
 
 /**
  * The resume versions saved in the CMS (`about.resume_targets`).
  *
- * A version never adds a fact. It gives the summary for one target role, the
- * skills to name first, and the certifications to put first.
+ * A version words the experience for one target role and chooses what the PDF
+ * shows. It cannot add a job, a certification, a project, a talk, a
+ * publication or an award: `tailorResume` looks each one up in the view below.
  */
 export function resumeTargets(content: Record<string, any>): ResumeTarget[] {
   const seen = new Set<string>();
   return list(content.about?.resume_targets)
     .map((item) => ({
       label: text(item?.label),
+      headline: text(item?.headline),
       summary: text(item?.summary),
-      skills: list(item?.skills).map(text).filter(Boolean),
-      certifications: list(item?.certifications).map(text).filter(Boolean),
+      skills: words(item?.skills),
+      certifications: words(item?.certifications),
+      experience: Array.isArray(item?.experience)
+        ? list(item.experience).map((job) => ({ company: text(job?.company), bullets: words(job?.bullets) }))
+        : undefined,
+      ...(Object.fromEntries(
+        RESUME_PICKS.filter((key) => Array.isArray(item?.[key])).map((key) => [key, words(item[key])])
+      ) as { [key in ResumePick]?: string[] }),
     }))
     .filter((item) => item.label)
     .map((item) => {
@@ -119,8 +138,13 @@ export function buildResumeView({
         detail: [text(item?.issuer), text(item?.year)].filter(Boolean).join(', '),
       }))
       .filter((item) => item.title),
-    publications: [...list(content.publications?.journals), ...articles.slice(0, RESUME_ARTICLES)]
-      .map((item) => ({
+    // `more`: an article after the first few. Only a target role that names it shows it.
+    publications: [
+      ...list(content.publications?.journals).map((item) => ({ item, more: false })),
+      ...articles.map((item, index) => ({ item, more: index >= RESUME_ARTICLES })),
+    ]
+      .map(({ item, more }) => ({
+        more,
         year: text(item?.date),
         title: text(item?.title),
         publisher: text(item?.publisher),
@@ -128,12 +152,22 @@ export function buildResumeView({
       }))
       .filter((item) => item.title),
     moreArticles: Math.max(0, articles.length - RESUME_ARTICLES),
-    skills: list(content.about?.skills).map(text).filter(Boolean),
+    talks: [...list(content.community?.communityEvents), ...list(content.community?.pastEvents)]
+      .map((item) => ({
+        title: text(item?.title),
+        // The venue and the date follow it on one line.
+        topic: text(item?.topic).replace(/\.$/, ''),
+        venue: text(item?.venue),
+        date: text(item?.date),
+      }))
+      .filter((item) => item.title),
+    skills: words(content.about?.skills),
     targets: resumeTargets(content),
     projects: (content.projects ? projects : []).map((project) => ({
       year: text(project.year),
       title: text(project.title),
       tagline: text(project.tagline),
+      technologies: words(project.technologies),
       path: projectPath(project),
     })),
   };

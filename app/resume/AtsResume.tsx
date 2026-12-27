@@ -1,5 +1,4 @@
-import { tailorResume } from '@/lib/resume-tailor';
-import type { ResumeTarget, ResumeView } from '@/lib/resume-view';
+import type { TailoredResume } from '@/lib/resume-tailor';
 
 const plainUrl = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 /**
@@ -18,19 +17,10 @@ const joined = (parts: string[], separator: string) => parts.filter(Boolean).joi
  * font, and addresses written out. It is only on paper: `.ats-resume` in
  * globals.css hides it on screen.
  *
- * `target` changes the summary and the order of skills and certifications.
- * The facts are the same in each version.
+ * `resume` is one finished version from `tailorResume`. This file only draws it.
  */
-export default function AtsResume({
-  resume,
-  target,
-  siteUrl,
-}: {
-  resume: ResumeView;
-  target?: ResumeTarget | null;
-  siteUrl: string;
-}) {
-  const version = tailorResume(resume, target);
+export default function AtsResume({ resume, siteUrl }: { resume: TailoredResume; siteUrl: string }) {
+  const { certifications } = resume;
   const contact = [
     resume.locality && { text: resume.locality },
     resume.email && { text: resume.email, href: `mailto:${resume.email}` },
@@ -41,7 +31,7 @@ export default function AtsResume({
   return (
     <div className="ats-resume">
       <p className="ats-name">{resume.name}</p>
-      {resume.role && <p className="ats-role">{resume.role}</p>}
+      {resume.headline && <p className="ats-role">{resume.headline}</p>}
       {resume.credentials.length > 0 && <p className="ats-credentials">{resume.credentials.join(' | ')}</p>}
       <p className="ats-contact">
         {contact.map((item, index) => (
@@ -52,17 +42,17 @@ export default function AtsResume({
         ))}
       </p>
 
-      {version.summary && (
+      {resume.summary && (
         <section>
           <h2>Summary</h2>
-          <p className="ats-body">{version.summary}</p>
+          <p className="ats-body">{resume.summary}</p>
         </section>
       )}
 
-      {version.skills.length > 0 && (
+      {resume.skills.length > 0 && (
         <section>
           <h2>Skills</h2>
-          <p className="ats-body">{version.skills.join(', ')}</p>
+          <p className="ats-body">{resume.skills.join(', ')}</p>
         </section>
       )}
 
@@ -75,7 +65,15 @@ export default function AtsResume({
               <p className="ats-meta">
                 {joined([joined([role.company, role.location], ', '), plainDates(role.period)], ' | ')}
               </p>
-              {role.description && <p className="ats-body">{role.description}</p>}
+              {role.bullets.length > 0 ? (
+                <ul>
+                  {role.bullets.map((bullet, at) => (
+                    <li key={at}>{bullet}</li>
+                  ))}
+                </ul>
+              ) : (
+                role.description && <p className="ats-body">{role.description}</p>
+              )}
             </div>
           ))}
         </section>
@@ -95,20 +93,18 @@ export default function AtsResume({
         </section>
       )}
 
-      {resume.certifications.length > 0 && (
+      {certifications.first.length > 0 && (
         <section>
           <h2>Certifications</h2>
-          {version.certifications.first.length > 0 && (
-            <ul>
-              {version.certifications.first.map((item, index) => (
-                <li key={index}>{joined([item.name, item.issuer], ' - ')}</li>
-              ))}
-            </ul>
-          )}
-          {version.certifications.rest.length > 0 && (
+          <ul>
+            {certifications.first.map((item, index) => (
+              <li key={index}>{joined([item.name, item.issuer], ' - ')}</li>
+            ))}
+          </ul>
+          {certifications.rest.length > 0 && (
             <p className="ats-body">
-              {version.certifications.first.length > 0 && 'Other certifications: '}
-              {version.certifications.rest.map((item) => joined([item.name, item.issuer], ' - ')).join('; ')}
+              {'Other certifications: '}
+              {certifications.rest.map((item) => joined([item.name, item.issuer], ' - ')).join('; ')}
             </p>
           )}
         </section>
@@ -121,11 +117,25 @@ export default function AtsResume({
             <div key={project.path} className="ats-entry">
               <h3>{joined([project.title, project.year], ', ')}</h3>
               {project.tagline && <p className="ats-body">{project.tagline}</p>}
+              {project.technologies.length > 0 && (
+                <p className="ats-body">Technologies: {project.technologies.join(', ')}</p>
+              )}
               <p className="ats-meta">
                 <a href={`${siteUrl}${project.path}`}>{plainUrl(`${siteUrl}${project.path}`)}</a>
               </p>
             </div>
           ))}
+        </section>
+      )}
+
+      {resume.talks.length > 0 && (
+        <section>
+          <h2>Speaking</h2>
+          <ul>
+            {resume.talks.map((item, index) => (
+              <li key={index}>{joined([joined([item.title, item.topic], ': '), item.venue, item.date], ', ')}</li>
+            ))}
+          </ul>
         </section>
       )}
 

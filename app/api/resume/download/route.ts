@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { domainTakesMail, normalizeEmail } from '@/lib/email';
 import type { ResumePdf } from '@/lib/resume-request';
+import { tailorResume } from '@/lib/resume-tailor';
 import { buildResumeView } from '@/lib/resume-view';
 import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
@@ -19,8 +20,8 @@ async function resumePdf(version: string): Promise<ResumePdf | null> {
   const resume = buildResumeView({ settings, content, projects, badges });
   const target = resume.targets.find((item) => item.id === version) ?? null;
   if (version && !target) return null;
-  // The other versions stay here: one request gives one version.
-  return { resume: { ...resume, targets: [] }, target };
+  // The other versions stay here: one request gives one finished PDF.
+  return tailorResume(resume, target);
 }
 
 /**

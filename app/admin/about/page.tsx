@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import SectionEditor from '../components/SectionEditor';
+import ResumeVersionDetails from './ResumeVersionDetails';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
 import { Plus, Trash2 } from 'lucide-react';
 import {
@@ -9,7 +10,9 @@ import {
   DEFAULT_INTEREST_ICON,
   RESUME_SUMMARY_MAX,
   RESUME_TARGET_LIMITS,
+  type SavedResumeTarget,
 } from '@/lib/content/about';
+import { allRoles } from '@/lib/faq';
 import { DEFAULT_ABOUT, type AboutContent } from '@/app/components/AboutSection';
 
 const defaultAbout: AboutContent = {
@@ -26,6 +29,19 @@ export default function AboutPage() {
   // from the position would give that text to the next card after a removal.
   const targetKeys = useRef<number[]>([]);
   const nextKey = useRef(0);
+  // The jobs that a resume version can show. They are in another section.
+  const [companies, setCompanies] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    fetch('/api/cms/sections?key=experience')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((row) => {
+        if (!row?.content) return;
+        const names = allRoles({ experience: row.content }).map((role) => String(role?.company ?? '').trim());
+        setCompanies([...new Set(names.filter(Boolean))]);
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <SectionEditor<AboutContent>
@@ -37,7 +53,7 @@ export default function AboutPage() {
         const interests = content.interests ?? [];
         const targets = content.resume_targets ?? [];
         while (targetKeys.current.length < targets.length) targetKeys.current.push(nextKey.current++);
-        const setTarget = (index: number, patch: NonNullable<AboutContent['resume_targets']>[number]) =>
+        const setTarget = (index: number, patch: Partial<SavedResumeTarget>) =>
           onChange({
             ...content,
             resume_targets: targets.map((target, at) => (at === index ? { ...target, ...patch } : target)),
@@ -125,7 +141,8 @@ export default function AboutPage() {
               </div>
               <p className="mb-3 text-[13px] leading-normal text-[var(--muted)]">
                 One version of the PDF for each role you apply for. &ldquo;Save as PDF&rdquo; on /resume
-                asks which one to print. Each version has the same facts in a different order.
+                asks which one to print, and the page can show the parts for one role. Write only what is true:
+                the title and the dates of a job, and the names of certifications, always come from this site.
               </p>
 
               {targets.length === 0 ? (
@@ -157,6 +174,14 @@ export default function AboutPage() {
                           <Trash2 size={14} />
                         </Button>
                       </div>
+                      <Field label="Headline" hint="The line under your name. Empty: your current job title.">
+                        <Input
+                          maxLength={RESUME_TARGET_LIMITS.headline}
+                          placeholder="Cloud Solution Architecture | AWS, Google Cloud and Azure"
+                          value={target.headline ?? ''}
+                          onChange={(e) => setTarget(index, { headline: e.target.value })}
+                        />
+                      </Field>
                       <Field
                         label="Summary for this role"
                         hint="Empty: this version uses the resume summary above."
@@ -172,8 +197,8 @@ export default function AboutPage() {
                         </Meta>
                       </Field>
                       <Field
-                        label="Skills to name first"
-                        hint="Use the words of the job advert, and only skills you have. Your other skills follow."
+                        label="Skills to show"
+                        hint="Use the words of the job advert, and only skills you have. Empty: your general skills."
                       >
                         <TagInput
                           values={target.skills ?? []}
@@ -183,8 +208,8 @@ export default function AboutPage() {
                         />
                       </Field>
                       <Field
-                        label="Certifications to put first"
-                        hint="A part of the name is enough: PMP, Solutions Architect. Only certifications you hold show."
+                        label="Certifications to show"
+                        hint="A part of the name is enough: PMP, Solutions Architect. Only certifications you hold show. Empty: all of them."
                       >
                         <TagInput
                           values={target.certifications ?? []}
@@ -193,6 +218,11 @@ export default function AboutPage() {
                           onChange={(certifications) => setTarget(index, { certifications })}
                         />
                       </Field>
+                      <ResumeVersionDetails
+                        target={target}
+                        companies={companies}
+                        onChange={(patch) => setTarget(index, patch)}
+                      />
                       {!(target.label ?? '').trim() && <Meta>A version with no role name is not saved.</Meta>}
                     </li>
                   ))}

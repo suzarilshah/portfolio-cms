@@ -42,4 +42,38 @@ export function interestIcon(name: unknown): AboutInterestIcon {
 export const RESUME_SUMMARY_MAX = 600;
 
 /** Limits of a resume version: one target role for the PDF of /resume. */
-export const RESUME_TARGET_LIMITS = { versions: 8, label: 60, skills: 24, skill: 50, certifications: 12, certification: 80 };
+export const RESUME_TARGET_LIMITS = {
+  versions: 8,
+  label: 60,
+  headline: 120,
+  skills: 24,
+  skill: 50,
+  certifications: 12,
+  certification: 80,
+  roles: 12,
+  bullets: 6,
+  bullet: 220,
+  picks: 12,
+  pick: 150,
+};
+
+/**
+ * The lists of a resume version that choose what the PDF shows. Each entry is a
+ * part of the name of something the site already holds. A list that was never
+ * saved chooses nothing: the PDF then shows what the general one shows. An
+ * empty list leaves the section out.
+ */
+export const RESUME_PICKS = ['projects', 'talks', 'publications', 'awards', 'links'] as const;
+export type ResumePick = (typeof RESUME_PICKS)[number];
+
+/** A resume version as the CMS holds it (`about.resume_targets`). */
+export type SavedResumeTarget = {
+  label?: string;
+  /** The line under the name. Empty: the current job title. */
+  headline?: string;
+  summary?: string;
+  skills?: string[];
+  certifications?: string[];
+  /** The jobs to show, and what each one says for this role. Never saved: each job, with its own text. */
+  experience?: { company?: string; bullets?: string[] }[];
+} & { [key in ResumePick]?: string[] };
