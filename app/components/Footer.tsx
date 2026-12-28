@@ -10,6 +10,8 @@
  * with no destination simply is not rendered.
  */
 
+import { CONSENT_OPEN_EVENT } from '@/lib/consent';
+
 export interface FooterContent {
   tagline?: string;
   note?: string;
@@ -73,6 +75,17 @@ export default function Footer({ content, settings, sectionBase = '' }: FooterPr
             <a href="/faq" className="underline-offset-4 hover:text-slate-900 hover:underline">
               Questions and answers
             </a>
+            {/* Shows only when the site asks for consent: see `.consent-settings` in globals.css. */}
+            <span className="consent-settings max-sm:mt-1 max-sm:block">
+              <span aria-hidden className="max-sm:hidden"> · </span>
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event(CONSENT_OPEN_EVENT))}
+                className="-my-2 whitespace-nowrap py-2 underline-offset-4 hover:text-slate-900 hover:underline"
+              >
+                Cookie settings
+              </button>
+            </span>
           </p>
           {content?.note && (
             <p className="font-mono text-[11px] text-slate-500">{content.note}</p>

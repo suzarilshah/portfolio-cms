@@ -88,8 +88,22 @@ saved. `activeCertifications()` in `lib/badges.ts` is the filter.
 The Google Analytics ID, the Clarity ID, the Google and Bing ownership codes and
 the IndexNow key are columns of `site_settings` ("Search engines and analytics"
 in Settings). `lib/seo/site-ids.ts` holds their shapes; the env vars in
-`.env.example` are the fallback. All five are public values. Analytics loads only
-on the live site, after the first interaction of a visitor (`lib/analytics.tsx`).
+`.env.example` are the fallback. All five are public values.
+
+**Analytics needs the visitor's yes** (the owner chose the notice, form A).
+`app/components/ConsentNotice.tsx` is the cookie notice: a card at the bottom
+left, built like the resume hint, with two equal buttons. `analyticsGate()` in
+`lib/consent.ts` is the one rule: no answer or "No, thanks" loads nothing;
+"Allow" loads Google Analytics and Clarity (`lib/analytics.tsx`), on the live
+site only, and on a later visit after the first interaction. Keep these true:
+
+- The answer is in `localStorage`. Do not move it to a cookie or read it on the
+  server: the pages would stop being cached.
+- The server sends no notice. The layout sets `data-consent` on `<html>` when an
+  ID is saved, and CSS then shows "Cookie settings" in the footer.
+- The words name only the tools that load (`consentText()`). A new tool that
+  sets a cookie goes behind the gate and into those words.
+- No notice on `/admin` and `/handler`.
 
 ### Public design
 

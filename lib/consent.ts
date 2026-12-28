@@ -1,0 +1,132 @@
+/**
+ * The visitor's answer to the cookie notice.
+ *
+ * Google Analytics and Microsoft Clarity set cookies, and Clarity records how a
+ * visitor uses a page. So neither loads before the visitor says yes
+ * (`analyticsGate`). The answer stays in the browser, in localStorage: the notice
+ * itself sets no cookie, and the server never reads the answer, so each public
+ * page stays cached.
+ */
+export type Consent = 'granted' | 'denied';
+
+export const CONSENT_KEY = 'analytics-consent';
+/** Sent on `window` after the visitor answers. */
+export const CONSENT_EVENT = 'consent:answer';
+/** Sent on `window` by "Cookie settings" in the footer: show the notice again. */
+export const CONSENT_OPEN_EVENT = 'consent:open';
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** The answer for this visit when the browser refuses storage (a private window). */
+let memory: Consent | null = null;
+
+export function resetConsentMemory() {
+  memory = null;
+}
+
+export function parseConsent(value: unknown): Consent | null {
+  return value === 'granted' || value === 'denied' ? value : null;
+}
+
+function browserStorage(): Store | undefined {
+  try {
+    return typeof window === 'undefined' ? undefined : window.localStorage;
+  } catch {
+    // Reading the property itself throws when the browser blocks storage.
+    return undefined;
+  }
+}
+
+export function readConsent(storage: Store | undefined = browserStorage()): Consent | null {
+  try {
+    return parseConsent(storage?.getItem(CONSENT_KEY)) ?? memory;
+  } catch {
+    return memory;
+  }
+}
+
+export function writeConsent(answer: Consent, storage: Store | undefined = browserStorage()) {
+  memory = answer;
+  try {
+    storage?.setItem(CONSENT_KEY, answer);
+  } catch {
+    // The answer then lasts for this visit only, and the notice shows again next time.
+  }
+}
+
+/**
+ * The words under the title. They name only the tools that this site loads, so
+ * the notice stays true when the owner removes one of the two IDs.
+ */
+export function consentText({ analytics, recording }: { analytics: boolean; recording: boolean }): string {
+  const tools = [
+    analytics && 'Google Analytics counts visits.',
+    recording && 'Microsoft Clarity records clicks and scrolling.',
+  ].filter(Boolean);
+  if (tools.length === 0) return '';
+  const cookies = tools.length === 2 ? 'Both set cookies.' : 'It sets cookies.';
+  return [...tools, cookies, 'Nothing loads before you answer.'].join(' ');
+}
+
+const FIRST_INPUT = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const;
+
+/**
+ * Decides when the analytics scripts start and stop. Returns its own remover.
+ *
+ * - No answer, or "No, thanks": nothing starts, whatever the visitor does.
+ * - "Allow" on an earlier visit: `start` runs on the first input. The scripts are
+ *   about 200 KB, and this keeps them out of the first paint.
+ * - "Allow" now: `start` runs at once. The press is the first input.
+ * - A change to "No, thanks" after a start: `stop` runs.
+ */
+export function analyticsGate(
+  target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>,
+  answer: () => Consent | null,
+  start: () => void,
+  stop: () => void
+): () => void {
+  let running = false;
+  let waiting = false;
+
+  const wait = () => {
+    if (waiting) return;
+    waiting = true;
+    FIRST_INPUT.forEach((type) => target.addEventListener(type, run, { passive: true }));
+  };
+  const unwait = () => {
+    if (!waiting) return;
+    waiting = false;
+    FIRST_INPUT.forEach((type) => target.removeEventListener(type, run));
+  };
+  function run() {
+    unwait();
+    if (running) return;
+    running = true;
+    start();
+  }
+  const onAnswer = () => {
+    const now = answer();
+    if (now === 'granted') return run();
+    unwait();
+    if (now === 'denied' && running) {
+      running = false;
+      stop();
+    }
+  };
+
+  if (answer() === 'granted') wait();
+  target.addEventListener(CONSENT_EVENT, onAnswer);
+
+  return () => {
+    unwait();
+    target.removeEventListener(CONSENT_EVENT, onAnswer);
+  };
+}
+
+/** The first-party cookies of the two tools, by name, from a `document.cookie` text. */
+export function analyticsCookieNames(cookie: string): string[] {
+  return cookie
+    .split(';')
+    .map((pair) => pair.split('=')[0].trim())
+    .filter((name) => /^(_ga|_ga_[A-Za-z0-9]+|_gid|_clck|_clsk)$/.test(name));
+}
