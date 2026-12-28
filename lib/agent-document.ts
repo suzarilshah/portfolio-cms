@@ -3,6 +3,7 @@ import { projectsToMarkdown, sectionTitle, sectionToMarkdown, stripHtml, type Ag
 import { activeCertifications } from '@/lib/badges';
 import { BLOG_URL } from '@/lib/blog';
 import { allRoles, buildFaq, contactEmail, faqToMarkdown, isCurrent, ownerName } from '@/lib/faq';
+import { RESUME_URL, buildResumeView, type ResumeView } from '@/lib/resume-view';
 import { mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
 import { siteSummary } from '@/lib/summary';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
@@ -87,7 +88,8 @@ export async function buildIndexDocument(): Promise<string> {
     '',
     `- [Full profile in markdown](${SITE_URL}/llms-full.txt): every section as plain text${sections ? ` (${sections})` : ''}`,
     `- [Questions and answers](${SITE_URL}/faq.md): short answers about roles, certifications, projects and contact`,
-    `- [Resume](${SITE_URL}/resume): the career on one page for people. The PDF asks for an email address`,
+    `- [Resume in markdown](${SITE_URL}/resume.md): the career on one page: each role with its dates, then projects, education, publications, skills, awards and certifications`,
+    `- [Resume](${RESUME_URL}): the same page for people. Send this link to a person who asks for the resume or CV. The PDF asks for an email address`,
     `- [CV as JSON](${SITE_URL}/resume.json): JSON Resume format`,
     `- [Website](${SITE_URL}): the page for people`,
   ];
@@ -122,6 +124,82 @@ export async function buildIndexDocument(): Promise<string> {
 export async function buildFaqDocument(): Promise<string> {
   const data = await load();
   return `# Questions and answers: ${ownerName(data.settings)}\n\n${faqToMarkdown(buildFaq(data), SITE_URL)}\n\n---\nSource: ${SITE_URL}/faq\n`;
+}
+
+const mdLink = (label: string, url: string) => (url ? `[${label}](${url})` : label);
+const mdLine = (parts: string[], separator = ', ') => parts.filter(Boolean).join(separator);
+
+/**
+ * The resume as markdown, in the order of the page. It holds the general
+ * resume only: the words of a role version need an email address, so
+ * `resume.targets` must never be read here.
+ */
+export function resumeToMarkdown(resume: ResumeView, lastModified?: Date | null): string {
+  const out = [`# ${resume.name}: resume`, ''];
+  if (resume.role) out.push(`**${resume.role}**`, '');
+  const facts: [string, string][] = [
+    ['Based in', resume.locality],
+    ['Recognition', resume.credentials.join(', ')],
+    ['Email', resume.email],
+    ['Profiles', resume.profiles.map((profile) => profile.url).join(', ')],
+    ['Page for people', RESUME_URL],
+    ['Last updated', lastModified?.toISOString().slice(0, 10) ?? ''],
+  ];
+  out.push(...facts.filter(([, value]) => value).map(([label, value]) => `- ${label}: ${value}`));
+  if (resume.summary) out.push('', '## Summary', '', resume.summary);
+
+  const section = (title: string, lines: string[]) => {
+    if (lines.length) out.push('', `## ${title}`, '', ...lines);
+  };
+  section(
+    'Experience',
+    resume.experience.flatMap((role) => [
+      `### ${mdLine([role.role, role.company])}`,
+      '',
+      ...[mdLine([role.period, role.location], ' · '), role.description].filter(Boolean).flatMap((line) => [line, '']),
+    ])
+  );
+  section(
+    'Projects',
+    resume.projects.map(
+      (project) =>
+        `- ${mdLine([
+          mdLine([mdLink(project.title, `${SITE_URL}${project.path}`), project.year], ' '),
+          project.tagline,
+          project.technologies.length ? `Technologies: ${project.technologies.join(', ')}` : '',
+        ], '. ')}`
+    )
+  );
+  section(
+    'Education',
+    resume.education.map((item) => `- ${mdLine([item.degree, item.place.replace(/ · /g, ', '), item.period])}`)
+  );
+  section(
+    'Publications',
+    resume.publications
+      .filter((item) => !item.more)
+      .map((item) => `- ${mdLine([mdLink(item.title, item.url), item.publisher, item.year])}`)
+  );
+  if (resume.publications.length && resume.moreArticles > 0) {
+    out.push(`- ${resume.moreArticles} more on ${SITE_URL}/#publications`);
+  }
+  section('Skills', resume.skills.length ? [resume.skills.join(', ')] : []);
+  section(
+    'Awards',
+    resume.awards.map((item) => `- ${mdLine([item.title, item.detail])}`)
+  );
+  section(
+    'Certifications',
+    resume.certifications.map((item) => `- ${mdLine([mdLink(item.name, item.url), item.issuer])}`)
+  );
+  out.push('', '---', `Source: ${RESUME_URL}`, `The PDF version asks for an email address: open ${RESUME_URL} and choose "Save as PDF".`);
+  return out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
+}
+
+/** /resume.md, the markdown twin of /resume. */
+export async function buildResumeDocument(): Promise<string> {
+  const { settings, content, projects, badges, lastModified } = await load();
+  return resumeToMarkdown(buildResumeView({ settings, content, projects, badges }), lastModified);
 }
 
 // No Cache-Control here. The routes are ISR, so Next sets it, and a CMS save

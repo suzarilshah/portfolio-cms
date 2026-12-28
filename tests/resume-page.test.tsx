@@ -17,7 +17,7 @@ import { RESUME_SUMMARY_MAX } from '@/lib/content/about';
 import { buildResume } from '@/lib/resume';
 import { RESUME_ARTICLES, RESUME_URL, buildResumeView, resumeJsonLd } from '@/lib/resume-view';
 import { SecurityValidator } from '@/lib/security/validation';
-import { LD_IDS, PERSON } from '@/lib/site';
+import { LD_IDS, PERSON, SITE_URL } from '@/lib/site';
 
 const project = { id: 8, title: 'Octo', tagline: 'Video from a script.', year: '2025' } as any;
 const badge = (name: string) => ({ title: `${name} was issued by Issuer to Someone.`, badge_id: 'abc' });
@@ -198,8 +198,11 @@ describe('/resume', () => {
     data.settings = source.settings;
     data.content = source.content;
     const meta = await generateMetadata();
-    expect(meta.title).toBe('Resume');
+    // The name is first: a search for the name must find it at the start.
+    expect(meta.title).toEqual({ absolute: `${PERSON.name} | Resume and CV` });
+    expect(String((meta.title as { absolute: string }).absolute).length).toBeLessThanOrEqual(70);
     expect(meta.alternates?.canonical).toBe(RESUME_URL);
+    expect(meta.alternates?.types).toMatchObject({ 'text/markdown': `${SITE_URL}/resume.md` });
     expect(meta.description).toContain('Engineer at Swift');
     expect((await sitemap()).map((entry) => entry.url)).toContain(RESUME_URL);
   });

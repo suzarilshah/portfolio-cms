@@ -7,6 +7,7 @@ export const PUBLIC_PATHS = [
   '/faq',
   '/faq.md',
   '/resume',
+  '/resume.md',
   '/llms.txt',
   '/llms-full.txt',
   '/resume.json',

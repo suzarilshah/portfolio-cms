@@ -25,7 +25,11 @@ export function wantsMarkdown(accept: string | null): boolean {
 }
 
 /** Pages that also exist as markdown. */
-const MARKDOWN_TWINS: Record<string, string> = { '/': '/llms-full.txt', '/faq': '/faq.md' };
+const MARKDOWN_TWINS: Record<string, string> = {
+  '/': '/llms-full.txt',
+  '/faq': '/faq.md',
+  '/resume': '/resume.md',
+};
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;

@@ -66,7 +66,7 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 
 | Path | Source |
 | --- | --- |
-| `/llms.txt`, `/llms-full.txt`, `/faq.md` | `lib/agent-document.ts` |
+| `/llms.txt`, `/llms-full.txt`, `/faq.md`, `/resume.md` | `lib/agent-document.ts` |
 | `/faq` | `lib/faq.ts`, also its FAQPage JSON-LD |
 | `/resume.json` | `lib/resume.ts` (JSON Resume) |
 | `/resume` | `app/resume/page.tsx` + `lib/resume-view.ts`, the resume for people |
@@ -77,11 +77,19 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` |
 | JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
 
-`/` and `/faq` return markdown to a client that sends `Accept: text/markdown`
-(`middleware.ts`). All of it is generated from visible CMS content. Do not
+`/`, `/faq` and `/resume` return markdown to a client that sends
+`Accept: text/markdown` (`middleware.ts`). `/resume.md` holds the general resume
+only: it must never read `resume.targets`, because the words of a role version
+need an email address. All of it is generated from visible CMS content. Do not
 hardcode a role, credential or certification: an expired one was once claimed
 this way. `siteSummary()` in `lib/summary.ts` writes the description when none is
 saved. `activeCertifications()` in `lib/badges.ts` is the filter.
+
+The Google Analytics ID, the Clarity ID, the Google and Bing ownership codes and
+the IndexNow key are columns of `site_settings` ("Search engines and analytics"
+in Settings). `lib/seo/site-ids.ts` holds their shapes; the env vars in
+`.env.example` are the fallback. All five are public values. Analytics loads only
+on the live site, after the first interaction of a visitor (`lib/analytics.tsx`).
 
 ### Public design
 
@@ -262,6 +270,10 @@ too long is an error; never cut one.
 - The hero and navbar enter with CSS keyframes, not Framer Motion. The hero text
   is the LCP element, and a scripted entrance hides it until hydration.
 - `<img>` in `/admin` is deliberate; those lint warnings are expected.
+- `app/error.tsx`, `app/not-found.tsx` and `OfflineIndicator` load with every
+  page. Keep Framer Motion (39 KB) out of them: their animated screens
+  (`ErrorScreen`, `NotFoundScreen`, `OfflineToast`) load only when they show.
+  `tests/reach.test.tsx` fails if one imports it again.
 
 ## Reference docs
 

@@ -4,6 +4,25 @@ import type { TailoredResume } from '@/lib/resume-tailor';
 export const RESUME_EMAIL_NOTICE =
   'Required. I save your address to see who downloads my resume, and I may write to you about it. I do not share it.';
 
+/**
+ * The name that the browser offers for the PDF file. Letters, digits and
+ * hyphens only: some application forms refuse or rename a file that has a
+ * space, an accent or a symbol in its name.
+ */
+export function pdfFileName(name: string, label?: string): string {
+  return [name, 'Resume', label]
+    .map((part) =>
+      (part ?? '')
+        .normalize('NFKD')
+        // The accent that NFKD splits from its letter: "ü" becomes "u", not "u-".
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^A-Za-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+    )
+    .filter(Boolean)
+    .join('-');
+}
+
 /** What the server gives for an address: the text of one PDF, or the uploaded file. */
 export type ResumePdf = TailoredResume;
 export type ResumeFile = { url: string };

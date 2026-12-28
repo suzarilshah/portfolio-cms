@@ -132,6 +132,8 @@ export function StructuredData({
     honorificPrefix: 'Ts.',
     url: SITE_URL,
     mainEntityOfPage: LD_IDS.profilePage,
+    // The resume is the second page about this person, and the one to quote.
+    subjectOf: { '@id': LD_IDS.resumePage },
     image,
     email: `mailto:${sanitizeString(identity?.email) || PERSON.email}`,
     jobTitle: sanitizeString(identity?.job_title) || 'Senior IT Systems & Customer Engineer',

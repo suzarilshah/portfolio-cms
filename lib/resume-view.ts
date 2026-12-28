@@ -173,6 +173,13 @@ export function buildResumeView({
   };
 }
 
+/**
+ * The window title of /resume. The name comes first: a search for the name
+ * must find it at the start of the title. No role here, for the same reason as
+ * in the root layout: it would stay after the owner changes jobs.
+ */
+export const resumeTitle = (name: string) => `${name} | Resume and CV`;
+
 /** The page for search engines: a page about the person, under the home page. */
 export function resumeJsonLd(name: string, dateModified?: string) {
   return {
@@ -180,9 +187,9 @@ export function resumeJsonLd(name: string, dateModified?: string) {
     '@graph': [
       {
         '@type': 'ProfilePage',
-        '@id': `${RESUME_URL}#webpage`,
+        '@id': LD_IDS.resumePage,
         url: RESUME_URL,
-        name: `Resume of ${name}`,
+        name: resumeTitle(name),
         inLanguage: 'en',
         dateModified,
         isPartOf: { '@id': LD_IDS.website },

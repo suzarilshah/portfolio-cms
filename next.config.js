@@ -58,11 +58,11 @@ const nextConfig = {
         ],
       },
       {
-        // Not content-hashed, so a day rather than a year. Files under
+        // Not content-hashed, so a month rather than a year. Files under
         // /_next/static are hashed and Next caches those itself.
         source: '/grid-pattern.svg',
         headers: [
-          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' },
+          { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=31536000' },
         ],
       },
       {

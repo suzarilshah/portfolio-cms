@@ -3,6 +3,7 @@ import { secureDb } from '@/lib/security/database';
 import { createSecureAPIHandler } from '@/lib/security/middleware';
 import { SecurityValidator } from '@/lib/security/validation';
 import { publicContentChanged } from '@/lib/publish';
+import { SITE_ID_FIELDS, SITE_ID_LABELS, siteId, type SiteIdField } from '@/lib/seo/site-ids';
 
 const { MAX_URL_LENGTH } = SecurityValidator;
 
@@ -70,6 +71,14 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
     // Chrome that used to be hardcoded in components. Each is normalised here
     // rather than trusted: these values end up in hrefs on the public page.
     const errors: string[] = [];
+    // Analytics IDs, ownership codes and the IndexNow key. A wrong shape is an
+    // error, not a silent drop: the owner must see that tracking is not set.
+    const ids = {} as Record<SiteIdField, string>;
+    for (const field of SITE_ID_FIELDS) {
+      const value = siteId(field, body[field]);
+      if (value === null) errors.push(`${SITE_ID_LABELS[field]} does not have the correct format`);
+      else ids[field] = value;
+    }
     // Null means the menu was never set, so the page uses its standard links.
     // An empty list means the owner removed them all.
     const nav_items = Array.isArray(body.nav_items) ? sanitizeLinks(body.nav_items, 8, errors) : null;
@@ -116,7 +125,12 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         ADD COLUMN IF NOT EXISTS background_grid_intensity INTEGER DEFAULT 55,
         ADD COLUMN IF NOT EXISTS nav_items JSONB,
         ADD COLUMN IF NOT EXISTS footer JSONB,
-        ADD COLUMN IF NOT EXISTS identity JSONB;
+        ADD COLUMN IF NOT EXISTS identity JSONB,
+        ADD COLUMN IF NOT EXISTS ga_measurement_id TEXT,
+        ADD COLUMN IF NOT EXISTS clarity_project_id TEXT,
+        ADD COLUMN IF NOT EXISTS google_verification TEXT,
+        ADD COLUMN IF NOT EXISTS bing_verification TEXT,
+        ADD COLUMN IF NOT EXISTS indexnow_key TEXT;
       `);
     } catch (e) {
       // ignore
@@ -142,8 +156,13 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
            nav_items = $16::jsonb,
            footer = $17::jsonb,
            identity = $18::jsonb,
+           ga_measurement_id = $19,
+           clarity_project_id = $20,
+           google_verification = $21,
+           bing_verification = $22,
+           indexnow_key = $23,
            updated_at = NOW()
-       WHERE id = $19 RETURNING *`,
+       WHERE id = $24 RETURNING *`,
       [
         logo_text, logo_highlight, accent_color, logo_url,
         profile_photo_url, favicon_url, resume_url,
@@ -151,6 +170,8 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         background_pattern, background_svg_color, background_overlay_opacity,
         background_grid_intensity,
         nav_items && JSON.stringify(nav_items), JSON.stringify(footer), JSON.stringify(identity),
+        ids.ga_measurement_id, ids.clarity_project_id, ids.google_verification,
+        ids.bing_verification, ids.indexnow_key,
         1
       ]
     );
