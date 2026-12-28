@@ -8,6 +8,8 @@ import { SITE_URL } from '@/lib/site';
  * in minutes instead of whenever the crawler next comes round. Bing shares
  * IndexNow pings with Copilot and the other Microsoft surfaces.
  *
+ * A CMS save reports every page of the sitemap, not only the home page.
+ *
  * Off unless a key is saved in Settings or INDEXNOW_KEY is set. The key is
  * published at /indexnow.txt, which is passed as keyLocation so it can live
  * outside the site root. It is not a secret: its job is to be public.
@@ -29,6 +31,23 @@ export async function indexNowKey(): Promise<string | null> {
   return pickIndexNowKey(saved);
 }
 
+/**
+ * The pages to report: the list of `/sitemap.xml`. One CMS save can change
+ * several of them (the About text is on the home page and on `/resume`), and
+ * the engines take one list for each call. The home page alone is the answer
+ * when the list cannot be read.
+ */
+export async function indexNowUrls(): Promise<string[]> {
+  try {
+    // Loaded here for the same reason as the settings above.
+    const { buildSitemap } = await import('@/lib/sitemap');
+    const urls = (await buildSitemap()).map((entry) => entry.url);
+    return urls.length ? urls : [SITE_URL];
+  } catch {
+    return [SITE_URL];
+  }
+}
+
 export function buildIndexNowPayload(key: string, urls: string[] = [SITE_URL]) {
   return {
     host: new URL(SITE_URL).host,
@@ -46,7 +65,7 @@ export async function pingIndexNow(urls?: string[]): Promise<boolean> {
     const res = await fetch('https://api.indexnow.org/indexnow', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json; charset=utf-8' },
-      body: JSON.stringify(buildIndexNowPayload(key, urls)),
+      body: JSON.stringify(buildIndexNowPayload(key, urls ?? (await indexNowUrls()))),
       signal: AbortSignal.timeout(5000),
     });
     return res.ok;

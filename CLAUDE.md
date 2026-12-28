@@ -74,7 +74,7 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
 | `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
 | `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; its words come from the CMS |
-| `/sitemap.xml`, `/robots.txt` | `app/sitemap.ts`, `app/robots.ts` |
+| `/sitemap.xml`, `/robots.txt` | `lib/sitemap.ts` (IndexNow sends the same list after a save), `app/robots.ts` |
 | JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
 
 `/`, `/faq` and `/resume` return markdown to a client that sends
