@@ -1,4 +1,5 @@
 import { after } from 'next/server';
+import { validSiteId } from '@/lib/seo/site-ids';
 import { SITE_URL } from '@/lib/site';
 
 /**
@@ -7,14 +8,25 @@ import { SITE_URL } from '@/lib/site';
  * in minutes instead of whenever the crawler next comes round. Bing shares
  * IndexNow pings with Copilot and the other Microsoft surfaces.
  *
- * Off unless INDEXNOW_KEY is set. The key is published at /indexnow.txt,
- * which is passed as keyLocation so it can live outside the site root.
+ * Off unless a key is saved in Settings or INDEXNOW_KEY is set. The key is
+ * published at /indexnow.txt, which is passed as keyLocation so it can live
+ * outside the site root. It is not a secret: its job is to be public.
  */
-const KEY_SHAPE = /^[a-zA-Z0-9-]{8,128}$/;
+export function pickIndexNowKey(saved: unknown, env: unknown = process.env.INDEXNOW_KEY): string | null {
+  return validSiteId('indexnow_key', saved) || validSiteId('indexnow_key', env) || null;
+}
 
-export function indexNowKey(): string | null {
-  const key = process.env.INDEXNOW_KEY?.trim();
-  return key && KEY_SHAPE.test(key) ? key : null;
+export async function indexNowKey(): Promise<string | null> {
+  let saved: unknown;
+  try {
+    // Loaded here, not at the top: `lib/publish.ts` imports this file, and the
+    // write routes that call it do not need the public reads.
+    const { getSettings } = await import('@/lib/site-data');
+    saved = (await getSettings()).indexnow_key;
+  } catch {
+    // No database: the env key still works.
+  }
+  return pickIndexNowKey(saved);
 }
 
 export function buildIndexNowPayload(key: string, urls: string[] = [SITE_URL]) {
@@ -27,7 +39,7 @@ export function buildIndexNowPayload(key: string, urls: string[] = [SITE_URL]) {
 }
 
 export async function pingIndexNow(urls?: string[]): Promise<boolean> {
-  const key = indexNowKey();
+  const key = await indexNowKey();
   // Only production should claim the live URL changed.
   if (!key || (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== 'production')) return false;
   try {

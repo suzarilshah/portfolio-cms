@@ -4,6 +4,15 @@ import { useState, useEffect } from 'react';
 import { uploadPortfolioFile } from '@/lib/upload-client';
 import { Save, Loader2, Image as ImageIcon, User, Globe, Palette, Upload, FileText, Search, Grid3X3, Layers, Compass, Link2, Plus, Trash2 } from 'lucide-react';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
+import { SITE_ID_LABELS, siteId, type SiteIdField } from '@/lib/seo/site-ids';
+
+const SITE_ID_INPUTS: { field: SiteIdField; hint: string; placeholder: string }[] = [
+  { field: 'ga_measurement_id', hint: 'From Google Analytics: Admin, Data streams. It starts with G-.', placeholder: 'G-XXXXXXXXXX' },
+  { field: 'clarity_project_id', hint: 'From Microsoft Clarity: Settings, Overview.', placeholder: 'abc123def4' },
+  { field: 'google_verification', hint: 'The content value of the google-site-verification tag. Not necessary when DNS proves the domain.', placeholder: '' },
+  { field: 'bing_verification', hint: 'The content value of the msvalidate.01 tag from Bing Webmaster Tools.', placeholder: '' },
+  { field: 'indexnow_key', hint: 'Use 8 to 128 letters, digits or hyphens. The site shows it at /indexnow.txt and tells Bing about each change.', placeholder: '' },
+];
 
 export interface SiteLink {
   label: string;
@@ -218,6 +227,12 @@ export default function SettingsForm() {
     seo_description: '',
     seo_keywords: '',
     seo_og_image: '',
+    // Analytics IDs, ownership codes and the IndexNow key (lib/seo/site-ids.ts).
+    ga_measurement_id: '',
+    clarity_project_id: '',
+    google_verification: '',
+    bing_verification: '',
+    indexnow_key: '',
     background_pattern: 'dots',
     // New background settings
     background_svg_color: 'blue',
@@ -547,6 +562,38 @@ export default function SettingsForm() {
                     )}
                 </div>
              </div>
+        </div>
+      </div>
+
+      {/* Search engines and analytics */}
+      <div className="bg-[var(--surface)] rounded-[4px] border border-[var(--line)] overflow-hidden">
+        <div className="px-6 py-4 border-b border-[var(--line)] bg-[var(--raised)] flex items-center gap-2">
+            <Globe size={18} className="text-[var(--ok)]" />
+            <h3 className="font-semibold text-[var(--text)]">Search engines and analytics</h3>
+        </div>
+        <div className="p-6 space-y-6">
+            <p className="text-[13px] leading-relaxed text-[var(--faint)]">
+              Analytics loads only on the live site, after the first tap, scroll or key of a visitor. Google Analytics and
+              Clarity set cookies, and Clarity records how a visitor moves on the page. An empty field turns that service off.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {SITE_ID_INPUTS.map(({ field, hint, placeholder }) => (
+                <Field key={field} label={SITE_ID_LABELS[field]} hint={hint} htmlFor={`site-id-${field}`}>
+                  <Input
+                    id={`site-id-${field}`}
+                    value={settings[field] || ''}
+                    onChange={e => setSettings({ ...settings, [field]: e.target.value })}
+                    placeholder={placeholder}
+                    autoComplete="off"
+                    spellCheck={false}
+                    aria-invalid={siteId(field, settings[field]) === null}
+                  />
+                  {siteId(field, settings[field]) === null && (
+                    <p role="alert" className="text-[13px] text-[var(--danger)]">This value does not have the correct format.</p>
+                  )}
+                </Field>
+              ))}
+            </div>
         </div>
       </div>
 

@@ -35,6 +35,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 1,
       images: pictures([settings.profile_photo_url, ...work.map((project) => project.thumbnail_url)]),
     },
+    // Second in the file and second in weight: the page a recruiter needs.
+    { url: `${SITE_URL}/resume`, lastModified, changeFrequency: 'weekly', priority: 0.9 },
     ...work.map((project) => ({
       url: SITE_URL + projectPath(project),
       lastModified: savedAt(project.updated_at) ?? lastModified,
@@ -42,7 +44,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
       images: pictures([project.thumbnail_url || project.snapshot_url]),
     })),
-    { url: `${SITE_URL}/resume`, lastModified, changeFrequency: 'monthly', priority: 0.8 },
     { url: `${SITE_URL}/faq`, lastModified, changeFrequency: 'monthly', priority: 0.6 },
   ];
 }

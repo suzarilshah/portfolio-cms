@@ -136,8 +136,11 @@ export default async function RootLayout({
   ]);
   const accent = settings?.accent_color || 'primary';
   const pattern = settings?.background_pattern || 'dots';
-  const gaId = settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-  const clarityId = settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID;
+  // Only the live site counts visitors: not a local run, not a Vercel preview.
+  const counts =
+    process.env.NODE_ENV === 'production' && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
+  const gaId = counts ? settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID : undefined;
+  const clarityId = counts ? settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID : undefined;
 
   return (
     <html lang="en" className="scroll-smooth" data-accent={accent} suppressHydrationWarning>

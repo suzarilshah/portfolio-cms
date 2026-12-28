@@ -40,8 +40,38 @@ describe('settings save', () => {
     query.mockResolvedValue([{ id: 1 }]);
     const response = await saveSettings(post(body));
     const update = query.mock.calls.find(([sql]) => String(sql).includes('UPDATE site_settings'));
-    return { response, navItems: update?.[1][15], identity: update && JSON.parse(update[1][17]) };
+    return { response, update, navItems: update?.[1][15], identity: update && JSON.parse(update[1][17]) };
   };
+
+  it('saves the analytics IDs and codes, and refuses one with a wrong shape', async () => {
+    const ids = {
+      ga_measurement_id: ' G-ABC123DEF4 ',
+      clarity_project_id: 'abc123def4',
+      google_verification: 'a'.repeat(43),
+      bing_verification: 'A1B2C3D4E5F60718293A4B5C6D7E8F90',
+      indexnow_key: 'abcdef1234567890',
+    };
+    const saved = await save(ids);
+    expect(saved.response.status).toBe(200);
+    expect(saved.update?.[1].slice(18, 23)).toEqual(Object.values(ids).map((value) => value.trim()));
+    expect(String(saved.update?.[0])).toContain('clarity_project_id = $20');
+
+    for (const body of [
+      { ga_measurement_id: 'UA-12345-1' },
+      { ga_measurement_id: 'G-ABC"><script>' },
+      { clarity_project_id: 'abc/../x' },
+      { bing_verification: 'not-hex' },
+      { indexnow_key: 'short' },
+    ]) {
+      query.mockReset();
+      publicContentChanged.mockReset();
+      const { response } = await save(body);
+      expect(response.status).toBe(400);
+      expect((await response.json()).error).toMatch(/does not have the correct format/);
+      expect(query).not.toHaveBeenCalled();
+      expect(publicContentChanged).not.toHaveBeenCalled();
+    }
+  });
 
   it('keeps "never set" apart from "all links removed"', async () => {
     expect((await save({ nav_items: null })).navItems).toBeNull();

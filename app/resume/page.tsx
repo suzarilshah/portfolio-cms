@@ -6,14 +6,13 @@ import Footer from '../components/Footer';
 import PrintButton from './PrintButton';
 import { RoleItem, RoleProvider, RoleSelect, RoleWords } from './RoleFilter';
 import { roleFilter } from '@/lib/resume-tailor';
-import { RESUME_URL, buildResumeView, resumeJsonLd } from '@/lib/resume-view';
+import { RESUME_URL, buildResumeView, resumeJsonLd, resumeTitle } from '@/lib/resume-view';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { SITE_URL } from '@/lib/site';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
 export const revalidate = 300;
 
-const TITLE = 'Resume';
 const ADDRESS = RESUME_URL.replace(/^https?:\/\/(www\.)?/, '');
 
 async function view() {
@@ -30,11 +29,16 @@ export async function generateMetadata(): Promise<Metadata> {
   const { resume } = await view();
   const description = `Resume of ${resume.name}${resume.role ? `, ${resume.role}` : ''}. Experience, certifications, projects and education on one page, with a PDF version.`;
   return {
-    title: TITLE,
+    // `absolute`: the layout template would put the name at the end.
+    title: { absolute: resumeTitle(resume.name) },
     description,
-    alternates: { canonical: RESUME_URL, types: { 'application/json': `${SITE_URL}/resume.json` } },
+    alternates: {
+      canonical: RESUME_URL,
+      // Points agents at the same page as markdown and as JSON.
+      types: { 'text/markdown': `${SITE_URL}/resume.md`, 'application/json': `${SITE_URL}/resume.json` },
+    },
     openGraph: {
-      title: `${TITLE} | ${resume.name}`,
+      title: resumeTitle(resume.name),
       description,
       url: RESUME_URL,
       type: 'profile',
@@ -121,8 +125,10 @@ export default async function ResumePage() {
       />
       <main className="river min-h-screen pb-20 pt-6 sm:pb-24 sm:pt-10 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 pb-5">
+          {/* No prefetch: the home page script is 60 KB that this page does not use. */}
           <Link
             href="/"
+            prefetch={false}
             className={`inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-900 transition-colors hover:border-slate-300 hover:bg-slate-50 ${focusRing}`}
           >
             <ArrowLeft size={16} aria-hidden />
@@ -232,7 +238,7 @@ export default async function ResumePage() {
                 </ul>
                 {resume.moreArticles > 0 && (
                   <RoleItem as="div" roles={[]} className="mt-1 text-[15px]">
-                    <Link href="/#publications" className={`inline-flex min-h-11 items-center ${textLink}`}>
+                    <Link href="/#publications" prefetch={false} className={`inline-flex min-h-11 items-center ${textLink}`}>
                       {resume.moreArticles} more {resume.moreArticles === 1 ? 'article' : 'articles'} on the full site
                     </Link>
                   </RoleItem>

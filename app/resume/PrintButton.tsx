@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { createPortal, flushSync } from 'react-dom';
-import { RESUME_EMAIL_NOTICE, requestResume, type ResumePdf } from '@/lib/resume-request';
+import { RESUME_EMAIL_NOTICE, pdfFileName, requestResume, type ResumePdf } from '@/lib/resume-request';
 import AtsResume from './AtsResume';
 import { useResumeRole } from './RoleFilter';
 
@@ -69,7 +69,7 @@ export default function PrintButton({
     document.documentElement.setAttribute('data-ats-print', '');
     // The browser offers the page title as the name of the PDF file.
     pageTitle.current = pageTitle.current || document.title;
-    document.title = [name, 'Resume', next.label].filter(Boolean).join(' - ');
+    document.title = pdfFileName(name, next.label);
     window.print();
   };
 

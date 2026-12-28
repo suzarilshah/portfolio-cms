@@ -34,6 +34,7 @@ export const LD_IDS = {
   person: `${SITE_URL}/#person`,
   website: `${SITE_URL}/#website`,
   profilePage: `${SITE_URL}/#profilepage`,
+  resumePage: `${SITE_URL}/resume#webpage`,
 } as const;
 
 /**

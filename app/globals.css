@@ -178,6 +178,10 @@
     margin-top: 4pt;
   }
 
+  .ats-resume .ats-contact + .ats-contact {
+    margin-top: 0;
+  }
+
   /* An address on two lines reads as two broken ones. */
   .ats-resume .ats-contact a {
     white-space: nowrap;

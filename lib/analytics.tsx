@@ -1,11 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-
-// IDs come from the CMS settings table and end up in script URLs, so they are
-// checked against their documented shapes first.
-const GA_ID = /^G-[A-Z0-9]{4,20}$/i;
-const CLARITY_ID = /^[a-z0-9]{6,20}$/i;
+import { validSiteId } from '@/lib/seo/site-ids';
 
 const FIRST_INPUT = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchstart'] as const;
 
@@ -25,7 +21,8 @@ function startGoogleAnalytics(id: string) {
     w.dataLayer.push(arguments);
   };
   w.gtag('js', new Date());
-  w.gtag('config', id);
+  // Visit counts only. The ID is not linked to Google's advertising profiles.
+  w.gtag('config', id, { allow_google_signals: false, allow_ad_personalization_signals: false });
   inject(`https://www.googletagmanager.com/gtag/js?id=${id}`);
 }
 
@@ -55,8 +52,9 @@ export function DeferredAnalytics({
   clarityId?: string;
 }) {
   useEffect(() => {
-    const ga = measurementId && GA_ID.test(measurementId) ? measurementId : null;
-    const clarity = clarityId && CLARITY_ID.test(clarityId) ? clarityId : null;
+    // The IDs go into script addresses, so their shapes are checked first.
+    const ga = validSiteId('ga_measurement_id', measurementId);
+    const clarity = validSiteId('clarity_project_id', clarityId);
     if (!ga && !clarity) return;
 
     const stop = () => FIRST_INPUT.forEach((type) => window.removeEventListener(type, start));

@@ -21,23 +21,30 @@ const joined = (parts: string[], separator: string) => parts.filter(Boolean).joi
  */
 export default function AtsResume({ resume, siteUrl }: { resume: TailoredResume; siteUrl: string }) {
   const { certifications } = resume;
-  const contact = [
-    resume.locality && { text: resume.locality },
-    resume.email && { text: resume.email, href: `mailto:${resume.email}` },
+  const links = [
     { text: plainUrl(siteUrl), href: siteUrl },
     ...resume.profiles.map((profile) => ({ text: plainUrl(profile.url), href: profile.url })),
-  ].filter(Boolean) as { text: string; href?: string }[];
+  ];
 
   return (
     <div className="ats-resume">
       <p className="ats-name">{resume.name}</p>
       {resume.headline && <p className="ats-role">{resume.headline}</p>}
       {resume.credentials.length > 0 && <p className="ats-credentials">{resume.credentials.join(' | ')}</p>}
+      {/* The place and the address each have a line: a parser that reads a
+          line as one field then gets one fact, not five joined by a symbol. */}
+      {resume.locality && <p className="ats-contact">{resume.locality}</p>}
+      {resume.email && (
+        <p className="ats-contact">
+          {'Email: '}
+          <a href={`mailto:${resume.email}`}>{resume.email}</a>
+        </p>
+      )}
       <p className="ats-contact">
-        {contact.map((item, index) => (
+        {links.map((item, index) => (
           <span key={item.text}>
             {index > 0 && ' | '}
-            {item.href ? <a href={item.href}>{item.text}</a> : item.text}
+            <a href={item.href}>{item.text}</a>
           </span>
         ))}
       </p>
