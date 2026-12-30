@@ -39,7 +39,9 @@ function gate(answer: () => 'granted' | 'denied' | null) {
   const start = vi.fn();
   const stop = vi.fn();
   const off = analyticsGate(target, answer, start, stop);
-  const fire = (type: string) => target.dispatchEvent(new Event(type));
+  // A `storage` event from another tab names the key that changed.
+  const fire = (type: string) =>
+    target.dispatchEvent(type === 'storage' ? Object.assign(new Event(type), { key: CONSENT_KEY }) : new Event(type));
   return { start, stop, off, fire };
 }
 

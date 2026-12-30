@@ -49,7 +49,12 @@ export default function ConsentNotice({ analytics, recording }: { analytics: boo
     };
     // An answer in another tab is the answer here too.
     const sync = (event: StorageEvent) => {
-      if (event.key === null || event.key === CONSENT_KEY) setOpen(readConsent() === null);
+      if (event.key !== null && event.key !== CONSENT_KEY) return;
+      const unanswered = readConsent() === null;
+      // The card goes away: do not leave the focus on nothing.
+      if (!unanswered && card.current?.contains(document.activeElement)) opener.current?.focus();
+      if (!unanswered) opener.current = null;
+      setOpen(unanswered);
     };
     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
     window.addEventListener('storage', sync);
