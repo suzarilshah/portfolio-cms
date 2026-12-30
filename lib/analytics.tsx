@@ -63,15 +63,14 @@ function startClarity(id: string) {
 }
 
 /**
- * The consent call alone is not a stop: Clarity then records without cookies
- * until the visitor leaves the page (measured on the live site). `stop` ends
- * the recording; `start` in `startClarity` is its opposite.
+ * Ends the recording in the open page. `start` in `startClarity` is its opposite.
+ *
+ * Do not send a denied consent state here. Measured on the live site: that call
+ * makes Clarity start a new session without cookies, and a `stop` directly
+ * after it does not hold. `forgetCookies` removes the cookies in its place.
  */
 export function stopClarity() {
-  const clarity = (window as any).clarity;
-  if (!clarity) return;
-  clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
-  clarity('stop');
+  (window as any).clarity?.('stop');
 }
 
 /** Removes the cookies that the two tools set on this site. */

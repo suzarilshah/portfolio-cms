@@ -246,16 +246,14 @@ describe('the notice on the page', () => {
 describe('"No, thanks" after "Allow"', () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  it('stops Clarity, and does not only deny its cookies', () => {
-    // Measured on the live site: with the consent call alone, Clarity kept
-    // sending the recording, without cookies, until the visitor left the page.
+  it('stops Clarity with the stop call alone', () => {
+    // Measured on the live site. A denied consent call makes Clarity start a new
+    // session without cookies, and a stop call directly after it does not hold:
+    // 4 uploads in 11 seconds. The stop call alone: 0.
     const clarity = vi.fn();
     vi.stubGlobal('window', { clarity });
     stopClarity();
-    expect(clarity.mock.calls).toEqual([
-      ['consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }],
-      ['stop'],
-    ]);
+    expect(clarity.mock.calls).toEqual([['stop']]);
   });
 
   it('does nothing when Clarity never loaded', () => {
