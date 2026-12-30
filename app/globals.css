@@ -45,7 +45,8 @@
     .hero-fade,
     .nav-drop,
     .resume-hint,
-    .resume-dialog[open] {
+    .resume-dialog[open],
+    .consent-notice {
       animation: none !important;
     }
   }
@@ -110,6 +111,24 @@
 /* The "which role?" prompt of "Save as PDF" on /resume enters the same way. */
 .resume-dialog[open] {
   animation: resume-hint-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* The cookie notice enters like the hint, from below: it sits at the bottom. */
+@keyframes consent-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+
+.consent-notice {
+  animation: consent-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+/* "Cookie settings" in the footer. The layout sets data-consent only when the
+ * site has an analytics ID, so the button never shows with nothing to open. */
+html:not([data-consent]) .consent-settings {
+  display: none;
 }
 
 /* Paper: /resume is made to be printed and saved as a PDF. */

@@ -5,9 +5,11 @@ import { siteSummary } from '@/lib/summary';
 import { getBadges, getLastModified, getSettings, getVisibleContent } from '@/lib/site-data';
 import { StructuredData } from '@/components/StructuredData';
 import { DeferredAnalytics } from '@/lib/analytics';
+import { validSiteId } from '@/lib/seo/site-ids';
 import { SITE_URL, PERSON } from '@/lib/site';
 import BackgroundPattern from "./components/BackgroundPattern";
 import OfflineIndicator from "./components/OfflineIndicator";
+import ConsentNotice from "./components/ConsentNotice";
 
 const inter = localFont({
   src: '../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2',
@@ -139,11 +141,19 @@ export default async function RootLayout({
   // Only the live site counts visitors: not a local run, not a Vercel preview.
   const counts =
     process.env.NODE_ENV === 'production' && (!process.env.VERCEL_ENV || process.env.VERCEL_ENV === 'production');
-  const gaId = counts ? settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID : undefined;
-  const clarityId = counts ? settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID : undefined;
+  // The IDs go into script addresses, so their shapes are checked here. A wrong
+  // shape counts as not set, and then the cookie notice does not name that tool.
+  const gaId = counts
+    ? validSiteId('ga_measurement_id', settings?.ga_measurement_id || process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID)
+    : '';
+  const clarityId = counts
+    ? validSiteId('clarity_project_id', settings?.clarity_project_id || process.env.NEXT_PUBLIC_CLARITY_PROJECT_ID)
+    : '';
+  // Read by CSS only: it shows "Cookie settings" in the footer.
+  const consent = gaId || clarityId ? 'ask' : undefined;
 
   return (
-    <html lang="en" className="scroll-smooth" data-accent={accent} suppressHydrationWarning>
+    <html lang="en" className="scroll-smooth" data-accent={accent} data-consent={consent} suppressHydrationWarning>
       <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans antialiased relative min-h-screen`} suppressHydrationWarning>
         {/* SEO Structured Data & Analytics (client-safe in body) */}
         <StructuredData
@@ -160,6 +170,9 @@ export default async function RootLayout({
         <noscript>
           <style>{`[style*="opacity:0"]{opacity:1!important;transform:none!important}`}</style>
         </noscript>
+        {/* Cookie notice. Nothing in the server HTML: it shows after load. It is
+            first in the page so that a keyboard or a screen reader finds it first. */}
+        <ConsentNotice analytics={!!gaId} recording={!!clarityId} />
         {/* Global Background Pattern */}
         <BackgroundPattern pattern={pattern} />
 
