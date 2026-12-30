@@ -56,12 +56,22 @@ function startClarity(id: string) {
     };
   // Clarity's consent call (consentv2). Without it, Clarity sets no cookie for a
   // visitor in the UK or the EU. Nothing goes to Microsoft Advertising.
+  // A second "Allow" in one page comes after `stopClarity`: start the recording again.
+  if (loaded) w.clarity('start');
   w.clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'granted' });
   if (!loaded) inject(`https://www.clarity.ms/tag/${id}`);
 }
 
-function stopClarity() {
-  (window as any).clarity?.('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
+/**
+ * The consent call alone is not a stop: Clarity then records without cookies
+ * until the visitor leaves the page (measured on the live site). `stop` ends
+ * the recording; `start` in `startClarity` is its opposite.
+ */
+export function stopClarity() {
+  const clarity = (window as any).clarity;
+  if (!clarity) return;
+  clarity('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
+  clarity('stop');
 }
 
 /** Removes the cookies that the two tools set on this site. */

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stopClarity } from '@/lib/analytics';
 import ConsentNotice from '@/app/components/ConsentNotice';
 import Footer from '@/app/components/Footer';
 import {
@@ -239,6 +240,27 @@ describe('the notice on the page', () => {
   it('has a way back in the footer', () => {
     const html = renderToStaticMarkup(<Footer />);
     expect(html).toMatch(/<button[^>]*>Cookie settings<\/button>/);
+  });
+});
+
+describe('"No, thanks" after "Allow"', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('stops Clarity, and does not only deny its cookies', () => {
+    // Measured on the live site: with the consent call alone, Clarity kept
+    // sending the recording, without cookies, until the visitor left the page.
+    const clarity = vi.fn();
+    vi.stubGlobal('window', { clarity });
+    stopClarity();
+    expect(clarity.mock.calls).toEqual([
+      ['consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' }],
+      ['stop'],
+    ]);
+  });
+
+  it('does nothing when Clarity never loaded', () => {
+    vi.stubGlobal('window', {});
+    expect(() => stopClarity()).not.toThrow();
   });
 });
 

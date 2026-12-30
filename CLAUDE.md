@@ -104,6 +104,9 @@ site only, and on a later visit after the first interaction. Keep these true:
 - The words name only the tools that load (`consentText()`). A new tool that
   sets a cookie goes behind the gate and into those words.
 - No notice on `/admin` and `/handler`.
+- A change from "Allow" to "No, thanks" must stop the tools in the open page,
+  not only deny their cookies: Clarity needs `clarity('stop')`, because with a
+  denied consent state alone it records without cookies.
 
 ### Public design
 
