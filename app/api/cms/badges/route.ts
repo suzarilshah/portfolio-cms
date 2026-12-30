@@ -15,7 +15,6 @@ function validateBadgeId(badgeId: string): boolean {
 export const GET = createSecureAPIHandler(async () => {
   try {
     const result = await secureDb.query('SELECT * FROM badges ORDER BY sort_order ASC');
-    console.log(`[GET /api/cms/badges] Returning ${result.length} badges`);
     return NextResponse.json(result, {
       headers: {
         'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -26,7 +25,7 @@ export const GET = createSecureAPIHandler(async () => {
     console.error('[GET /api/cms/badges] Database error:', error);
     return NextResponse.json({ error: 'Database error' }, { status: 500 });
   }
-}, { requireAuth: false });
+}, { requireAdmin: true });
 
 export const PATCH = createSecureAPIHandler(async (request: Request) => {
   try {
@@ -136,17 +135,15 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
       }
     }
 
-    // Perform updates with secureDb (atomic transaction)
-    const updatePromises = badges.map(badge => {
-      const idNum = parseInt(String(badge.id));
-      const sortOrderNum = parseInt(String(badge.sort_order));
-      return secureDb.query(
-        'UPDATE badges SET sort_order = $1 WHERE id = $2',
-        [sortOrderNum, idNum]
-      );
+    // One transaction: a failure in the middle must not leave half an order.
+    await secureDb.transaction(async (client) => {
+      for (const badge of badges) {
+        await client.query('UPDATE badges SET sort_order = $1 WHERE id = $2', [
+          parseInt(String(badge.sort_order)),
+          parseInt(String(badge.id)),
+        ]);
+      }
     });
-
-    await Promise.all(updatePromises);
     publicContentChanged();
 
     return NextResponse.json({ success: true });

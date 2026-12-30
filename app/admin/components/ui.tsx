@@ -194,7 +194,7 @@ export function Toggle({
     >
       <span
         className={cn(
-          'absolute h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-all',
+          'absolute h-[20px] w-[20px] rounded-full bg-white shadow-sm transition-[left]',
           checked ? 'left-[21px]' : 'left-[3px]'
         )}
       />

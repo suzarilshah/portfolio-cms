@@ -5,6 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
+import { safeRedirectPath } from '@/lib/security/redirect';
 import '../../admin/studio.css';
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -21,7 +22,7 @@ function Shell({ children }: { children: React.ReactNode }) {
 
 function SignInContent() {
   const searchParams = useSearchParams();
-  const redirectUrl = searchParams.get('redirect_url') || '/admin';
+  const redirectUrl = safeRedirectPath(searchParams.get('redirect_url'));
   const user = useUser();
   const router = useRouter();
 

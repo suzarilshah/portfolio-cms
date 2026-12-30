@@ -28,6 +28,22 @@ export const SECTION_EDITORS: Record<string, SectionEditorEntry> = {
   contact: { label: 'Contact', href: '/admin/contact', blurb: 'Booking and contact details.' },
 };
 
+/** The CMS screens that do not edit one section. */
+export const CONFIG_PAGES = {
+  sections: { label: 'Order & visibility', href: '/admin/sections' },
+  badges: { label: 'Verified badges', href: '/admin/badges' },
+  resume: { label: 'Resume downloads', href: '/admin/resume' },
+  settings: { label: 'Design & SEO', href: '/admin/settings' },
+} as const;
+
+/**
+ * The browser tab title of a CMS screen. Absolute, so that the public title
+ * template in the root layout does not add the owner's name to it.
+ */
+export function adminTitle(label: string) {
+  return { title: { absolute: `${label} · Portfolio CMS` } };
+}
+
 /** Section keys `app/page.tsx` can actually render. Keep in sync with SectionComponents. */
 export const RENDERABLE_SECTIONS = Object.keys(SECTION_EDITORS);
 

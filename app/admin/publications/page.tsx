@@ -230,7 +230,7 @@ function BlogPreview() {
               href={post.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-start gap-4 p-4 bg-[var(--raised)] rounded-[4px] border border-[var(--line)] hover:border-[var(--line)] hover:bg-orange-50/50 transition-all group"
+              className="flex items-start gap-4 p-4 bg-[var(--raised)] rounded-[4px] border border-[var(--line)] hover:border-[var(--line)] hover:bg-orange-50/50 transition group"
             >
               <div className="flex-shrink-0 w-8 h-8 bg-[var(--raised)] rounded-[4px] flex items-center justify-center text-[var(--warn)] font-bold text-sm">
                 {index + 1}

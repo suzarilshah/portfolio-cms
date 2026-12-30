@@ -18,11 +18,11 @@ function routes(dir: string): string[] {
 
 /**
  * The revision history and the raw section rows include drafts and hidden
- * content, and were once readable by anyone. The badge list is the exception:
- * the public page shows all of it.
+ * content, and were once readable by anyone. No CMS read is public: the public
+ * pages read through lib/site-data.ts, not through these routes.
  */
 describe('CMS reads', () => {
-  const PUBLIC_READS = new Set(['badges/route.ts']);
+  const PUBLIC_READS = new Set<string>();
 
   for (const file of routes(CMS)) {
     const name = relative(CMS, file);
@@ -34,6 +34,29 @@ describe('CMS reads', () => {
       const next = source.indexOf('export const', start + 1);
       const handler = source.slice(start, next === -1 ? undefined : next);
       expect(handler).toContain('requireAdmin: true');
+    });
+  }
+});
+
+/**
+ * A layout does not guard the page under it. A server file in the admin area
+ * that reads the database must check the session itself.
+ */
+describe('admin pages that read the database', () => {
+  const ADMIN = join(__dirname, '..', 'app', 'admin');
+  const files = (dir: string): string[] =>
+    readdirSync(dir).flatMap((entry) => {
+      const full = join(dir, entry);
+      if (statSync(full).isDirectory()) return files(full);
+      return /\.tsx?$/.test(entry) ? [full] : [];
+    });
+
+  for (const file of files(ADMIN)) {
+    const source = readFileSync(file, 'utf8');
+    if (!/from ["']@\/lib\/(db|security\/database)["']/.test(source)) continue;
+
+    it(`${relative(ADMIN, file)} checks the session before it reads`, () => {
+      expect(source).toContain('getAdminSession()');
     });
   }
 });

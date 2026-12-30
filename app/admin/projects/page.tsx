@@ -49,6 +49,18 @@ export default function ProjectsAdminPage() {
     const [projects, setProjects] = useState<Project[]>([]);
     const [editingId, setEditingId] = useState<number | null>(null);
     const [formData, setFormData] = useState<Project>(DEFAULT_PROJECT);
+    // The text as typed. The list is made from it; the list must not rewrite it.
+    const [technologiesText, setTechnologiesText] = useState('');
+
+    // A cleared column is NULL in the database. An input must get '' for it.
+    const loadForm = (project: Project) => {
+        const filled = Object.fromEntries(
+            Object.entries(project).filter(([, value]) => value !== null && value !== undefined)
+        );
+        const next = { ...DEFAULT_PROJECT, ...filled } as Project;
+        setFormData(next);
+        setTechnologiesText((next.technologies || []).join(', '));
+    };
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
 
@@ -112,7 +124,7 @@ export default function ProjectsAdminPage() {
             fetchProjects();
             // If we were editing this project, update the form
             if (editingId === restored.id) {
-                setFormData(restored);
+                loadForm(restored);
             }
         } catch (e) {
             alert('Failed to restore version');
@@ -121,13 +133,13 @@ export default function ProjectsAdminPage() {
 
     const handleEdit = (project: Project) => {
         setEditingId(project.id!);
-        setFormData(project);
+        loadForm(project);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleCancel = () => {
         setEditingId(null);
-        setFormData(DEFAULT_PROJECT);
+        loadForm(DEFAULT_PROJECT);
     };
 
     const handleDelete = async (id: number) => {
@@ -149,12 +161,16 @@ export default function ProjectsAdminPage() {
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload)
             });
-            if (!res.ok) throw new Error(`Save failed (${res.status})`);
+            if (!res.ok) {
+                const body = await res.json().catch(() => ({}));
+                const detail = Array.isArray(body?.details) ? `: ${body.details.join(', ')}` : '';
+                throw new Error(`${body?.error || `Save failed (${res.status})`}${detail}`);
+            }
 
             handleCancel();
             fetchProjects();
         } catch (e) {
-            alert('Failed to save project');
+            alert(`The project was not saved. ${(e as Error).message}`);
         } finally {
             setSaving(false);
         }
@@ -183,7 +199,7 @@ export default function ProjectsAdminPage() {
             <div className="flex gap-1 bg-gradient-to-r from-slate-100 to-slate-200 p-1.5 rounded-[4px] w-fit mb-12 shadow-inner">
                 <button
                     onClick={() => setActiveTab('projects')}
-                    className={`px-8 py-3 rounded-[4px] text-sm font-bold transition-all duration-300 ${activeTab === 'projects' ? 'bg-[var(--surface)] text-[var(--text)]  transform scale-105' : 'text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)]'}`}
+                    className={`px-8 py-3 rounded-[4px] text-sm font-bold transition duration-300 ${activeTab === 'projects' ? 'bg-[var(--surface)] text-[var(--text)]  transform scale-105' : 'text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)]'}`}
                 >
                     <span className="flex items-center gap-2">
                         <Code size={16} />
@@ -192,7 +208,7 @@ export default function ProjectsAdminPage() {
                 </button>
                 <button
                     onClick={() => setActiveTab('settings')}
-                    className={`px-8 py-3 rounded-[4px] text-sm font-bold transition-all duration-300 ${activeTab === 'settings' ? 'bg-[var(--surface)] text-[var(--text)]  transform scale-105' : 'text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)]'}`}
+                    className={`px-8 py-3 rounded-[4px] text-sm font-bold transition duration-300 ${activeTab === 'settings' ? 'bg-[var(--surface)] text-[var(--text)]  transform scale-105' : 'text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)]'}`}
                 >
                     <span className="flex items-center gap-2">
                         <Settings size={16} />
@@ -291,7 +307,7 @@ export default function ProjectsAdminPage() {
                         </div>
                         {!editingId && (
                             <button 
-                                onClick={() => { setEditingId(null); setFormData(DEFAULT_PROJECT); }}
+                                onClick={() => { setEditingId(null); loadForm(DEFAULT_PROJECT); }}
                                 className="bg-[var(--accent)] text-white px-4 py-2 rounded-[4px] hover:opacity-90 flex items-center gap-2"
                             >
                                 <Plus size={18} /> Add Project
@@ -350,8 +366,11 @@ export default function ProjectsAdminPage() {
                             <div className="space-y-2">
                                 <label className="text-sm font-medium">Technologies (comma separated)</label>
                                 <input type="text" className="w-full border p-2 rounded-[4px]" 
-                                    value={formData.technologies.join(', ')} 
-                                    onChange={e => setFormData({...formData, technologies: e.target.value.split(',').map(s => s.trim())})} 
+                                    value={technologiesText}
+                                    onChange={e => {
+                                        setTechnologiesText(e.target.value);
+                                        setFormData({...formData, technologies: e.target.value.split(',').map(s => s.trim()).filter(Boolean)});
+                                    }} 
                                     placeholder="React, Node.js, Azure, ..."
                                 />
                             </div>
@@ -421,14 +440,14 @@ export default function ProjectsAdminPage() {
 
                             {/* Upload Actions */}
                             <div className="flex gap-3 pt-4 border-t">
-                                <label className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-[4px] hover:from-green-700 hover:to-emerald-700 flex items-center gap-2 cursor-pointer transform hover:scale-105 transition-all duration-300">
+                                <label className="px-6 py-3 bg-gradient-to-r from-green-600 to-emerald-600 text-white rounded-[4px] hover:from-green-700 hover:to-emerald-700 flex items-center gap-2 cursor-pointer transform hover:scale-105 transition duration-300">
                                     {uploadLoading && <Loader2 size={16} className="animate-spin" />}
                                     <Upload size={16} />
                                     <span className="font-bold">Upload Thumbnail</span>
                                     <input
                                         type="file"
                                         accept="image/*"
-                                        className="hidden"
+                                        className="sr-only"
                                         onChange={async (e) => {
                                             const file = e.target.files?.[0];
                                             if (!file || !editingId) {
@@ -469,7 +488,7 @@ export default function ProjectsAdminPage() {
                     {/* Projects List */}
                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                         {projects.map(project => (
-                            <div key={project.id} className="group overflow-hidden rounded-[4px] border border-white/40 bg-[var(--surface)] backdrop-blur-xl hover:border-[#2c333b]/60 transition-all duration-300">
+                            <div key={project.id} className="group overflow-hidden rounded-[4px] border border-white/40 bg-[var(--surface)] backdrop-blur-xl hover:border-[#2c333b]/60 transition duration-300">
                                 <div className="relative aspect-[16/10] bg-gradient-to-br from-primary-100/60 via-white/40 to-purple-100/60">
                                     {(project.thumbnail_url || project.snapshot_url) ? (
                                         <img
