@@ -73,6 +73,22 @@ describe('the saved answer', () => {
   });
 });
 
+describe('an answer that the browser cannot save', () => {
+  it('wins over an older saved answer', () => {
+    // The browser reads the old "Allow" but refuses the new write.
+    const stale = { getItem: () => 'granted', setItem: () => { throw new Error('quota'); } };
+    writeConsent('denied', stale);
+    expect(readConsent(stale)).toBe('denied');
+  });
+
+  it('does not hide a later answer from another tab when the save worked', () => {
+    const storage = fakeStorage();
+    writeConsent('granted', storage);
+    storage.setItem(CONSENT_KEY, 'denied');
+    expect(readConsent(storage)).toBe('denied');
+  });
+});
+
 describe('when analytics starts', () => {
   it('does not start before an answer, whatever the visitor does', () => {
     const { start, fire } = gate(() => null);
@@ -122,6 +138,51 @@ describe('when analytics starts', () => {
     answer = 'denied';
     fire(CONSENT_EVENT);
     expect(stop).not.toHaveBeenCalled();
+  });
+
+  it('reads the answer again on the first input: another tab can change it', () => {
+    let answer: 'granted' | 'denied' = 'granted';
+    const { start, fire } = gate(() => answer);
+    answer = 'denied';
+    fire('scroll');
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it('stops when another tab changes the answer to "No, thanks"', () => {
+    let answer: 'granted' | 'denied' = 'granted';
+    const { start, stop, fire } = gate(() => answer);
+    fire('scroll');
+    answer = 'denied';
+    fire('storage');
+    expect(start).toHaveBeenCalledOnce();
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('stops when the saved answer is removed', () => {
+    let answer: 'granted' | null = 'granted';
+    const { stop, fire } = gate(() => answer);
+    fire('scroll');
+    answer = null;
+    fire('storage');
+    expect(stop).toHaveBeenCalledOnce();
+  });
+
+  it('starts when another tab says "Allow"', () => {
+    let answer: 'granted' | null = null;
+    const { start, fire } = gate(() => answer);
+    answer = 'granted';
+    fire('storage');
+    expect(start).toHaveBeenCalledOnce();
+  });
+
+  it('ignores a storage change of another key', () => {
+    const target = new EventTarget();
+    const start = vi.fn();
+    let answer: 'granted' | null = null;
+    analyticsGate(target, () => answer, start, vi.fn());
+    answer = 'granted';
+    target.dispatchEvent(Object.assign(new Event('storage'), { key: 'theme' }));
+    expect(start).not.toHaveBeenCalled();
   });
 
   it('listens to nothing after it is removed', () => {

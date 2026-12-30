@@ -17,7 +17,10 @@ export const CONSENT_OPEN_EVENT = 'consent:open';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 
-/** The answer for this visit when the browser refuses storage (a private window). */
+/**
+ * The answer for this visit when the browser refused to save it (a private
+ * window, a full store). It is then newer than anything the store holds.
+ */
 let memory: Consent | null = null;
 
 export function resetConsentMemory() {
@@ -38,19 +41,23 @@ function browserStorage(): Store | undefined {
 }
 
 export function readConsent(storage: Store | undefined = browserStorage()): Consent | null {
+  if (memory) return memory;
   try {
-    return parseConsent(storage?.getItem(CONSENT_KEY)) ?? memory;
+    return parseConsent(storage?.getItem(CONSENT_KEY));
   } catch {
-    return memory;
+    return null;
   }
 }
 
 export function writeConsent(answer: Consent, storage: Store | undefined = browserStorage()) {
-  memory = answer;
   try {
-    storage?.setItem(CONSENT_KEY, answer);
+    if (!storage) throw new Error('no storage');
+    storage.setItem(CONSENT_KEY, answer);
+    // Saved: the store is the one source, so an answer from another tab shows here.
+    memory = null;
   } catch {
-    // The answer then lasts for this visit only, and the notice shows again next time.
+    // Not saved: the answer lasts for this visit, and the notice shows again next time.
+    memory = answer;
   }
 }
 
@@ -78,6 +85,8 @@ const FIRST_INPUT = ['pointerdown', 'pointermove', 'keydown', 'scroll', 'touchst
  *   about 200 KB, and this keeps them out of the first paint.
  * - "Allow" now: `start` runs at once. The press is the first input.
  * - A change to "No, thanks" after a start: `stop` runs.
+ * - The answer can change in another tab. The browser then sends `storage`
+ *   here, and the gate reads the answer again before each start.
  */
 export function analyticsGate(
   target: Pick<EventTarget, 'addEventListener' | 'removeEventListener'>,
@@ -100,26 +109,33 @@ export function analyticsGate(
   };
   function run() {
     unwait();
-    if (running) return;
+    if (running || answer() !== 'granted') return;
     running = true;
     start();
   }
   const onAnswer = () => {
-    const now = answer();
-    if (now === 'granted') return run();
+    if (answer() === 'granted') return run();
     unwait();
-    if (now === 'denied' && running) {
+    // "No, thanks", or the saved answer is gone: both end the yes.
+    if (running) {
       running = false;
       stop();
     }
   };
+  const onStorage = (event: Event) => {
+    // `key` is null when the whole store was cleared.
+    const key = (event as StorageEvent).key;
+    if (key == null || key === CONSENT_KEY) onAnswer();
+  };
 
   if (answer() === 'granted') wait();
   target.addEventListener(CONSENT_EVENT, onAnswer);
+  target.addEventListener('storage', onStorage);
 
   return () => {
     unwait();
     target.removeEventListener(CONSENT_EVENT, onAnswer);
+    target.removeEventListener('storage', onStorage);
   };
 }
 

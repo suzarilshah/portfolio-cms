@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   CONSENT_EVENT,
+  CONSENT_KEY,
   CONSENT_OPEN_EVENT,
   consentText,
   readConsent,
@@ -46,8 +47,16 @@ export default function ConsentNotice({ analytics, recording }: { analytics: boo
       setOpen(true);
       setAsked((n) => n + 1);
     };
+    // An answer in another tab is the answer here too.
+    const sync = (event: StorageEvent) => {
+      if (event.key === null || event.key === CONSENT_KEY) setOpen(readConsent() === null);
+    };
     window.addEventListener(CONSENT_OPEN_EVENT, reopen);
-    return () => window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(CONSENT_OPEN_EVENT, reopen);
+      window.removeEventListener('storage', sync);
+    };
   }, [off]);
 
   // The first showing does not take the focus. A press of "Cookie settings" does.
