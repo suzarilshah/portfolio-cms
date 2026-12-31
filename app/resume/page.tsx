@@ -8,7 +8,7 @@ import { RoleItem, RoleProvider, RoleSelect, RoleWords } from './RoleFilter';
 import { roleFilter } from '@/lib/resume-tailor';
 import { RESUME_URL, buildResumeView, resumeJsonLd, resumeTitle } from '@/lib/resume-view';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
-import { SITE_URL } from '@/lib/site';
+import { PERSON, SITE_URL } from '@/lib/site';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
 export const revalidate = 300;
@@ -44,6 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
       type: 'profile',
       images: ['/opengraph-image'],
     },
+    // Without this the share card on X shows the home page's text.
+    twitter: { card: 'summary_large_image', title: resumeTitle(resume.name), description, creator: PERSON.twitter, site: PERSON.twitter, images: ['/opengraph-image'] },
   };
 }
 
