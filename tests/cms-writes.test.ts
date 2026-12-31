@@ -21,10 +21,13 @@ beforeEach(() => {
 });
 
 describe('section save', () => {
-  it('clears the cache even when the history insert fails', async () => {
+  // The history insert was a second query. When it failed, the content was
+  // saved and the answer was an error. Now one statement writes the two.
+  it('has no query after the content is saved', async () => {
     query.mockResolvedValueOnce([{ section_key: 'contact' }]).mockRejectedValueOnce(new Error('down'));
     const response = await saveSection(post({ section_key: 'contact', content: { title: 'Hello' } }));
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(200);
+    expect(query).toHaveBeenCalledOnce();
     expect(publicContentChanged).toHaveBeenCalledOnce();
   });
 

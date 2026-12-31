@@ -12,6 +12,7 @@ import { DEFAULT_CONTACT } from '@/app/components/ContactSection';
 import { DEFAULT_HERO } from '@/app/components/HeroSection';
 import { DEFAULT_PUBLICATIONS } from '@/app/components/PublicationsSection';
 import { DEFAULT_SKILLS } from '@/components/SkillsMatrix';
+import { RESUME_TARGET_LIMITS } from '@/lib/content/about';
 import { SecurityValidator } from '@/lib/security/validation';
 
 /**
@@ -200,7 +201,8 @@ describe('a list of words', () => {
     const result = validate(key, put({}, path, ['short', text(each + 1)]));
     expect(result.isValid).toBe(false);
     expect(result.errors.join(' | ')).toMatch(name);
-    expect(result.errors.join(' | ')).toContain(`max ${each} characters`);
+    // The length is in the message, as it is for a text field.
+    expect(result.errors.join(' | ')).toContain(`max ${each} characters (now ${each + 1})`);
   });
 
   it('still leaves out an entry that is only spaces', () => {
@@ -239,13 +241,83 @@ describe('a project', () => {
     expect(project({ technologies: [text(100)] }).sanitized.technologies).toEqual([text(100)]);
     const result = project({ technologies: ['Azure', text(101)] });
     expect(result.isValid).toBe(false);
-    expect(result.errors.join(' | ')).toMatch(/Technologies.*max 100 characters/);
+    expect(result.errors.join(' | ')).toMatch(/Technologies: "a{30}…" must have max 100 characters \(now 101\)/);
   });
 
   it('refuses a 21st technology', () => {
     const list = Array.from({ length: 21 }, (_, index) => `Tech ${index}`);
     expect(project({ technologies: list.slice(0, 20) }).sanitized.technologies).toHaveLength(20);
     expect(project({ technologies: list }).errors.join(' | ')).toMatch(/Technologies: max 20 \(now 21\)/);
+  });
+});
+
+describe('a resume version', () => {
+  const errors = (version: object) =>
+    validate('about', { resume_targets: [{ label: 'Architect', ...version }] }).errors.join(' | ');
+
+  it('gives the length of a long entry and of a long list, as each other word list does', () => {
+    const limits = RESUME_TARGET_LIMITS;
+    expect(errors({ skills: [text(limits.skill + 1)] })).toContain(
+      `must have max ${limits.skill} characters (now ${limits.skill + 1})`
+    );
+    const many = Array.from({ length: limits.skills + 1 }, (_, index) => `Skill ${index}`);
+    expect(errors({ skills: many })).toContain(`skills: max ${limits.skills} (now ${limits.skills + 1})`);
+  });
+});
+
+/**
+ * The cleaner starts again at each "<", so its time grows with the square of
+ * the length: 8 KB took 17 ms and 128 KB took 3.6 seconds. A text over its
+ * limit is refused, so the cleaner must not get it. The count of characters
+ * takes no time.
+ */
+describe('a very long text', () => {
+  const huge = '<script>'.repeat(16000);
+  const version = (extra: object) => ({ resume_targets: [{ label: 'Architect', ...extra }] });
+
+  // [what is sent, the call that tests it]
+  const CASES: [string, () => { isValid: boolean; errors: string[] }][] = [
+    ['a text of a list item', () => validate('experience', { work_experience: [{ company: 'A', description: huge }] })],
+    ['a text of a section', () => validate('skills', { intro: huge })],
+    ['an entry of a word list', () => validate('experience', { work_experience: [{ company: 'A', tags: [huge] }] })],
+    ['the role of a resume version', () => validate('about', { resume_targets: [{ label: huge }] })],
+    ['the summary of a resume version', () => validate('about', version({ summary: huge }))],
+    ['the headline of a resume version', () => validate('about', version({ headline: huge }))],
+    ['a skill of a resume version', () => validate('about', version({ skills: [huge] }))],
+    ['a point of a resume version', () => validate('about', version({ experience: [{ company: 'Swift', bullets: [huge] }] }))],
+    ['an impact text of a project', () => SecurityValidator.validateProjectInput({ title: 'P', impact: [{ metric: huge, value: '1' }] })],
+    ['a technology of a project', () => SecurityValidator.validateProjectInput({ title: 'P', technologies: [huge] })],
+  ];
+
+  it.each(CASES)('%s: is refused, and the cleaner does not get it', (_name, run) => {
+    const cleaner = vi.spyOn(SecurityValidator, 'sanitizeHtml');
+    try {
+      const result = run();
+      expect(result.isValid).toBe(false);
+      expect(result.errors.join(' | ')).toMatch(/must have max \d+ characters/);
+      const longest = Math.max(0, ...cleaner.mock.calls.map(([value]) => value.length));
+      expect(longest).toBeLessThan(1000);
+    } finally {
+      cleaner.mockRestore();
+    }
+  });
+
+  // Each field of the table above, so a new field cannot bring the slow path back.
+  it.each(TEXTS)('%s %s: is refused, and the cleaner does not get it', (key, path, _limit, _name, base) => {
+    const cleaner = vi.spyOn(SecurityValidator, 'sanitizeHtml');
+    try {
+      expect(validate(key, put(base ?? {}, path, huge)).isValid).toBe(false);
+      expect(Math.max(0, ...cleaner.mock.calls.map(([value]) => value.length))).toBeLessThan(1000);
+    } finally {
+      cleaner.mockRestore();
+    }
+  });
+
+  it('still cleans a text that is at its limit', () => {
+    const markup = `<b>${text(993)}</b>`;
+    const result = validate('skills', { intro: markup });
+    expect(result.errors).toEqual([]);
+    expect(result.sanitized!.content.intro).toBe(text(993));
   });
 });
 

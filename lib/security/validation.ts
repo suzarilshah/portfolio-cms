@@ -81,10 +81,17 @@ export class SecurityValidator {
    * sent, so a cut text looks saved until the next load, and the live page
    * shows less than the owner wrote. The count is of the text with no spaces at
    * its ends.
+   *
+   * A text over its limit is not cleaned. The save is refused, so nothing reads
+   * the result, and the cleaner is slow on a very long text: its time grows
+   * with the square of the length (128 KB took 3.6 seconds).
    */
   private static limitedText(errors: string[], name: string, value: unknown, max: number): string {
     const text = String(value).trim();
-    if (text.length > max) errors.push(`${name} must have max ${max} characters (now ${text.length})`);
+    if (text.length > max) {
+      errors.push(`${name} must have max ${max} characters (now ${text.length})`);
+      return '';
+    }
     return this.sanitizeHtml(text);
   }
 
@@ -110,7 +117,8 @@ export class SecurityValidator {
 
   /**
    * A list of short texts: tags, skills, phrases. An entry of spaces alone is
-   * left out. An entry over the limit is an error; it was once removed.
+   * left out. An entry over the limit is an error; it was once removed. The
+   * error shows the start of the entry, so the owner can find it in the list.
    */
   private static limitedWords(errors: string[], name: string, value: unknown[], each: number, most: number): string[] {
     const items = value
@@ -118,10 +126,15 @@ export class SecurityValidator {
       .map((item) => item.trim())
       .filter(Boolean);
     this.limitedList(errors, name, items, most);
+    const kept: string[] = [];
     for (const item of items) {
-      if (item.length > each) errors.push(`${name}: "${item.slice(0, 30)}…" must have max ${each} characters`);
+      if (item.length > each) {
+        errors.push(`${name}: "${item.slice(0, 30)}…" must have max ${each} characters (now ${item.length})`);
+      } else {
+        kept.push(this.sanitizeHtml(item));
+      }
     }
-    return items.map((item) => this.sanitizeHtml(item)).filter(Boolean);
+    return kept.filter(Boolean);
   }
 
   /** An absolute http(s) address in its standard form, or nothing. */
@@ -443,17 +456,10 @@ export class SecurityValidator {
         const limits = RESUME_TARGET_LIMITS;
         // An entry over a limit is an error, like a long text: the editor shows
         // what it sent, so a silent cut would look saved until the next load.
-        const words = (value: unknown, each: number, most: number, name: string) => {
-          const items = (Array.isArray(value) ? value : [])
-            .filter((item: unknown): item is string => typeof item === 'string')
-            .map((item) => item.trim())
-            .filter(Boolean);
-          if (items.length > most) errors.push(`${name}: max ${most}`);
-          for (const item of items) {
-            if (item.length > each) errors.push(`${name}: "${item.slice(0, 30)}…" must have max ${each} characters`);
-          }
-          return items.map((item) => this.sanitizeHtml(item));
-        };
+        const words = (value: unknown, each: number, most: number, name: string) =>
+          this.limitedWords(errors, name, Array.isArray(value) ? value : [], each, most);
+        // A text over its limit is an error above, and it is not cleaned.
+        const within = (value: string, max: number) => (value.length > max ? '' : this.sanitizeHtml(value));
         const targets: any[] = [];
 
         if (content.resume_targets.length > limits.versions) {
@@ -478,7 +484,7 @@ export class SecurityValidator {
           // A list that was never saved stays away: it means "as the general
           // PDF", where an empty one means "leave this section out".
           const optional: any = {};
-          if (headline) optional.headline = this.sanitizeHtml(headline);
+          if (headline) optional.headline = within(headline, limits.headline);
           if (Array.isArray(item.experience)) {
             if (item.experience.length > limits.roles) {
               errors.push(`Resume version ${index + 1}, experience: max ${limits.roles} jobs`);
@@ -502,8 +508,8 @@ export class SecurityValidator {
           }
           targets.push({
             ...optional,
-            label: this.sanitizeHtml(label),
-            summary: this.sanitizeHtml(summary),
+            label: within(label, limits.label),
+            summary: within(summary, RESUME_SUMMARY_MAX),
             skills: words(item.skills, limits.skill, limits.skills, `Resume version ${index + 1}, skills`),
             certifications: words(
               item.certifications,
