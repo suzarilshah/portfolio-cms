@@ -25,6 +25,9 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
     }
     
     const sanitized = validation.sanitized!;
+    if (!sanitized.title) {
+      return NextResponse.json({ error: 'Validation failed', details: ['A project must have a title'] }, { status: 400 });
+    }
 
     const result = await secureDb.query(
       `INSERT INTO projects (title, tagline, challenge, solution, impact, technologies, category, icon_name, year, link, project_url, thumbnail_url, snapshot_url, has_snapshot)
@@ -68,6 +71,12 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
         
         const sanitized = validation.sanitized!;
         const { id } = sanitized;
+        if (!id) {
+            return NextResponse.json({ error: 'Validation failed', details: ['Invalid ID'] }, { status: 400 });
+        }
+        if (Object.keys(sanitized).length === 1) {
+            return NextResponse.json({ error: 'Validation failed', details: ['Nothing to change'] }, { status: 400 });
+        }
 
         const fields = Object.keys(sanitized).filter(key => key !== 'id').map((key, i) => {
             if (key === 'impact' || key === 'technologies') {
@@ -83,7 +92,10 @@ export const PUT = createSecureAPIHandler(async (request: Request) => {
 
         const query = `UPDATE projects SET ${fields.join(', ')}, updated_at = NOW() WHERE id = $1 RETURNING *`;
         const result = await secureDb.query(query, [id, ...values]);
-        
+        if (result.length === 0) {
+            return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+        }
+
         publicContentChanged();
 
         // Save history snapshot

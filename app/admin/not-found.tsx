@@ -75,14 +75,14 @@ export default function AdminNotFound() {
         >
           <Link
             href="/admin"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--accent)] text-[#06080b] font-medium rounded-full hover:bg-[var(--accent)] hover:-translate-y-0.5 transition-all duration-300"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--accent)] text-[#06080b] font-medium rounded-full hover:bg-[var(--accent)] hover:-translate-y-0.5 transition duration-300"
           >
             <LayoutDashboard className="w-4 h-4" />
             Go to Dashboard
           </Link>
           <button
             onClick={() => window.history.back()}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--dim)] font-medium rounded-full hover:border-[var(--line)] hover:text-[var(--text)] hover:-translate-y-0.5 transition-all duration-300"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--dim)] font-medium rounded-full hover:border-[var(--line)] hover:text-[var(--text)] hover:-translate-y-0.5 transition duration-300"
           >
             <ArrowLeft className="w-4 h-4" />
             Go Back
@@ -110,7 +110,7 @@ export default function AdminNotFound() {
                 >
                   <Link
                     href={section.href}
-                    className="group flex flex-col items-center gap-2 p-4 bg-[var(--raised)] rounded-[4px] hover:bg-[var(--raised)] transition-all duration-300"
+                    className="group flex flex-col items-center gap-2 p-4 bg-[var(--raised)] rounded-[4px] hover:bg-[var(--raised)] transition duration-300"
                   >
                     <Icon className="w-5 h-5 text-[var(--faint)] group-hover:text-[var(--dim)] transition-colors" />
                     <span className="text-sm font-medium text-[var(--dim)] group-hover:text-[var(--text)] transition-colors">

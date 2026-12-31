@@ -40,7 +40,7 @@ async function main() {
   }
   console.log(`Homepage and ${assets.size} referenced Blob images are healthy.`);
 
-  for (const path of ['/faq', '/llms.txt', '/llms-full.txt', '/faq.md', '/resume.json', '/feed.xml', '/api/cms/badges', '/sitemap.xml', '/robots.txt', '/handler/sign-in', '/opengraph-image']) {
+  for (const path of ['/faq', '/llms.txt', '/llms-full.txt', '/faq.md', '/resume.json', '/feed.xml', '/sitemap.xml', '/robots.txt', '/handler/sign-in', '/opengraph-image']) {
     const response = await request(path);
     assert.equal(response.status, 200, `${path} must respond successfully`);
     assert(!response.text.includes('cloud.appwrite.io'), `${path} still references old storage`);
@@ -48,7 +48,7 @@ async function main() {
   }
 
   // These return drafts and revisions, so this script, which has no session, must be refused.
-  for (const path of ['/api/cms/projects', '/api/cms/settings', '/api/cms/sections', '/api/cms/history?key=hero']) {
+  for (const path of ['/api/cms/projects', '/api/cms/settings', '/api/cms/sections', '/api/cms/badges', '/api/cms/history?key=hero']) {
     const response = await request(path);
     assert.equal(response.status, 401, `${path} must be private`);
     console.log(`${path}: private`);

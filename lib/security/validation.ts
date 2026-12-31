@@ -7,21 +7,33 @@ export interface ValidationResult {
 }
 
 export class SecurityValidator {
-  // XSS Protection: Sanitize HTML content
+  /**
+   * Plain text from a CMS field: HTML tags and control characters removed.
+   *
+   * React, the JSON-LD serializer and the agent files escape what they print,
+   * so this is not the defence against script injection. It keeps pasted
+   * markup out of a text field, and it must not change ordinary text. It once
+   * removed everything between "<" and ">", every "javascript:" and every
+   * "on...=": "latency <200 ms and uptime >99.9%" lost its middle, and
+   * "configuration = strict" became "c strict". The save said "Published".
+   */
+  private static readonly HTML_TAG = new RegExp(
+    '</?(?:a|abbr|article|audio|b|base|blockquote|body|br|canvas|code|details|div|em|font|footer|' +
+      'h[1-6]|head|header|hr|html|i|img|label|li|link|main|marquee|math|meta|nav|noscript|ol|option|' +
+      'p|picture|pre|s|section|select|small|source|span|strong|sub|summary|sup|svg|table|tbody|td|' +
+      'template|th|thead|title|tr|u|ul|video)(?![a-zA-Z0-9-])[^<>]*>',
+    'gi'
+  );
+
   static sanitizeHtml(input: string): string {
-    // Basic HTML sanitization - remove dangerous tags and attributes
     return input
-      .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-      .replace(/<iframe\b[^<]*>?/gi, '')
-      .replace(/<object\b[^<]*>?/gi, '')
-      .replace(/<embed\b[^<]*>?/gi, '')
-      .replace(/<form\b[^<]*>?/gi, '')
-      .replace(/<input\b[^<]*>?/gi, '')
-      .replace(/<textarea\b[^<]*>?/gi, '')
-      .replace(/<button\b[^<]*>?/gi, '')
-      .replace(/javascript:/gi, '')
-      .replace(/on\w+\s*=/gi, '')
-      .replace(/<[^>]*>/g, '') // Remove all remaining HTML tags
+      .replace(/<(script|style)\b[^<]*(?:(?!<\/\1>)<[^<]*)*<\/\1>/gi, '')
+      .replace(/<!--[\s\S]*?-->/g, '')
+      // An element that can load or run something goes even without its ">".
+      .replace(/<\/?(?:script|style|iframe|object|embed|form|input|textarea|button)\b[^<>]*>?/gi, '')
+      // Any other HTML tag, by name. "<200", "a < b" and "Promise<T>" are not tags.
+      .replace(SecurityValidator.HTML_TAG, '')
+      .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '')
       .trim();
   }
 
@@ -57,10 +69,29 @@ export class SecurityValidator {
     return /^#[\w-]{1,60}$/.test(value) || this.isSafeHttpUrl(value);
   }
 
+  /** Optional project columns. The title is not here: a project must have one. */
+  static readonly CLEARABLE_PROJECT_FIELDS = [
+    'tagline',
+    'challenge',
+    'solution',
+    'category',
+    'year',
+    'link',
+    'project_url',
+    'thumbnail_url',
+    'snapshot_url',
+  ] as const;
+
   // Input validation for project data
-  static validateProjectInput(data: any): ValidationResult {
+  static validateProjectInput(input: any): ValidationResult {
     const errors: string[] = [];
     const sanitized: any = {};
+
+    // Spaces alone are an empty field, for the checks below and for the clear.
+    const data: any = { ...input };
+    for (const key of SecurityValidator.CLEARABLE_PROJECT_FIELDS) {
+      if (typeof data[key] === 'string' && data[key].trim() === '') data[key] = '';
+    }
 
     // Title validation
     if (data.title) {
@@ -229,6 +260,14 @@ export class SecurityValidator {
     // Has snapshot validation
     if (data.has_snapshot !== undefined) {
       sanitized.has_snapshot = Boolean(data.has_snapshot);
+    }
+
+    // A field that was sent empty is a field the owner emptied. Null, not a
+    // skip: a skipped field keeps its old text on the live page.
+    for (const key of SecurityValidator.CLEARABLE_PROJECT_FIELDS) {
+      if (!(key in data)) continue;
+      // The second test covers text that was only markup, and is empty now.
+      if (data[key] === null || data[key] === '' || sanitized[key] === '') sanitized[key] = null;
     }
 
     // ID validation for updates

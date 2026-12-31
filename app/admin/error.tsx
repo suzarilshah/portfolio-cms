@@ -87,14 +87,14 @@ export default function AdminError({ error, reset }: ErrorProps) {
           <button
             onClick={handleRetry}
             disabled={retrying}
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--accent)] text-[#06080b] font-medium rounded-full hover:bg-[var(--accent)] disabled:opacity-50 hover:-translate-y-0.5 transition-all duration-300"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--accent)] text-[#06080b] font-medium rounded-full hover:bg-[var(--accent)] disabled:opacity-50 hover:-translate-y-0.5 transition duration-300"
           >
             <RefreshCw className={`w-4 h-4 ${retrying ? 'animate-spin' : ''}`} />
             {retrying ? 'Retrying...' : 'Try Again'}
           </button>
           <Link
             href="/admin"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--dim)] font-medium rounded-full hover:border-[var(--line)] hover:text-[var(--text)] hover:-translate-y-0.5 transition-all duration-300"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-[var(--surface)] border border-[var(--line)] text-[var(--dim)] font-medium rounded-full hover:border-[var(--line)] hover:text-[var(--text)] hover:-translate-y-0.5 transition duration-300"
           >
             <LayoutDashboard className="w-4 h-4" />
             Dashboard

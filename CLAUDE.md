@@ -179,9 +179,9 @@ Components live in these directories, and the split is load-bearing for imports:
 
 ### Admin ("Workbench")
 
-`/admin` is a dark, dense editing surface scoped entirely by the `.wb` class in
-`app/admin/studio.css`. Nothing in that file may leak into the public page,
-which stays light. Its accent reuses `--p-*` from `globals.css`, so the CMS
+`/admin` is a light editing surface with a dark navigation rail, scoped
+entirely by the `.studio` class in `app/admin/studio.css`. Nothing in that file
+may leak into the public page. Its accent reuses `--p-*` from `globals.css`, so the CMS
 wears whatever accent the site is currently set to.
 
 The organising idea is **the page is the nav**: `app/admin/layout.tsx` reads
@@ -195,6 +195,15 @@ to the screen that edits it. It must stay in sync with `SectionComponents` in
 how a Blog editor once wrote a section nothing rendered. The dashboard and the
 order screen both surface that mismatch as a "No editor" state rather than
 failing silently.
+
+A CMS screen has one name. `SECTION_EDITORS` and `CONFIG_PAGES` in
+`app/admin/sections.ts` hold the names; the menu, the heading and the browser
+tab read them. Each screen sets its tab title with `adminTitle()`: a server
+page exports `metadata`, and a client page gets a `layout.tsx` beside it that
+does. `tests/admin-pages.test.tsx` fails if a screen has none.
+
+Keyboard focus shows as one ring, set at the end of `studio.css`. Do not use
+`transition-all` in the admin: it animates the ring.
 
 Build editor UI from `app/admin/components/ui.tsx` (`Panel`, `Field`, `Button`,
 `Toggle`, `TagInput`, `Pill`, `SaveBar`). House rules: one accent, hairline
@@ -239,19 +248,38 @@ Read this before touching anything under `lib/security/`.
 
 - **`requireAdmin`, not `requireAuth`.** Every CMS write route passes
   `{ requireAdmin: true, requireCSRF: true }` to `createSecureAPIHandler`.
-  `requireAdmin` implies `requireAuth` and additionally checks the user's email
-  against `lib/security/admin.ts`. A signed-in Stack Auth account is *not*
-  sufficient — being authenticated and being the owner are different questions.
-  `app/admin/layout.tsx` gates the UI with the same `isAdminEmail` helper so the
-  two cannot drift.
+  `requireAdmin` implies `requireAuth` and additionally calls `isAdminUser` in
+  `lib/security/admin.ts`. A signed-in Stack Auth account is *not* sufficient:
+  being authenticated and being the owner are different questions.
+- **`isAdminUser` is the only admin test.** A pinned Stack user id
+  (`ADMIN_USER_IDS`) always counts. A listed address (`ADMIN_EMAILS`) counts
+  only when `primaryEmailVerified` is true: anyone can sign up, and an address
+  alone is not proof. Do not test the address by itself anywhere.
+- **A layout does not guard its pages.** `app/admin/layout.tsx` shows the
+  refusal, but a server file under `app/admin` that reads the database calls
+  `getAdminSession()` (`lib/security/session.ts`) itself.
+  `tests/api-access.test.ts` fails if one does not.
 - **Reads are private too.** CMS `GET` routes pass `{ requireAdmin: true }`: they
-  return drafts, revisions and hidden sections. `badges` is the one exception.
-  `tests/api-access.test.ts` fails if a new one is left open.
+  return drafts, revisions and hidden sections. There is no exception. Public
+  pages read through `lib/site-data.ts`. `tests/api-access.test.ts` fails if a
+  new one is left open.
+- **A redirect target from the address bar goes through `safeRedirectPath`**
+  (`lib/security/redirect.ts`). `router.push` runs a `javascript:` URL.
+- **`sanitizeHtml` removes pasted markup and must not change ordinary text.**
+  React, `serializeJsonLd` and the agent files escape what they print; that is
+  the defence against script injection. `tests/text-cleaning.test.ts` holds the
+  texts that the old version damaged.
+- **An editor must not show a form after a failed load.** The form would hold
+  defaults, and one save would put them over the live content. `SectionEditor`
+  and `SettingsForm` close the form and offer "Try again".
+- **Opening a CMS page must not write.** A write calls `publicContentChanged()`,
+  which drops the public cache and notifies IndexNow.
 - **CSP** is in `lib/security/headers.ts`. Only `/admin` and `/handler` get
   `unsafe-eval`, because Stack Auth stops without it. Never give it to a public page.
 - **CORS** echoes one listed origin, or sends nothing. See `addCORSHeaders`.
-- **Allowlist config.** `ADMIN_EMAILS`, comma-separated. Unset falls back to
-  `OWNER_EMAIL`, so a missing variable locks the CMS down rather than opening it.
+- **Allowlist config.** `ADMIN_USER_IDS` and `ADMIN_EMAILS`, comma-separated.
+  Unset falls back to `OWNER_USER_ID` and `OWNER_EMAIL`, so a missing variable
+  locks the CMS down rather than opening it.
 - **CSRF** is `isSameOrigin` in `lib/security/csrf.ts`: exact `URL.host` match
   against the `host` header, origin falling back to referer. No header a browser
   lets a page set may bypass it.

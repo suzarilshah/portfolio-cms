@@ -12,7 +12,7 @@ vi.mock('@stackframe/stack', () => ({
 vi.mock('@/stack', () => ({
   stackServerApp: { getUser: async () => ({ displayName: 'Owner', primaryEmail: 'owner@example.com' }) },
 }));
-vi.mock('@/lib/security/admin', () => ({ isAdminEmail: () => true }));
+vi.mock('@/lib/security/admin', () => ({ isAdminEmail: () => true, isAdminUser: () => true }));
 vi.mock('@/lib/db', () => ({ default: { query: async () => ({ rows: [] }) } }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/admin', redirect: vi.fn() }));
 

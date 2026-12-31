@@ -22,10 +22,15 @@ export default function BadgeManager() {
   const [savingOrder, setSavingOrder] = useState(false);
   const [listView, setListView] = useState(true);
   const [imageError, setImageError] = useState<Record<number, boolean>>({});
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
 
   useEffect(() => {
     fetch('/api/cms/badges')
-      .then(res => res.json())
+      .then(res => {
+        if (!res.ok) throw new Error(`The badges did not load (${res.status})`);
+        return res.json();
+      })
       .then(data => {
         if (Array.isArray(data)) {
             setBadges(data);
@@ -47,8 +52,8 @@ export default function BadgeManager() {
         }
         setLoading(false);
       })
-      .catch(err => {
-        console.error(err);
+      .catch((err: Error) => {
+        setLoadError(err.message);
         setLoading(false);
       });
   }, []);
@@ -67,6 +72,10 @@ export default function BadgeManager() {
       const badge = await res.json();
       setBadges([...badges, badge]);
       setNewBadgeId('');
+      setError('');
+    } else {
+      const body = await res.json().catch(() => ({}));
+      setError(body?.error || `The badge was not added (${res.status})`);
     }
     setSaving(false);
   };
@@ -77,6 +86,9 @@ export default function BadgeManager() {
     const res = await fetch(`/api/cms/badges?id=${id}`, { method: 'DELETE' });
     if (res.ok) {
       setBadges(badges.filter(b => b.id !== id));
+      setError('');
+    } else {
+      setError(`The badge was not removed (${res.status})`);
     }
   };
 
@@ -88,30 +100,29 @@ export default function BadgeManager() {
     items.splice(result.destination.index, 0, reorderedItem);
     
     setBadges(items);
+    saveOrder(items, badges);
   };
-  
-  // Debounced save for reordering
-  useEffect(() => {
-      const timer = setTimeout(() => {
-          if (badges.length > 0) {
-             const persist = async () => {
-               try {
-                 setSavingOrder(true);
-                 const updates = badges.map((b, index) => ({ id: b.id, sort_order: index + 1 }));
-                 await fetch('/api/cms/badges', {
-                   method: 'PUT',
-                   headers: { 'Content-Type': 'application/json' },
-                   body: JSON.stringify({ badges: updates })
-                 });
-               } finally {
-                 setSavingOrder(false);
-               }
-             };
-             persist();
-          }
-      }, 600);
-      return () => clearTimeout(timer);
-  }, [badges]);
+
+  // Only a drag saves the order. This once ran after every change of the list,
+  // the first load included, so opening the page dropped the public cache and
+  // sent every page to IndexNow.
+  const saveOrder = async (next: Badge[], previous: Badge[]) => {
+    setSavingOrder(true);
+    try {
+      const res = await fetch('/api/cms/badges', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ badges: next.map((b, index) => ({ id: b.id, sort_order: index + 1 })) }),
+      });
+      if (!res.ok) throw new Error(`The new order was not saved (${res.status})`);
+      setError('');
+    } catch (err) {
+      setBadges(previous);
+      setError((err as Error).message);
+    } finally {
+      setSavingOrder(false);
+    }
+  };
 
   return (
     <div className="space-y-8">
@@ -136,8 +147,9 @@ export default function BadgeManager() {
             <div className="bg-[var(--surface)] p-2 rounded-[4px] border border-white/20 flex flex-col md:flex-row gap-2">
                 <input 
                     type="text" 
+                    aria-label="Credly badge ID"
                     placeholder="Enter Credly Badge ID (e.g. 12345-abcde...)" 
-                    className="flex-1 bg-transparent border-none text-white placeholder-slate-400 px-4 py-3 outline-none text-lg font-mono"
+                    className="flex-1 rounded-[4px] bg-transparent border-none text-[var(--text)] placeholder:text-[var(--muted)] px-4 py-3 text-base font-mono"
                     value={newBadgeId}
                     onChange={(e) => setNewBadgeId(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && addBadge()}
@@ -152,6 +164,12 @@ export default function BadgeManager() {
                 </button>
             </div>
             
+            {error && (
+                <p role="alert" className="mt-4 w-fit rounded-[4px] bg-[var(--surface)] px-3 py-2 text-sm text-[var(--danger)]">
+                    {error}
+                </p>
+            )}
+
             {/* Live Preview Hint */}
             {newBadgeId && (
                 <div className="mt-4 flex items-center gap-2 text-sm text-[var(--accent)] bg-[var(--raised)] w-fit px-3 py-1 rounded-full border border-[var(--accent-line)]/30">
@@ -189,7 +207,7 @@ export default function BadgeManager() {
             </>
           ) : (
             <span className="text-[var(--faint)] flex items-center gap-2">
-              <GripVertical size={14} /> Click and drag badges to reorder • Auto-saved
+              <GripVertical size={14} /> Drag a badge to change the order. The order saves after each drag.
             </span>
           )}
         </div>
@@ -197,7 +215,12 @@ export default function BadgeManager() {
 
       {/* Badges Grid */}
       {loading ? (
-          <div className="text-center py-12 text-[var(--faint)]">Loading credentials...</div>
+          <div className="text-center py-12 text-[var(--muted)]">Loading credentials…</div>
+      ) : loadError ? (
+          <div role="alert" className="studio-card p-7 text-center">
+            <p className="text-[15px] font-semibold text-[var(--text)]">The badges did not load.</p>
+            <p className="mt-2 text-[13px] text-[var(--muted)]">{loadError}. Load the page again.</p>
+          </div>
       ) : (
         <DragDropContext onDragEnd={handleDragEnd}>
           <Droppable droppableId="badges" direction={listView ? "vertical" : "horizontal"}>
@@ -213,7 +236,7 @@ export default function BadgeManager() {
                       <div
                         ref={provided.innerRef}
                         {...provided.draggableProps}
-                        className={`group bg-[var(--surface)] rounded-[4px] border-2  overflow-hidden transition-all duration-300 ${
+                        className={`group bg-[var(--surface)] rounded-[4px] border-2  overflow-hidden transition duration-300 ${
                           snapshot.isDragging 
                             ? 'border-primary-400  scale-105 rotate-2 z-50' 
                             : 'border-[var(--line)]  hover:border-[#2c333b]'

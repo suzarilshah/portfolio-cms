@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getClientIdentifier, createRateLimitResponse, getRateLimiter } from './rate-limiter';
 import { addDefaultSecurityHeaders } from './headers';
-import { isAdminEmail } from './admin';
+import { isAdminUser } from './admin';
 import { isSameOrigin } from './csrf';
 import { stackServerApp } from '@/stack';
 
@@ -103,9 +103,9 @@ export class SecurityMiddleware {
         );
       }
 
-      // Signing in is not enough: writes are restricted to the allowlist, so a
-      // self-registered Stack Auth account cannot reach the CMS.
-      if (requireAdmin && !isAdminEmail(user.primaryEmail)) {
+      // Signing in is not enough: anyone can make a Stack Auth account. See
+      // isAdminUser for what makes an account the owner's.
+      if (requireAdmin && !isAdminUser(user)) {
         return NextResponse.json(
           { error: 'Forbidden' },
           { status: 403 }

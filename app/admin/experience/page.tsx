@@ -387,7 +387,7 @@ function TabButton({ active, onClick, icon: Icon, label, count, color = 'blue' }
   return (
     <button
       onClick={onClick}
-      className={`flex items-center gap-2 px-4 py-2 rounded-[4px] font-medium transition-all border ${colors[color]}`}
+      className={`flex items-center gap-2 px-4 py-2 rounded-[4px] font-medium transition border ${colors[color]}`}
     >
       <Icon size={16} />
       <span>{label}</span>

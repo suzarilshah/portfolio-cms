@@ -46,18 +46,17 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       }
     }
 
-    // Perform updates atomically with secureDb
-    const updatePromises = sections.map(section => {
-      const sortOrderNum = parseInt(String(section.sort_order));
-      return secureDb.query(
-        `UPDATE content_sections
-         SET sort_order = $1, is_visible = $2, updated_at = NOW()
-         WHERE section_key = $3`,
-        [sortOrderNum, section.is_visible, section.section_key]
-      );
+    // One transaction: a failure in the middle must not leave half an order.
+    await secureDb.transaction(async (client) => {
+      for (const section of sections) {
+        await client.query(
+          `UPDATE content_sections
+           SET sort_order = $1, is_visible = $2, updated_at = NOW()
+           WHERE section_key = $3`,
+          [parseInt(String(section.sort_order)), section.is_visible, section.section_key]
+        );
+      }
     });
-
-    await Promise.all(updatePromises);
 
     publicContentChanged();
     return NextResponse.json({ success: true });

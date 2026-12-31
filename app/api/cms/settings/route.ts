@@ -100,6 +100,16 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
             .slice(0, 10)
         : [],
     };
+    // These reach an href or a src on the public page. A wrong value is an
+    // error, and a long one is refused: a cut URL is a broken URL.
+    const urls = { 'Logo image': body.logo_url, 'Profile photo': body.profile_photo_url, Favicon: body.favicon_url, 'Resume file': body.resume_url, 'Social image': body.seo_og_image };
+    for (const [label, value] of Object.entries(urls)) {
+      if (!value) continue;
+      if (String(value).length > MAX_URL_LENGTH) errors.push(`${label} must have max ${MAX_URL_LENGTH} characters`);
+      else if (!SecurityValidator.isSafeHttpUrl(value) && !/^\/[^/\\]/.test(String(value))) {
+        errors.push(`${label} must be an https:// address or a path on this site`);
+      }
+    }
     if (identity.same_as.some((url: string) => url.length > MAX_URL_LENGTH)) {
       errors.push(`A profile link must have max ${MAX_URL_LENGTH} characters`);
     }

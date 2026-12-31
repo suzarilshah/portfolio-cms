@@ -17,13 +17,14 @@ import {
 } from 'lucide-react';
 import UserMenu from './UserMenu';
 import { Dot, Meta, cn } from './ui';
-import { SECTION_EDITORS, type SectionRow } from '../sections';
+import { CONFIG_PAGES, SECTION_EDITORS, type SectionRow } from '../sections';
 
+// The names come from the one list in sections.ts; the icons live here.
 const CONFIG_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: '/admin/sections', label: 'Order & visibility', icon: LayoutGrid },
-  { href: '/admin/badges', label: 'Verified badges', icon: Award },
-  { href: '/admin/resume', label: 'Resume downloads', icon: Mail },
-  { href: '/admin/settings', label: 'Design & SEO', icon: Palette },
+  { ...CONFIG_PAGES.sections, icon: LayoutGrid },
+  { ...CONFIG_PAGES.badges, icon: Award },
+  { ...CONFIG_PAGES.resume, icon: Mail },
+  { ...CONFIG_PAGES.settings, icon: Palette },
 ];
 
 export default function AdminNav({
@@ -72,6 +73,7 @@ export default function AdminNav({
               <Link
                 href={editor.href}
                 data-active={pathname === editor.href}
+                aria-current={pathname === editor.href ? 'page' : undefined}
                 className="studio-nav-item"
               >
                 {inner}
@@ -94,7 +96,8 @@ export default function AdminNav({
     <ul className="space-y-0.5">
       {CONFIG_LINKS.map(({ href, label, icon: Icon }) => (
         <li key={href}>
-          <Link href={href} data-active={pathname === href} className="studio-nav-item">
+          <Link href={href} data-active={pathname === href}
+                aria-current={pathname === href ? 'page' : undefined} className="studio-nav-item">
             <Icon size={15} className="shrink-0" />
             <span className="truncate">{label}</span>
           </Link>
@@ -126,7 +129,8 @@ export default function AdminNav({
       </div>
 
       <nav className="flex-1 overflow-y-auto px-3 pb-3">
-        <Link href="/admin" data-active={pathname === '/admin'} className="studio-nav-item mb-4">
+        <Link href="/admin" data-active={pathname === '/admin'}
+                aria-current={pathname === '/admin' ? 'page' : undefined} className="studio-nav-item mb-4">
           <PanelsTopLeft size={15} />
           Overview
         </Link>
@@ -166,6 +170,7 @@ export default function AdminNav({
         <Link
           href="/admin"
           data-active={pathname === '/admin'}
+                aria-current={pathname === '/admin' ? 'page' : undefined}
           className="studio-nav-item flex-col gap-1 px-4 py-1.5 text-[11px]"
         >
           <PanelsTopLeft size={17} />
@@ -174,6 +179,7 @@ export default function AdminNav({
         <Link
           href="/admin/sections"
           data-active={pathname === '/admin/sections'}
+                aria-current={pathname === '/admin/sections' ? 'page' : undefined}
           className="studio-nav-item flex-col gap-1 px-4 py-1.5 text-[11px]"
         >
           <LayoutGrid size={17} />
@@ -182,6 +188,7 @@ export default function AdminNav({
         <Link
           href="/admin/settings"
           data-active={pathname === '/admin/settings'}
+                aria-current={pathname === '/admin/settings' ? 'page' : undefined}
           className="studio-nav-item flex-col gap-1 px-4 py-1.5 text-[11px]"
         >
           <Palette size={17} />

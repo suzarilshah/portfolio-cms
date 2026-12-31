@@ -252,19 +252,39 @@ export default function SettingsForm() {
     },
   });
   const [loading, setLoading] = useState(true);
+  // A failed load must not leave an empty form: one save would write the empty
+  // values over every setting, and settings have no history.
+  const [loadError, setLoadError] = useState('');
+  const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError('');
     fetch('/api/cms/settings')
-      .then(res => res.json())
-      .then(data => {
-        if (data && !data.error) setSettings(prev => ({ ...prev, ...data }));
+      .then(async (res) => {
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || data.error) throw new Error(`The settings did not load (${res.status})`);
+        return data;
+      })
+      .then((data) => {
+        if (cancelled) return;
+        setSettings((prev) => ({ ...prev, ...data }));
         setLoading(false);
       })
-      .catch(() => setLoading(false));
-  }, []);
+      .catch((error: Error) => {
+        if (cancelled) return;
+        setLoadError(error.message);
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,6 +308,7 @@ export default function SettingsForm() {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Failed to save settings');
       }
+      setSavedAt(new Date());
     } finally {
       setSaving(false);
     }
@@ -317,7 +338,21 @@ export default function SettingsForm() {
   };
 
   if (loading) {
-    return <div className="flex items-center justify-center h-64 text-[var(--faint)]">Loading settings...</div>;
+    return <div className="flex items-center justify-center h-64 text-[var(--muted)]">Loading settings…</div>;
+  }
+
+  if (loadError) {
+    return (
+      <div role="alert" className="studio-card max-w-xl p-7">
+        <p className="text-[15px] font-semibold text-[var(--text)]">The settings did not load.</p>
+        <p className="mt-2 text-[13px] leading-relaxed text-[var(--muted)]">
+          {loadError}. The form stays closed, so a save cannot replace the live settings with empty values.
+        </p>
+        <button type="button" className="studio-btn mt-5" onClick={() => setAttempt((count) => count + 1)}>
+          Try again
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -334,7 +369,7 @@ export default function SettingsForm() {
                 <label className="text-sm font-medium text-[var(--dim)]">Logo Text</label>
                 <input 
                     type="text" 
-                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all"
+                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition"
                     value={settings.logo_text}
                     onChange={e => setSettings({...settings, logo_text: e.target.value})}
                     placeholder="e.g. SUZARIL"
@@ -344,7 +379,7 @@ export default function SettingsForm() {
                 <label className="text-sm font-medium text-[var(--dim)]">Highlight (Accent)</label>
                 <input 
                     type="text" 
-                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all"
+                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition"
                     value={settings.logo_highlight}
                     onChange={e => setSettings({...settings, logo_highlight: e.target.value})}
                     placeholder="e.g. SHAH"
@@ -358,7 +393,7 @@ export default function SettingsForm() {
                     <div className="flex-1 space-y-2">
                         <input 
                             type="text" 
-                            className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all text-sm"
+                            className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition text-sm"
                             value={settings.logo_url || ''}
                             onChange={e => setSettings({...settings, logo_url: e.target.value})}
                             placeholder="https://..."
@@ -367,7 +402,7 @@ export default function SettingsForm() {
                             <label className="cursor-pointer bg-[var(--raised)] border border-[var(--line)] hover:bg-[var(--raised)] text-[var(--dim)] px-3 py-1.5 rounded-md text-sm font-medium flex items-center gap-2 transition-colors">
                                 <Upload size={14} />
                                 {uploadingField === 'logo_url' ? 'Uploading...' : 'Upload Logo'}
-                                <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'logo_url')} disabled={uploadingField === 'logo_url'} />
+                                <input type="file" className="sr-only" accept="image/*" onChange={(e) => handleFileUpload(e, 'logo_url')} disabled={uploadingField === 'logo_url'} />
                             </label>
                             <span className="text-xs text-[var(--faint)]">Supports PNG, JPG, SVG</span>
                         </div>
@@ -397,7 +432,7 @@ export default function SettingsForm() {
                     </label>
                     <input 
                         type="text" 
-                        className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all text-sm"
+                        className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition text-sm"
                         value={settings.profile_photo_url || ''}
                         onChange={e => setSettings({...settings, profile_photo_url: e.target.value})}
                         placeholder="https://..."
@@ -406,7 +441,7 @@ export default function SettingsForm() {
                         <label className="cursor-pointer bg-[var(--raised)] border border-[var(--line)] hover:bg-[var(--raised)] text-[var(--dim)] px-3 py-1.5 rounded-md text-sm font-medium flex items-center gap-2 transition-colors">
                             <Upload size={14} />
                             {uploadingField === 'profile_photo_url' ? 'Uploading...' : 'Upload Photo'}
-                            <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'profile_photo_url')} disabled={uploadingField === 'profile_photo_url'} />
+                            <input type="file" className="sr-only" accept="image/*" onChange={(e) => handleFileUpload(e, 'profile_photo_url')} disabled={uploadingField === 'profile_photo_url'} />
                         </label>
                         <p className="text-xs text-[var(--faint)]">Used in the Hero section and About cards.</p>
                     </div>
@@ -426,7 +461,7 @@ export default function SettingsForm() {
                     <label className="text-sm font-medium text-[var(--dim)]">Favicon</label>
                     <input 
                         type="text" 
-                        className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all text-sm"
+                        className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition text-sm"
                         value={settings.favicon_url || ''}
                         onChange={e => setSettings({...settings, favicon_url: e.target.value})}
                         placeholder="https://..."
@@ -435,7 +470,7 @@ export default function SettingsForm() {
                         <label className="cursor-pointer bg-[var(--raised)] border border-[var(--line)] hover:bg-[var(--raised)] text-[var(--dim)] px-3 py-1.5 rounded-md text-sm font-medium flex items-center gap-2 transition-colors">
                             <Upload size={14} />
                             {uploadingField === 'favicon_url' ? 'Uploading...' : 'Upload Favicon'}
-                            <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'favicon_url')} disabled={uploadingField === 'favicon_url'} />
+                            <input type="file" className="sr-only" accept="image/*" onChange={(e) => handleFileUpload(e, 'favicon_url')} disabled={uploadingField === 'favicon_url'} />
                         </label>
                         <p className="text-xs text-[var(--faint)]">Recommended 32x32px or 64x64px.</p>
                     </div>
@@ -466,7 +501,7 @@ export default function SettingsForm() {
                     <div className="flex-1 space-y-2">
                         <input 
                             type="text" 
-                            className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all text-sm font-mono text-[var(--dim)]"
+                            className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition text-sm font-mono text-[var(--dim)]"
                             value={settings.resume_url || ''}
                             onChange={e => setSettings({...settings, resume_url: e.target.value})}
                             placeholder="https://..."
@@ -475,7 +510,7 @@ export default function SettingsForm() {
                             <label className="cursor-pointer bg-[var(--raised)] border border-[var(--line)] hover:bg-[var(--raised)] text-[var(--dim)] px-3 py-1.5 rounded-md text-sm font-medium flex items-center gap-2 transition-colors">
                                 <Upload size={14} />
                                 {uploadingField === 'resume_url' ? 'Uploading...' : 'Upload Resume'}
-                                <input type="file" className="hidden" accept=".pdf,.doc,.docx" onChange={(e) => handleFileUpload(e, 'resume_url')} disabled={uploadingField === 'resume_url'} />
+                                <input type="file" className="sr-only" accept=".pdf,.doc,.docx" onChange={(e) => handleFileUpload(e, 'resume_url')} disabled={uploadingField === 'resume_url'} />
                             </label>
                             <span className="text-xs text-[var(--faint)]">PDF, DOC, DOCX</span>
                         </div>
@@ -506,7 +541,7 @@ export default function SettingsForm() {
                 <label className="text-sm font-medium text-[var(--dim)]">Site Title Template</label>
                 <input 
                     type="text" 
-                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all"
+                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition"
                     value={settings.seo_title || ''}
                     onChange={e => setSettings({...settings, seo_title: e.target.value})}
                     placeholder="e.g. Suzaril Shah | AI & Cloud Architect"
@@ -516,7 +551,7 @@ export default function SettingsForm() {
              <div className="space-y-2">
                 <label className="text-sm font-medium text-[var(--dim)]">Meta Description</label>
                 <textarea 
-                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all h-24 resize-none"
+                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition h-24 resize-none"
                     value={settings.seo_description || ''}
                     onChange={e => setSettings({...settings, seo_description: e.target.value})}
                     placeholder="Brief summary of your portfolio for search results (150-160 chars recommended)..."
@@ -526,7 +561,7 @@ export default function SettingsForm() {
                 <label className="text-sm font-medium text-[var(--dim)]">Keywords</label>
                 <input 
                     type="text" 
-                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all"
+                    className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition"
                     value={settings.seo_keywords || ''}
                     onChange={e => setSettings({...settings, seo_keywords: e.target.value})}
                     placeholder="e.g. Cloud, Azure, DevOps, AI, Portfolio"
@@ -540,7 +575,7 @@ export default function SettingsForm() {
                     <label className="text-sm font-medium text-[var(--dim)]">Social Share Image (OG Image)</label>
                     <input 
                         type="text" 
-                        className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition-all text-sm"
+                        className="w-full border border-[var(--line)] rounded-[4px] px-3 py-2 outline-none transition text-sm"
                         value={settings.seo_og_image || ''}
                         onChange={e => setSettings({...settings, seo_og_image: e.target.value})}
                         placeholder="https://..."
@@ -549,7 +584,7 @@ export default function SettingsForm() {
                         <label className="cursor-pointer bg-[var(--raised)] border border-[var(--line)] hover:bg-[var(--raised)] text-[var(--dim)] px-3 py-1.5 rounded-md text-sm font-medium flex items-center gap-2 transition-colors">
                             <Upload size={14} />
                             {uploadingField === 'seo_og_image' ? 'Uploading...' : 'Upload Image'}
-                            <input type="file" className="hidden" accept="image/*" onChange={(e) => handleFileUpload(e, 'seo_og_image')} disabled={uploadingField === 'seo_og_image'} />
+                            <input type="file" className="sr-only" accept="image/*" onChange={(e) => handleFileUpload(e, 'seo_og_image')} disabled={uploadingField === 'seo_og_image'} />
                         </label>
                         <p className="text-xs text-[var(--faint)]">Recommended 1200x630px for Facebook/LinkedIn/Twitter cards.</p>
                     </div>
@@ -623,7 +658,7 @@ export default function SettingsForm() {
                             key={option.value}
                             type="button"
                             onClick={() => setSettings({...settings, accent_color: option.value})}
-                            className={`flex items-center gap-3 p-3 rounded-[4px] border transition-all ${settings.accent_color === option.value ? 'border-[var(--accent-line)]  bg-[var(--raised)]' : 'border-[var(--line)] hover:bg-[var(--raised)]'}`}
+                            className={`flex items-center gap-3 p-3 rounded-[4px] border transition ${settings.accent_color === option.value ? 'border-[var(--accent-line)]  bg-[var(--raised)]' : 'border-[var(--line)] hover:bg-[var(--raised)]'}`}
                         >
                             <div className={`w-6 h-6 rounded-full ${option.color} `} />
                             <span className="text-xs font-medium text-[var(--dim)]">{option.label}</span>
@@ -648,7 +683,7 @@ export default function SettingsForm() {
                             key={pattern.value}
                             type="button"
                             onClick={() => setSettings({...settings, background_pattern: pattern.value})}
-                            className={`relative h-24 rounded-[4px] border overflow-hidden transition-all group ${settings.background_pattern === pattern.value ? 'border-[var(--accent-line)] ' : 'border-[var(--line)] hover:border-[var(--line)]'}`}
+                            className={`relative h-24 rounded-[4px] border overflow-hidden transition group ${settings.background_pattern === pattern.value ? 'border-[var(--accent-line)] ' : 'border-[var(--line)] hover:border-[var(--line)]'}`}
                         >
                             <div
                                 className="absolute inset-0"
@@ -703,7 +738,7 @@ export default function SettingsForm() {
                             key={option.value}
                             type="button"
                             onClick={() => setSettings({...settings, background_svg_color: option.value})}
-                            className={`flex flex-col items-center gap-2 p-3 rounded-[4px] border transition-all ${settings.background_svg_color === option.value ? 'border-[var(--accent-line)]  bg-[var(--raised)]' : 'border-[var(--line)] hover:bg-[var(--raised)]'}`}
+                            className={`flex flex-col items-center gap-2 p-3 rounded-[4px] border transition ${settings.background_svg_color === option.value ? 'border-[var(--accent-line)]  bg-[var(--raised)]' : 'border-[var(--line)] hover:bg-[var(--raised)]'}`}
                         >
                             <div className={`w-8 h-8 rounded-full ${option.color} `} />
                             <span className="text-xs font-medium text-[var(--dim)]">{option.label}</span>
@@ -744,10 +779,15 @@ export default function SettingsForm() {
           {saveError && (
             <p role="alert" className="text-[13px] text-[var(--danger)]">Not saved. {saveError}</p>
           )}
+          {!saveError && !saving && savedAt && (
+            <p role="status" className="text-[13px] text-[var(--muted)]">
+              Saved {savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </p>
+          )}
           <button 
             type="submit" 
             disabled={saving}
-            className="bg-[var(--accent)] text-[#06080b] px-8 py-3 rounded-[4px] font-medium hover:bg-[var(--accent)] flex items-center gap-2 disabled:opacity-50 transition-all"
+            className="bg-[var(--accent)] text-[#06080b] px-8 py-3 rounded-[4px] font-medium hover:bg-[var(--accent)] flex items-center gap-2 disabled:opacity-50 transition"
           >
             {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
             {saving ? 'Saving Configuration...' : 'Save Global Settings'}

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowUpRight, EyeOff, FileWarning } from "lucide-react";
 import pool from "@/lib/db";
+import { getAdminSession } from "@/lib/security/session";
 import { Dot, Label, Meta, Panel, PageHeader, Pill } from "./components/ui";
-import { SECTION_EDITORS, type SectionRow, relativeTime } from "./sections";
+import { SECTION_EDITORS, type SectionRow, adminTitle, relativeTime } from "./sections";
 
 export const dynamic = "force-dynamic";
+export const metadata = adminTitle("Overview");
 
 interface Overview {
   sections: SectionRow[];
@@ -65,6 +67,9 @@ function Stat({ label, value, href }: { label: string; value: string | number; h
 }
 
 export default async function AdminDashboard() {
+  // The layout shows the refusal. This stops the reads below for the same person.
+  if (!(await getAdminSession()).isAdmin) return null;
+
   const { sections, projects, badges, downloads, resumeUrl, ok } = await getOverview();
 
   const visible = sections.filter((s) => s.is_visible !== false);

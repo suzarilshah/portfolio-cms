@@ -61,6 +61,10 @@ export default function SectionEditor<T>({
   const [row, setRow] = useState<SectionRow>({});
 
   const [loading, setLoading] = useState(true);
+  // A failed load must not leave a form on screen. The form would hold the
+  // defaults from the code, and one Publish would put them over the live content.
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
   const [togglingVisibility, setTogglingVisibility] = useState(false);
 
@@ -79,6 +83,8 @@ export default function SectionEditor<T>({
   const router = useRouter();
 
   const dirty = stable(content) !== baseline;
+  const latest = useRef(content);
+  latest.current = content;
 
   // Clicking another section in the preview is a navigation, so it has to
   // respect the same unsaved-work guard the browser applies to a reload.
@@ -95,6 +101,7 @@ export default function SectionEditor<T>({
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
 
     fetch(`/api/cms/sections?key=${encodeURIComponent(sectionKey)}`)
       .then((res) => {
@@ -111,14 +118,14 @@ export default function SectionEditor<T>({
       })
       .catch((error: Error) => {
         if (cancelled) return;
-        setSave({ status: 'error', message: error.message });
+        setLoadError(error.message);
         setLoading(false);
       });
 
     return () => {
       cancelled = true;
     };
-  }, [sectionKey]);
+  }, [sectionKey, attempt]);
 
   // Browser-level guard. The SaveBar states it, this enforces it.
   useEffect(() => {
@@ -157,7 +164,15 @@ export default function SectionEditor<T>({
         throw new Error(`${body?.error || `Save failed (${res.status})`}${detail}`);
       }
 
-      setBaseline(stable(content));
+      // The server cleans what it stores. Show that text, not the text that was
+      // sent, or the editor and the live page differ until the next reload.
+      const saved = await res.json().catch(() => null);
+      const stored = saved?.content
+        ? migrateRef.current({ ...defaults.current, ...saved.content } as T)
+        : content;
+      setBaseline(stable(stored));
+      // Unless the owner typed more while the save was on its way.
+      if (stable(latest.current) === stable(content)) setContent(stored);
       setSave({ status: 'idle', savedAt: new Date() });
       if (showHistory) loadHistory();
     } catch (error) {
@@ -261,7 +276,9 @@ export default function SectionEditor<T>({
           />
           <div className="flex items-center gap-2">
             <span className="text-[13px] text-[var(--text)]">
-              {!known
+              {loadError
+                ? 'Visibility not loaded'
+                : !known
                 ? 'Checking visibility…'
                 : visible
                   ? 'Visible on the live site'
@@ -285,12 +302,23 @@ export default function SectionEditor<T>({
               <Loader2 size={16} className="animate-spin text-[var(--faint)]" />
               <Meta>Loading content…</Meta>
             </div>
+          ) : loadError ? (
+            <div role="alert" className="px-4 py-12 text-center">
+              <p className="text-[15px] font-semibold text-[var(--text)]">This section did not load.</p>
+              <p className="mx-auto mt-2 max-w-[34ch] text-[13px] leading-relaxed text-[var(--muted)]">
+                {loadError}. The form stays closed, so a save cannot replace the live content.
+              </p>
+              <Button className="mt-5" onClick={() => setAttempt((count) => count + 1)}>
+                Try again
+              </Button>
+            </div>
           ) : (
             renderForm(content, setContent)
           )}
         </Panel>
       </div>
 
+      {loading || loadError ? null : (
       <SaveBar
         dirty={dirty}
         state={save}
@@ -300,6 +328,7 @@ export default function SectionEditor<T>({
           setSave({ status: 'idle' });
         }}
       />
+      )}
 
       {showHistory && (
         <>
