@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import { readConflict } from '../components/revision';
 import { discardAllowed, useUnsavedWarning } from '../components/unsaved';
 import { uploadPortfolioFile } from '@/lib/upload-client';
+import { uploadIntoSettings } from './upload-save';
 import { Save, Loader2, Image as ImageIcon, User, Globe, Palette, Upload, FileText, Search, Grid3X3, Layers, Compass, Link2, Plus, Trash2 } from 'lucide-react';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
 import { SITE_ID_LABELS, siteId, type SiteIdField } from '@/lib/seo/site-ids';
@@ -217,7 +218,7 @@ function SiteChromeFields({
 }
 
 export default function SettingsForm() {
-  const [settings, setSettings] = useState({
+  const [settings, setState] = useState({
     logo_text: '',
     logo_highlight: '',
     logo_url: '',
@@ -253,6 +254,14 @@ export default function SettingsForm() {
       same_as: [] as string[],
     },
   });
+  // The settings that are in the form now. The ref changes in the same step as
+  // the state, and in the same step as the mark below, so an upload that ends
+  // between two renders reads settings and a mark that go together.
+  const latest = useRef(settings);
+  const setSettings = (next: typeof settings) => {
+    latest.current = next;
+    setState(next);
+  };
   const [loading, setLoading] = useState(true);
   // A failed load must not leave an empty form: one save would write the empty
   // values over every setting, and settings have no history.
@@ -298,7 +307,7 @@ export default function SettingsForm() {
         setConflict(null);
         setSaveError('');
         loaded.current = true;
-        setSettings((prev) => ({ ...prev, ...saved }));
+        setSettings({ ...latest.current, ...saved });
         setLoading(false);
       })
       .catch((error: Error) => {
@@ -361,13 +370,15 @@ export default function SettingsForm() {
     try {
         setUploadingField(field);
         
-        const data = await uploadPortfolioFile(file);
-        if (data.url) {
-            const updated = { ...settings, [field]: data.url };
-            setSettings(updated);
-            // Auto-save immediately so changes persist to DB
-            await saveSettings(updated);
-        }
+        // The form is saved when the file is stored, so the address of the
+        // file cannot be lost. It is the form of that moment: see upload-save.ts.
+        await uploadIntoSettings({
+          upload: () => uploadPortfolioFile(file),
+          field,
+          current: () => latest.current,
+          apply: setSettings,
+          save: (next) => saveSettings(next),
+        });
     } catch (error: any) {
         alert(`Upload failed: ${error.message}`);
         console.error(error);

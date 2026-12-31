@@ -261,9 +261,15 @@ from the 409, so a third save in between is found too. Keep these true:
   a deploy sends none. `null` means "this section had no row".
 - The mark is not content. `SettingsForm` keeps it out of the form state, or it
   would be sent back as a setting and would count as unsaved work.
+- The settings and the mark go together. An upload in Settings saves the form
+  when the file is stored, seconds after it started. It must save the form of
+  that moment (`uploadIntoSettings` reads `latest.current`), not the form of the
+  render in which it started: that once put an old form over newer settings with
+  the mark of the newer ones. `setSettings` in `SettingsForm` changes the ref
+  and the state in one step; do not call `setState` there directly.
 - Not covered: the project form, the badge screen and the order screen.
 
-`tests/two-tabs.test.tsx` holds the rule.
+`tests/two-tabs.test.tsx` and `tests/settings-upload.test.ts` hold the rule.
 
 ### Data access
 
@@ -281,6 +287,13 @@ Two clients against the same database, by design:
 Section saves double-write to `content_history`; project saves double-write to
 `project_history`. `app/api/cms/history` and `app/api/cms/projects/history`
 serve and restore those revisions.
+
+**One statement writes a section and its history record** (`withHistory` in
+`app/api/cms/sections/route.ts`), so the two are saved or none of them is. The
+history record was a second query once. When it failed, the content was live but
+the answer was an error with no new mark, and the next try of the owner was
+refused as the save of another tab. Do not add a query after the write: the
+answer must not be an error for content that is saved.
 
 ### Uploads
 
@@ -380,6 +393,11 @@ in `SecurityValidator`, and `text()` in the settings route. Do not shorten what
 the owner wrote with `substring` or `slice`. `tests/long-text.test.ts` holds each
 field with its limit; a new field with a limit goes in that table. The start
 values of the editors must pass the limits, and that file tests it.
+
+**A text over its limit is not cleaned.** Count first, and call `sanitizeHtml`
+only for a text that passes. The cleaner starts again at each "<", so its time
+grows with the square of the length: 128 KB took 3.6 seconds. An error for an
+entry of a word list shows the start of the entry and its length.
 
 ## Conventions
 

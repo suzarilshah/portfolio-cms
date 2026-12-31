@@ -5,9 +5,23 @@ import { createSecureAPIHandler } from '@/lib/security/middleware';
 import { publicContentChanged } from '@/lib/publish';
 import { CONFLICT, isRevision } from '@/lib/revision';
 
-// The mark is of the content alone. A change of order or visibility is not a
-// newer version of the text, and must not stop a save.
-const RETURNING = 'RETURNING *, md5(content::text) AS revision';
+/**
+ * One statement writes the content and its history record, so the two are
+ * saved or none of them is. The history record was a second query once: when
+ * it failed, the content was live but the answer was an error with no new
+ * mark, and the next try of the owner was refused as the save of another tab.
+ *
+ * The mark is of the content alone. A change of order or visibility is not a
+ * newer version of the text, and must not stop a save.
+ */
+const withHistory = (write: string) =>
+  `WITH saved AS (
+     ${write}
+     RETURNING *, md5(content::text) AS revision
+   ), history AS (
+     INSERT INTO content_history (section_key, content) SELECT section_key, content FROM saved
+   )
+   SELECT * FROM saved`;
 
 type Row = Record<string, unknown>;
 // A conflict holds the mark of the content that is saved now.
@@ -22,8 +36,10 @@ type Outcome = { saved: Row } | { conflict: string | undefined };
 async function saveOver(base: string | null, key: string, content: string): Promise<Outcome> {
   if (base !== null) {
     const updated = await secureDb.query(
-      `UPDATE content_sections SET content = $2, updated_at = NOW()
-       WHERE section_key = $1 AND md5(content::text) = $3 ${RETURNING}`,
+      withHistory(
+        `UPDATE content_sections SET content = $2, updated_at = NOW()
+         WHERE section_key = $1 AND md5(content::text) = $3`
+      ),
       [key, content, base]
     );
     if (updated.length > 0) return { saved: updated[0] };
@@ -33,9 +49,11 @@ async function saveOver(base: string | null, key: string, content: string): Prom
     if (current !== undefined) return { conflict: current };
   }
   const inserted = await secureDb.query(
-    `INSERT INTO content_sections (section_key, content)
-     VALUES ($1, $2)
-     ON CONFLICT (section_key) DO NOTHING ${RETURNING}`,
+    withHistory(
+      `INSERT INTO content_sections (section_key, content)
+       VALUES ($1, $2)
+       ON CONFLICT (section_key) DO NOTHING`
+    ),
     [key, content]
   );
   if (inserted.length > 0) return { saved: inserted[0] };
@@ -104,11 +122,12 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
     let saved: Row | undefined;
     if (base === undefined) {
       const result = await secureDb.query(
-        `INSERT INTO content_sections (section_key, content)
-         VALUES ($1, $2)
-         ON CONFLICT (section_key)
-         DO UPDATE SET content = $2, updated_at = NOW()
-         ${RETURNING}`,
+        withHistory(
+          `INSERT INTO content_sections (section_key, content)
+           VALUES ($1, $2)
+           ON CONFLICT (section_key)
+           DO UPDATE SET content = $2, updated_at = NOW()`
+        ),
         [sanitized.sectionKey, stored]
       );
       saved = result[0];
@@ -120,15 +139,9 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       saved = outcome.saved;
     }
 
-    // The live row has changed now, so clear the cache before the history
-    // insert: if that fails, visitors must still get the new content.
+    // The content and its history record are saved. No query comes after this,
+    // so the answer cannot be an error for content that is live.
     publicContentChanged();
-
-    // Save to History
-    await secureDb.query(
-        `INSERT INTO content_history (section_key, content) VALUES ($1, $2)`,
-        [sanitized.sectionKey, stored]
-    );
 
     return NextResponse.json(saved);
   } catch (error) {

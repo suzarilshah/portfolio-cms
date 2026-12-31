@@ -27,7 +27,7 @@ const post = (body: unknown) =>
 const get = (search = '') => new Request(`https://site.example/api${search}`) as never;
 
 const sqlOf = (call: unknown[]) => String(call[0]).replace(/\s+/g, ' ');
-const writes = () => query.mock.calls.filter((call) => /^\s*(INSERT|UPDATE|DELETE)/i.test(String(call[0])));
+const writes = () => query.mock.calls.filter((call) => /^\s*(WITH|INSERT|UPDATE|DELETE)/i.test(String(call[0])));
 
 beforeEach(() => {
   query.mockReset();
@@ -58,20 +58,44 @@ describe('saving a section', () => {
   const body = { section_key: 'contact', content: { title: 'Hello' } };
 
   it('saves when the content is still the one that the editor opened', async () => {
-    query
-      .mockResolvedValueOnce([{ section_key: 'contact', content: { title: 'Hello' }, revision: SAVED }])
-      .mockResolvedValueOnce([]);
+    query.mockResolvedValueOnce([{ section_key: 'contact', content: { title: 'Hello' }, revision: SAVED }]);
     const response = await saveSection(post({ ...body, base_revision: OPENED }));
 
     expect(response.status).toBe(200);
     expect((await response.json()).revision).toBe(SAVED);
     // One statement tests and writes, so no other save can come between them.
     const [update] = query.mock.calls;
-    expect(sqlOf(update)).toMatch(/^ ?UPDATE content_sections SET content = \$2/);
+    expect(sqlOf(update)).toContain('UPDATE content_sections SET content = $2');
     expect(sqlOf(update)).toContain('WHERE section_key = $1 AND md5(content::text) = $3');
     expect(update[1]).toEqual(['contact', JSON.stringify({ title: 'Hello' }), OPENED]);
-    expect(sqlOf(query.mock.calls[1])).toContain('INSERT INTO content_history');
     expect(publicContentChanged).toHaveBeenCalledOnce();
+  });
+
+  // The history record was a second statement. When it failed, the content was
+  // saved but the answer was an error with no new mark, and the next try of the
+  // owner was refused as the save of another tab.
+  it.each([
+    ['with the mark of the opened content', { base_revision: OPENED }],
+    ['for a section with no row', { base_revision: null }],
+    ['with no mark', {}],
+  ])('writes the content and its history record in one statement, %s', async (_name, mark) => {
+    query.mockResolvedValueOnce([{ section_key: 'contact', revision: SAVED }]);
+    const response = await saveSection(post({ ...body, ...mark }));
+
+    expect(response.status).toBe(200);
+    expect(query).toHaveBeenCalledOnce();
+    const sql = sqlOf(query.mock.calls[0]);
+    expect(sql).toMatch(/^ ?WITH saved AS \( ?(INSERT INTO|UPDATE) content_sections/);
+    expect(sql).toContain('INSERT INTO content_history (section_key, content) SELECT section_key, content FROM saved');
+  });
+
+  it('saves nothing and keeps the cache when that statement fails', async () => {
+    query.mockRejectedValueOnce(new Error('history is down'));
+    const response = await saveSection(post({ ...body, base_revision: OPENED }));
+
+    expect(response.status).toBe(500);
+    expect(query).toHaveBeenCalledOnce();
+    expect(publicContentChanged).not.toHaveBeenCalled();
   });
 
   it('refuses when another save came first, and writes nothing', async () => {
@@ -80,8 +104,10 @@ describe('saving a section', () => {
 
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ code: 'conflict', revision: NEWER });
+    // The one write statement found no row with the opened mark, so it wrote
+    // no content and no history record. The second query only reads the mark.
     expect(writes()).toHaveLength(1);
-    expect(query.mock.calls.some((call) => sqlOf(call).includes('content_history'))).toBe(false);
+    expect(sqlOf(query.mock.calls[1])).toMatch(/^ ?SELECT md5\(content::text\) AS revision/);
     expect(publicContentChanged).not.toHaveBeenCalled();
   });
 
