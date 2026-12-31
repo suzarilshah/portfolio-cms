@@ -71,7 +71,8 @@ interface AwardsContent {
 export default function AwardsSection({ badges, content }: { badges?: any[]; content?: AwardsContent }) {
   const items = content?.items || defaultAwards;
   const title = content?.title || "Global Recognition";
-  const subtitle = content?.subtitle || "Acknowledged by industry giants for technical innovation, community leadership, and engineering excellence.";
+  // `??`: an introduction that the owner emptied stays away.
+  const subtitle = content?.subtitle ?? "Acknowledged by industry giants for technical innovation, community leadership, and engineering excellence.";
 
   // Prefer a badge with an image, so the large panel is never empty.
   const [selectedBadgeId, setSelectedBadgeId] = useState<string | null>(
@@ -115,9 +116,11 @@ export default function AwardsSection({ badges, content }: { badges?: any[]; con
               <h2 className="font-display text-4xl md:text-5xl font-bold text-slate-900 mb-8 leading-tight">
                 {title?.split(' ')[0] || 'Global'} <br /> <span className="text-primary-600">{title?.split(' ').slice(1).join(' ') || 'Recognition'}</span>
               </h2>
+              {subtitle && (
               <p className="text-lg text-slate-600 mb-8 leading-relaxed">
                 {subtitle}
               </p>
+              )}
             </motion.div>
           </div>
 

@@ -144,13 +144,14 @@ const colorClasses: Record<string, { badge: string; dot: string }> = {
 };
 
 export default function SkillsMatrix({ content }: { content?: Partial<SkillsContent> | null }) {
+  // The start values are for a field that was never saved. An eyebrow, an
+  // introduction or a category list that the owner emptied stays away. The
+  // heading always shows.
   const data: SkillsContent = {
     ...DEFAULT_SKILLS,
     ...(content || {}),
-    categories:
-      content?.categories && content.categories.length > 0
-        ? content.categories
-        : DEFAULT_SKILLS.categories,
+    heading: content?.heading || DEFAULT_SKILLS.heading,
+    categories: Array.isArray(content?.categories) ? content.categories : DEFAULT_SKILLS.categories,
   };
 
   const containerVariants = {
@@ -185,16 +186,18 @@ export default function SkillsMatrix({ content }: { content?: Partial<SkillsCont
           transition={{ duration: 0.6 }}
           className="text-center mb-16"
         >
+          {data.eyebrow && (
           <div className="inline-flex items-center gap-2 px-4 py-2 bg-primary-100 text-primary-700 rounded-full mb-4">
             <Zap className="w-4 h-4" />
             <span className="font-mono text-sm font-semibold uppercase tracking-wider">
               {data.eyebrow}
             </span>
           </div>
+          )}
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-slate-900 mb-6">
             {data.heading}
           </h2>
-          <p className="text-xl text-slate-600 max-w-3xl mx-auto">{data.intro}</p>
+          {data.intro && <p className="text-xl text-slate-600 max-w-3xl mx-auto">{data.intro}</p>}
         </motion.div>
 
         {/* Skills Grid */}
@@ -249,7 +252,11 @@ export default function SkillsMatrix({ content }: { content?: Partial<SkillsCont
           })}
         </motion.div>
 
-        {/* SEO-Optimized Skills Summary (Hidden but crawlable) */}
+        {/* SEO-Optimized Skills Summary (Hidden but crawlable).
+            The text is fixed in the code, so it goes when the owner shows no
+            categories: a screen reader must not read skills that the page
+            does not show. */}
+        {data.categories.length > 0 && (
         <div className="sr-only" aria-label="Complete Skills List">
           <h3>Cloud & DevOps Expertise</h3>
           <p>
@@ -265,6 +272,7 @@ export default function SkillsMatrix({ content }: { content?: Partial<SkillsCont
             and IoT cloud solutions.
           </p>
         </div>
+        )}
       </div>
     </section>
   );

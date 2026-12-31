@@ -50,6 +50,8 @@ const defaultWorkExperience = [
   }
 ];
 
+const DEFAULT_SUBTITLE = 'A track record of engineering excellence and leadership in high-stakes environments.';
+
 const defaultTypingPhrases = [
   "Engineering Excellence",
   "Project Leadership",
@@ -366,9 +368,12 @@ export default function ExperienceSection({ content, settings }: { content?: any
               </div>
             )}
 
+            {/* `??`: an introduction that the owner emptied stays away. */}
+            {(content?.subtitle ?? DEFAULT_SUBTITLE) && (
             <p className="text-base text-slate-600 max-w-xl mx-auto mt-3 leading-relaxed">
-              {content?.subtitle || "A track record of engineering excellence and leadership in high-stakes environments."}
+              {content?.subtitle ?? DEFAULT_SUBTITLE}
             </p>
+            )}
           </motion.div>
 
           {/* Download Resume Button */}

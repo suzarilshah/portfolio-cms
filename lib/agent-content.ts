@@ -188,8 +188,9 @@ export function sectionToMarkdown(content: unknown): string {
       if (isSafeUrl(href)) out.push(`${scalarText(label) || 'Link'}: <${href}>`);
       continue;
     }
-    // The hero falls back to `tagline` only without a subheadline.
-    if (key === 'tagline' && obj.subheadline) continue;
+    // The hero falls back to `tagline` only for a row with no subheadline at
+    // all. An emptied subheadline shows nothing on the page, so nothing here.
+    if (key === 'tagline' && obj.subheadline != null) continue;
     if (typeof value === 'string') {
       const text = stripHtml(value);
       if (!text) continue;

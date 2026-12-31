@@ -158,7 +158,8 @@ export default function SkillsPage() {
       description="The capability matrix. Until now this section was hardcoded in the component and could not be edited here."
       defaultContent={DEFAULT_SKILLS}
       renderForm={(content, onChange) => {
-        const categories = content.categories?.length ? content.categories : DEFAULT_SKILLS.categories;
+        // An empty list is the owner's choice: the page then shows no category.
+        const categories = Array.isArray(content.categories) ? content.categories : DEFAULT_SKILLS.categories;
 
         const update = (index: number, next: SkillCategory) =>
           onChange({ ...content, categories: categories.map((c, i) => (i === index ? next : c)) });
@@ -174,7 +175,7 @@ export default function SkillsPage() {
         return (
           <div className="space-y-7">
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label="Eyebrow" hint="Small label above the heading.">
+              <Field label="Eyebrow" hint="Small label above the heading. Empty it to show no label.">
                 <Input
                   value={content.eyebrow ?? ''}
                   onChange={(e) => onChange({ ...content, eyebrow: e.target.value })}
@@ -190,7 +191,7 @@ export default function SkillsPage() {
               </Field>
             </div>
 
-            <Field label="Intro" hint="One sentence under the heading.">
+            <Field label="Intro" hint="One sentence under the heading. Empty it to show no sentence.">
               <Input
                 value={content.intro ?? ''}
                 onChange={(e) => onChange({ ...content, intro: e.target.value })}

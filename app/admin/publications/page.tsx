@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import SectionEditor from '../components/SectionEditor';
+import { DEFAULT_PUBLICATIONS } from '@/app/components/PublicationsSection';
 import { Plus, Trash2, FileText, BookOpen, ChevronDown, Rss, ExternalLink, RefreshCw, Loader2, Calendar, Tag, CheckCircle2 } from 'lucide-react';
 
 interface PublicationItem {
@@ -35,81 +36,12 @@ interface BlogPost {
   thumbnail?: string;
 }
 
+// The form starts from what the page shows for a section that was never saved.
 const defaultPublications: PublicationsContent = {
-  title: 'Publications & Thought Leadership',
-  description: 'Sharing knowledge through technical articles, academic research, and blog posts.',
-  articles: [
-    {
-      title: 'Deploying GPT-4o AI Chat app on Azure via Azure AI Services – a step-by-step guide',
-      publisher: 'Microsoft Tech Community',
-      date: '2024',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/deploying-gpt-4o-ai-chat-app-on-azure-via-azure-ai-services-%e2%80%93-a-step-by-step-gui/4179472'
-    },
-    {
-      title: 'Vulnerability Assessment on Azure Container Registry with Microsoft Defender and Docker Scout',
-      publisher: 'Microsoft Tech Community',
-      date: '2024',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/vulnerability-assessment-on-azure-container-registry-with-microsoft-defender-and/4169136'
-    },
-    {
-      title: 'Host and Deploy Images on Azure Container Registries (ACR) via App Service - A step-by-step guide',
-      publisher: 'Microsoft Tech Community',
-      date: '2024',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/host-and-deploy-images-on-azure-container-registries-acr-via-app-service---a-ste/4148105'
-    },
-    {
-      title: 'Setting up Azure API on Postman and Azure CLI – Step-by-step guide',
-      publisher: 'Microsoft Tech Community',
-      date: '2024',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/setting-up-azure-api-on-postman-and-azure-cli-%E2%80%93-step-by-step-guide/4137250'
-    },
-    {
-      title: 'Deploy Open Web UI on Azure VM via Docker: A Step-by-Step Guide with Custom Domain Setup',
-      publisher: 'Microsoft Tech Community',
-      date: '2025',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/deploy-open-web-ui-on-azure-vm-via-docker-a-step-by-step-guide-with-custom-domai/4387717'
-    },
-    {
-      title: 'Step-by-step: Integrate Ollama Web UI to use Azure Open AI API with LiteLLM Proxy',
-      publisher: 'Microsoft Tech Community',
-      date: '2025',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/step-by-step-integrate-ollama-web-ui-to-use-azure-open-ai-api-with-litellm-proxy/4386612'
-    },
-    {
-      title: 'Power Up Your Open WebUI with Azure AI Speech: Quick STT & TTS Integration',
-      publisher: 'Microsoft Tech Community',
-      date: '2025',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/power-up-your-open-webui-with-azure-ai-speech-quick-stt--tts-integration/4412985'
-    },
-    {
-      title: 'Configure Embedding Models on Azure AI Foundry with Open Web UI',
-      publisher: 'Microsoft Tech Community',
-      date: '2025',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/configure-embedding-models-on-azure-ai-foundry-with-open-web-ui/4420304'
-    },
-    {
-      title: 'Create Stunning AI Videos with Sora on Azure AI Foundry!',
-      publisher: 'Microsoft Tech Community',
-      date: '2025',
-      link: 'https://techcommunity.microsoft.com/blog/educatordeveloperblog/create-stunning-ai-videos-with-sora-on-azure-ai-foundry/4426442'
-    }
-  ],
-  journals: [
-    {
-      title: 'LoRa Network-Based Wearable Tracker - A Preliminary Work',
-      publisher: 'IEEE',
-      date: '2022',
-      link: 'https://ieeexplore.ieee.org/document/10033340',
-      doi: '10.1109/IVIT55443.2022.10033340'
-    },
-    {
-      title: 'Automated Aquaponics Systems to Support Sustainable Development Goals',
-      publisher: 'SpringerLink',
-      date: '2024',
-      link: 'https://link.springer.com/chapter/10.1007/978-3-031-67437-2_11',
-      doi: '10.1007/978-3-031-67437-2_11'
-    }
-  ],
+  title: DEFAULT_PUBLICATIONS.title,
+  description: DEFAULT_PUBLICATIONS.description,
+  articles: DEFAULT_PUBLICATIONS.articles,
+  journals: DEFAULT_PUBLICATIONS.journals,
   blog: {
     showCategories: true,
     maxPosts: 6,

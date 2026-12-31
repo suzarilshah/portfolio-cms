@@ -42,7 +42,7 @@ export default function EducationSection({ content, index }: { content?: any; in
           index={index}
           title={title}
           standfirst={
-            content?.subtitle ||
+            content?.subtitle ??
             'Theoretical computer science and practical engineering, with research as a pillar rather than an afterthought.'
           }
         />
