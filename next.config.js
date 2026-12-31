@@ -14,6 +14,10 @@ const nextConfig = {
   },
   // Security configurations
   poweredByHeader: false,
+  // The share card reads its fonts from disk at run time (lib/share-card.tsx).
+  outputFileTracingIncludes: {
+    '/opengraph-image': ['./assets/fonts/*.woff'],
+  },
   reactStrictMode: true,
   transpilePackages: ['@stackframe/stack'],
   // Compiler optimizations

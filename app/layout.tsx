@@ -53,8 +53,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = siteSummary(settings, content);
   const keywords = settings.seo_keywords?.split(',').map((k: string) => k.trim()).filter(Boolean);
 
-  // Default OpenGraph Image or fallback
-  const ogImage = settings.seo_og_image || `${SITE_URL}/opengraph-image`;
+  // One picture for each app: the card that app/opengraph-image.tsx draws. X once
+  // got the saved "OG image" (a square logo) while the other apps got the card.
+  const ogImage = `${SITE_URL}/opengraph-image`;
 
   return {
     metadataBase: new URL(SITE_URL),
