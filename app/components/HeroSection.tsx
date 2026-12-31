@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Download, ExternalLink } from 'lucide-react';
-import { namesOwner, PERSON } from '@/lib/site';
+import { namesOwner } from '@/lib/owner-name';
+import { PERSON } from '@/lib/site';
 import EmailCaptureModal from '@/components/EmailCaptureModal';
 import TypingEffect from '@/components/TypingEffect';
 import Marquee from '@/components/motion/Marquee';
