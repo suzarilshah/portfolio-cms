@@ -30,10 +30,22 @@ export interface HeroContent {
   highlight?: string[];
 }
 
+/** The credential belt of a hero that was never saved. */
+export const DEFAULT_CREDENTIALS: HeroCredential[] = [
+  { label: 'Microsoft MVP', issuer: 'AI & Azure', url: 'https://mvp.microsoft.com/en-us/PublicProfile/5005264' },
+  { label: 'Docker Captain', issuer: 'Docker Inc.', url: 'https://www.docker.com/captains/' },
+  { label: 'AWS Community Builder', issuer: 'Amazon Web Services' },
+  { label: 'Professional Technologist', issuer: 'MBOT' },
+];
+
 /**
- * Defaults, exported because the Hero editor in /admin seeds its form from
- * them. The editor and this component must agree on field names or the CMS
- * writes to keys nothing renders.
+ * The start values: what the hero shows for a field that was never saved.
+ * Exported because the Hero editor in /admin seeds its form from them. The
+ * editor and this component must agree, field by field: an editor that starts
+ * a field empty clears it on the first save.
+ *
+ * A strapline, a paragraph or a list that the owner emptied stays away. The
+ * headline and the two buttons always show: an empty one takes its start value.
  *
  * `tagline` is read as a fallback for `subheadline`, for rows that still have
  * it. An uploaded resume replaces the secondary button.
@@ -50,17 +62,10 @@ export const DEFAULT_HERO = {
     'Microsoft MVP',
     'Docker Captain',
   ],
-  credentials: [] as HeroCredential[],
+  credentials: DEFAULT_CREDENTIALS,
   primary_cta: { label: 'Schedule Consultation', href: '#contact' },
   secondary_cta: { label: 'View Expertise', href: '#experience' },
 };
-
-const DEFAULT_CREDENTIALS: HeroCredential[] = [
-  { label: 'Microsoft MVP', issuer: 'AI & Azure', url: 'https://mvp.microsoft.com/en-us/PublicProfile/5005264' },
-  { label: 'Docker Captain', issuer: 'Docker Inc.', url: 'https://www.docker.com/captains/' },
-  { label: 'AWS Community Builder', issuer: 'Amazon Web Services' },
-  { label: 'Professional Technologist', issuer: 'MBOT' },
-];
 
 function CredentialChip({ credential }: { credential: HeroCredential }) {
   const detail = [credential.issuer, credential.since].filter(Boolean).join(' · ');
@@ -113,24 +118,18 @@ interface Settings {
   [key: string]: any;
 }
 
-const defaultTypingPhrases = [
-  "Azure Cloud Architect",
-  "DevOps Advocate",
-  "Platform Engineering Leader",
-  "Microsoft MVP",
-  "Docker Captain"
-];
-
 export default function HeroSection({ content, settings }: { content?: HeroContent; settings?: Settings }) {
-  const headline = content?.headline || "Building the Future of";
-  // Old rows hold the strapline in `tagline`. The editor saves `subheadline`.
-  const subheadline = content?.subheadline || content?.tagline || DEFAULT_HERO.subheadline;
-  const description = content?.description || "Muhammad Suzaril Shah - Senior IT Systems Engineer at Swift specializing in Azure Cloud Architecture, Kubernetes orchestration, DevOps automation, and IoT cloud solutions. Microsoft MVP & Docker Captain driving digital transformation across Southeast Asia.";
+  // The page needs its main heading, so an empty headline takes the start value.
+  const headline = content?.headline || DEFAULT_HERO.headline;
+  // `??`, not `||`: an emptied text or list stays away. Old rows hold the
+  // strapline in `tagline`. The editor saves `subheadline`.
+  const subheadline = content?.subheadline ?? content?.tagline ?? DEFAULT_HERO.subheadline;
+  const description = content?.description ?? DEFAULT_HERO.description;
   // A blank line in the editor is not a phrase: it would pause on nothing.
-  const typingPhrases = (content?.typing_phrases || defaultTypingPhrases).filter((phrase) => phrase.trim());
+  const typingPhrases = (content?.typing_phrases ?? DEFAULT_HERO.typing_phrases).filter((phrase) => phrase.trim());
   const { label: primaryLabel, ...primaryLink } = resolveCta(content?.primary_cta, DEFAULT_HERO.primary_cta);
   const { label: secondaryLabel, ...secondaryLink } = resolveCta(content?.secondary_cta, DEFAULT_HERO.secondary_cta);
-  const credentials = content?.credentials?.length ? content.credentials : DEFAULT_CREDENTIALS;
+  const credentials = content?.credentials ?? DEFAULT_CREDENTIALS;
   const hasResumeFile = settings?.has_resume_file;
   const [showEmailModal, setShowEmailModal] = useState(false);
 
@@ -142,6 +141,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
         <div className="flex flex-col max-w-5xl mx-auto">
           
           {/* Executive Status Line */}
+          {subheadline && (
           <div
             className="hero-rise flex items-center gap-2 sm:gap-3 mb-6 sm:mb-8"
           >
@@ -150,6 +150,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
               {subheadline}
             </span>
           </div>
+          )}
 
           {/* Main Headline with Typing Effect */}
           <div
@@ -180,9 +181,12 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
                 fades: a faded entrance would count as late paint. */}
             <div className="hero-lift md:col-span-7"
             >
+              {/* The column stays without the paragraph, so the buttons keep their place. */}
+              {description && (
               <p className="text-base sm:text-lg md:text-xl lg:text-2xl text-slate-600 leading-relaxed font-light">
                 {description}
               </p>
+              )}
             </div>
 
             {/* Call to Action */}
@@ -224,7 +228,9 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
       {/* Credential belt. Deliberately outside the centred container so it
           runs the full width of the viewport: a band you can see the end of
           is not a band. Three copies per half keeps it continuous on a wide
-          screen, where four chips would otherwise leave a visible seam. */}
+          screen, where four chips would otherwise leave a visible seam.
+          No credentials, no belt: an empty band would only move. */}
+      {credentials.length > 0 && (
       <div
         style={{ '--rise-delay': '0.7s' } as React.CSSProperties}
         className="hero-fade relative z-10 mt-12 sm:mt-16"
@@ -235,6 +241,7 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
           ))}
         </Marquee>
       </div>
+      )}
 
       {/* Minimal Scroll Indicator */}
       <div

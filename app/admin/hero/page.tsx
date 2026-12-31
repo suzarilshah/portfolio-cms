@@ -15,13 +15,9 @@ import { heroForEditor } from '@/lib/content/hero';
  * control over something the page could not render.
  */
 
-const defaultHero: HeroContent = {
-  headline: DEFAULT_HERO.headline,
-  description: DEFAULT_HERO.description,
-  credentials: DEFAULT_HERO.credentials,
-  primary_cta: DEFAULT_HERO.primary_cta,
-  secondary_cta: DEFAULT_HERO.secondary_cta,
-};
+// The form starts from what the page shows for a hero that was never saved.
+// A field that starts empty here would be cleared on the first save.
+const defaultHero: HeroContent = { ...DEFAULT_HERO };
 
 const MAX_CREDENTIALS = 4;
 
@@ -133,7 +129,7 @@ export default function HeroEditor() {
           <div className="space-y-7">
             <Field
               label="Headline"
-              hint="One concrete sentence about what you do. Specifics beat superlatives."
+              hint="One concrete sentence about what you do. Specifics beat superlatives. The page needs a headline: if you empty this field, the standard one shows."
             >
               <Textarea
                 rows={2}
@@ -144,7 +140,7 @@ export default function HeroEditor() {
 
             <Field
               label="Strapline"
-              hint="The small line above the headline, set in mono caps."
+              hint="The small line above the headline, set in mono caps. Empty it to show no line."
             >
               <Input
                 value={content.subheadline || ''}
@@ -154,7 +150,7 @@ export default function HeroEditor() {
 
             <Field
               label="Rotating phrases"
-              hint="One per line. These cycle under the headline in the typing animation."
+              hint="One per line. These cycle under the headline in the typing animation. Empty it to show no animation."
             >
               <Textarea
                 rows={5}
@@ -193,7 +189,7 @@ export default function HeroEditor() {
 
               {credentials.length === 0 ? (
                 <p className="rounded-[var(--r-field)] bg-[var(--sunken)] px-4 py-6 text-center text-[13px] text-[var(--muted)]">
-                  No credentials yet. The hero will fall back to the defaults.
+                  No credentials. The hero shows no credentials.
                 </p>
               ) : (
                 <ul className="space-y-3">
@@ -221,7 +217,7 @@ export default function HeroEditor() {
               )}
             </div>
 
-            <Field label="Supporting paragraph" hint="Context under the fold line. Two sentences is plenty.">
+            <Field label="Supporting paragraph" hint="Context under the fold line. Two sentences is plenty. Empty it to show no paragraph.">
               <Textarea
                 rows={4}
                 value={content.description || ''}
@@ -238,9 +234,10 @@ export default function HeroEditor() {
               ).map(([key, label]) => (
                 <div key={key} className="space-y-3 rounded-[var(--r-field)] bg-[var(--sunken)] p-4">
                   <Label>{label}</Label>
-                  <Field label="Text">
+                  <Field label="Text" hint="If empty, the standard text shows.">
                     <Input
                       value={content[key]?.label || ''}
+                      placeholder={DEFAULT_HERO[key].label}
                       onChange={(e) =>
                         onChange({ ...content, [key]: { ...content[key], label: e.target.value } })
                       }
@@ -249,6 +246,7 @@ export default function HeroEditor() {
                   <Field label="Link" hint="#section or https://…">
                     <Input
                       value={content[key]?.href || ''}
+                      placeholder={DEFAULT_HERO[key].href}
                       onChange={(e) =>
                         onChange({ ...content, [key]: { ...content[key], href: e.target.value } })
                       }

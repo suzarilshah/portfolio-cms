@@ -32,21 +32,6 @@ export interface SiteIdentity {
   email?: string;
 }
 
-const FALLBACK_CREDENTIALS = [
-  {
-    '@type': 'EducationalOccupationalCredential',
-    name: 'Microsoft MVP - AI & Azure',
-    url: 'https://mvp.microsoft.com/en-us/PublicProfile/5005264',
-    recognizedBy: { '@type': 'Organization', name: 'Microsoft' },
-  },
-  {
-    '@type': 'EducationalOccupationalCredential',
-    name: 'Docker Captain',
-    url: 'https://www.docker.com/captains/',
-    recognizedBy: { '@type': 'Organization', name: 'Docker Inc.' },
-  },
-];
-
 interface StructuredDataProps {
   profilePhotoUrl?: string;
   /** From the CMS. Anything unset falls back to lib/site.ts. */
@@ -89,7 +74,13 @@ export function StructuredData({
   const image = profilePhotoUrl && /^https?:\/\//.test(profilePhotoUrl) ? profilePhotoUrl : undefined;
 
   const name = sanitizeString(identity?.name) || PERSON.name;
-  const employer = sanitizeString(identity?.employer) || 'Swift';
+  // `??`, not `||`: a start value is for an identity that was never saved. A
+  // job title, an employer or a place that the owner emptied is left out, so
+  // the page does not claim a job that ended.
+  const employer = sanitizeString(identity?.employer ?? 'Swift');
+  const jobTitle = sanitizeString(identity?.job_title ?? 'Senior IT Systems & Customer Engineer');
+  const locality = sanitizeString(identity?.locality ?? 'Kuala Lumpur');
+  const country = sanitizeString(identity?.country ?? 'MY');
   const credentialSchema = (Array.isArray(credentials) ? credentials : [])
     .filter((credential) => credential?.label)
     .map((credential) => ({
@@ -136,25 +127,30 @@ export function StructuredData({
     subjectOf: { '@id': LD_IDS.resumePage },
     image,
     email: `mailto:${sanitizeString(identity?.email) || PERSON.email}`,
-    jobTitle: sanitizeString(identity?.job_title) || 'Senior IT Systems & Customer Engineer',
+    ...(jobTitle ? { jobTitle } : {}),
     description:
       sanitizeString(identity?.description) ||
       'Microsoft AI MVP, Docker Captain and Professional Technologist (MBOT). Senior IT Systems & Customer Engineer at Swift and Head of IT at Yayasan Insan Prihatin, specialising in Azure cloud architecture, Kubernetes, DevOps, platform engineering and AI.',
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: sanitizeString(identity?.locality) || 'Kuala Lumpur',
-      addressCountry: sanitizeString(identity?.country) || 'MY',
-    },
+    ...(locality || country
+      ? {
+          address: {
+            '@type': 'PostalAddress',
+            ...(locality ? { addressLocality: locality } : {}),
+            ...(country ? { addressCountry: country } : {}),
+          },
+        }
+      : {}),
     nationality: { '@type': 'Country', name: 'Malaysia' },
     sameAs: mergeProfiles(identity?.same_as),
-    worksFor: organizations('Organization', employers),
+    ...(employers.length ? { worksFor: organizations('Organization', employers) } : {}),
     ...(schools.length ? { alumniOf: organizations('EducationalOrganization', schools) } : {}),
     ...(skills.length ? { knowsAbout: skills } : {}),
     ...(awards.length ? { award: awards } : {}),
-    hasCredential: [
-      ...(credentialSchema.length > 0 ? credentialSchema : FALLBACK_CREDENTIALS),
-      ...certificationSchema,
-    ],
+    // Saved credentials and verified badges only. No credential comes from
+    // the code: one that the owner removed must not stay claimed here.
+    ...(credentialSchema.length + certificationSchema.length
+      ? { hasCredential: [...credentialSchema, ...certificationSchema] }
+      : {}),
   };
 
   const website = {

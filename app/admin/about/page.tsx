@@ -18,7 +18,9 @@ import { DEFAULT_ABOUT, type AboutContent } from '@/app/components/AboutSection'
 const defaultAbout: AboutContent = {
   eyebrow: DEFAULT_ABOUT.eyebrow,
   heading: DEFAULT_ABOUT.heading,
-  bio: '',
+  // Not '': the page shows this text for a biography that was never saved,
+  // and a field that starts empty would clear it on the first save.
+  bio: DEFAULT_ABOUT.bio,
   skills: DEFAULT_ABOUT.skills,
   quote: DEFAULT_ABOUT.quote,
   interests: DEFAULT_ABOUT.interests,

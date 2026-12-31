@@ -315,23 +315,22 @@ export class SecurityValidator {
         }
       }
 
-      // Description validation
-      if (content.description) {
-        if (typeof content.description !== 'string' || content.description.length > 2000) {
-          errors.push('Description must be a string with max 2000 characters');
+      // A text that the owner may empty: an introduction, a strapline, a
+      // biography. An empty one is kept. It says "show nothing here", where no
+      // value at all means the standard text. A title is not in this group: a
+      // section keeps its heading.
+      const optionalText = (key: string, name: string, max: number) => {
+        const value = content[key];
+        if (value === undefined || value === null) return;
+        if (typeof value !== 'string' || value.length > max) {
+          errors.push(`${name} must be a string with max ${max} characters`);
         } else {
-          sanitized.description = this.sanitizeHtml(content.description.trim());
+          sanitized[key] = this.sanitizeHtml(value.trim());
         }
-      }
+      };
 
-      // Subtitle validation
-      if (content.subtitle) {
-        if (typeof content.subtitle !== 'string' || content.subtitle.length > 500) {
-          errors.push('Subtitle must be a string with max 500 characters');
-        } else {
-          sanitized.subtitle = this.sanitizeHtml(content.subtitle.trim());
-        }
-      }
+      optionalText('description', 'Description', 2000);
+      optionalText('subtitle', 'Subtitle', 500);
 
       // Handle nested arrays (like jobs in experience section)
       if (content.jobs && Array.isArray(content.jobs)) {
@@ -416,13 +415,7 @@ export class SecurityValidator {
       }
 
       // Handle About section fields
-      if (content.bio) {
-        if (typeof content.bio !== 'string' || content.bio.length > 5000) {
-          errors.push('Bio must be a string with max 5000 characters');
-        } else {
-          sanitized.bio = this.sanitizeHtml(content.bio.trim());
-        }
-      }
+      optionalText('bio', 'Bio', 5000);
 
       // The summary at the top of /resume. An empty one is kept: it says "show
       // no summary", where none at all means the biography.
@@ -652,13 +645,7 @@ export class SecurityValidator {
         }
       }
 
-      if (content.subheadline) {
-        if (typeof content.subheadline !== 'string' || content.subheadline.length > 300) {
-          errors.push('Subheadline must be a string with max 300 characters');
-        } else {
-          sanitized.subheadline = this.sanitizeHtml(content.subheadline.trim());
-        }
-      }
+      optionalText('subheadline', 'Subheadline', 300);
 
       if (content.typing_phrases && Array.isArray(content.typing_phrases)) {
         sanitized.typing_phrases = content.typing_phrases
@@ -810,7 +797,7 @@ export class SecurityValidator {
       }
 
       // Contact section. An empty value is kept: it hides that line, where no
-      // value at all means the default one. The texts are handled below.
+      // value at all means the default one.
       if (typeof content.email === 'string') {
         sanitized.email = this.sanitizeHtml(content.email.trim().substring(0, 200));
       }
@@ -828,21 +815,15 @@ export class SecurityValidator {
 
       // Skills section: header copy plus the capability matrix. `icon` and
       // `color` are closed sets because the renderer looks them up in a map.
-      if (content.eyebrow) {
-        sanitized.eyebrow = this.sanitizeHtml(String(content.eyebrow).trim().substring(0, 100));
-      }
-      // An empty value is kept in these two sections. Without it the editor
-      // would show its starting text again.
-      if (sectionKey === 'projects' || sectionKey === 'contact') {
-        for (const key of ['eyebrow', 'description'] as const) {
-          if (content[key] === '') sanitized[key] = '';
-        }
+      // An empty eyebrow or introduction is kept, as the texts above.
+      if (typeof content.eyebrow === 'string') {
+        sanitized.eyebrow = this.sanitizeHtml(content.eyebrow.trim().substring(0, 100));
       }
       if (content.heading) {
         sanitized.heading = this.sanitizeHtml(String(content.heading).trim().substring(0, 200));
       }
-      if (content.intro) {
-        sanitized.intro = this.sanitizeHtml(String(content.intro).trim().substring(0, 1000));
+      if (typeof content.intro === 'string') {
+        sanitized.intro = this.sanitizeHtml(content.intro.trim().substring(0, 1000));
       }
       if (content.categories && Array.isArray(content.categories)) {
         const allowedIcons = ['cloud', 'container', 'blocks', 'workflow', 'code', 'database', 'terminal', 'award'];

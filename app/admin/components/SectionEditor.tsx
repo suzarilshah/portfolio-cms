@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import LivePreview from './LivePreview';
 import { SECTION_EDITORS } from '../sections';
+import { LEAVE_QUESTION, useUnsavedWarning } from './unsaved';
 import {
   Button,
   Dot,
@@ -42,6 +43,8 @@ interface SectionEditorProps<T> {
   /** Converts content saved in an older shape, before the form or a save sees it. */
   migrate?: (content: T) => T;
   renderForm: (content: T, onChange: (newContent: T) => void) => React.ReactNode;
+  /** For a screen that can replace this editor, such as a tab. */
+  onDirtyChange?: (dirty: boolean) => void;
 }
 
 const stable = (value: unknown) => JSON.stringify(value);
@@ -53,6 +56,7 @@ export default function SectionEditor<T>({
   defaultContent,
   migrate = (content) => content,
   renderForm,
+  onDirtyChange,
 }: SectionEditorProps<T>) {
   const [content, setContent] = useState<T>(defaultContent);
   // The last state known to be on the server. Dirty is a comparison against
@@ -92,7 +96,7 @@ export default function SectionEditor<T>({
     (key: string) => {
       const target = SECTION_EDITORS[key];
       if (!target) return;
-      if (dirty && !confirm('Leave this section? Unsaved changes will be lost.')) return;
+      if (dirty && !confirm(LEAVE_QUESTION)) return;
       router.push(target.href);
     },
     [dirty, router]
@@ -127,12 +131,15 @@ export default function SectionEditor<T>({
     };
   }, [sectionKey, attempt]);
 
-  // Browser-level guard. The SaveBar states it, this enforces it.
+  // The SaveBar states it, this enforces it: for a reload, a closed tab and a
+  // link to another screen.
+  useUnsavedWarning(dirty);
+
+  const reportDirty = useRef(onDirtyChange);
+  reportDirty.current = onDirtyChange;
   useEffect(() => {
-    if (!dirty) return;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    reportDirty.current?.(dirty);
+    return () => reportDirty.current?.(false);
   }, [dirty]);
 
   const loadHistory = useCallback(async () => {

@@ -16,6 +16,7 @@ import {
   type SaveState,
 } from '../components/ui';
 import { SECTION_EDITORS } from '../sections';
+import { useUnsavedWarning } from '../components/unsaved';
 
 interface SectionConfig {
   section_key: string;
@@ -32,6 +33,7 @@ export default function SectionsReorderPage() {
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
 
   const dirty = stable(sections) !== baseline;
+  useUnsavedWarning(dirty);
 
   const load = useCallback(async () => {
     try {

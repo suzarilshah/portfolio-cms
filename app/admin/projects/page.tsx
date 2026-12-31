@@ -40,6 +40,7 @@ const ICONS = ['Code', 'Cloud', 'Zap', 'Server', 'Globe'];
 
 import SectionEditor from '../components/SectionEditor';
 import { Field, Input, Textarea } from '../components/ui';
+import { discardAllowed, useUnsavedWarning } from '../components/unsaved';
 
 // ... existing interfaces ...
 
@@ -51,6 +52,12 @@ export default function ProjectsAdminPage() {
     const [formData, setFormData] = useState<Project>(DEFAULT_PROJECT);
     // The text as typed. The list is made from it; the list must not rewrite it.
     const [technologiesText, setTechnologiesText] = useState('');
+    // The form as it was loaded. The form has unsaved work when it differs.
+    const [formBaseline, setFormBaseline] = useState(() => JSON.stringify(DEFAULT_PROJECT));
+    const dirty = JSON.stringify(formData) !== formBaseline;
+    // The header editor on the second tab, which this screen can replace.
+    const [headerDirty, setHeaderDirty] = useState(false);
+    useUnsavedWarning(dirty);
 
     // A cleared column is NULL in the database. An input must get '' for it.
     const loadForm = (project: Project) => {
@@ -59,6 +66,7 @@ export default function ProjectsAdminPage() {
         );
         const next = { ...DEFAULT_PROJECT, ...filled } as Project;
         setFormData(next);
+        setFormBaseline(JSON.stringify(next));
         setTechnologiesText((next.technologies || []).join(', '));
     };
     const [loading, setLoading] = useState(true);
@@ -131,13 +139,26 @@ export default function ProjectsAdminPage() {
         }
     };
 
+    // Each of the three puts other content in the form, so each asks first.
     const handleEdit = (project: Project) => {
+        if (!discardAllowed(dirty)) return;
         setEditingId(project.id!);
         loadForm(project);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
+    const handleAdd = () => {
+        if (!discardAllowed(dirty)) return;
+        resetForm();
+    };
+
     const handleCancel = () => {
+        if (!discardAllowed(dirty)) return;
+        resetForm();
+    };
+
+    // After a save there is nothing to lose, so this one does not ask.
+    const resetForm = () => {
         setEditingId(null);
         loadForm(DEFAULT_PROJECT);
     };
@@ -167,7 +188,7 @@ export default function ProjectsAdminPage() {
                 throw new Error(`${body?.error || `Save failed (${res.status})`}${detail}`);
             }
 
-            handleCancel();
+            resetForm();
             fetchProjects();
         } catch (e) {
             alert(`The project was not saved. ${(e as Error).message}`);
@@ -177,8 +198,9 @@ export default function ProjectsAdminPage() {
     };
 
     const updateImpact = (index: number, field: 'metric' | 'value', val: string) => {
-        const newImpact = [...formData.impact];
-        newImpact[index][field] = val;
+        // A new object for the changed row. A change in place would also change
+        // the empty row that a new project starts with.
+        const newImpact = formData.impact.map((item, i) => (i === index ? { ...item, [field]: val } : item));
         setFormData({ ...formData, impact: newImpact });
     };
 
@@ -198,7 +220,11 @@ export default function ProjectsAdminPage() {
             {/* Tab Switcher */}
             <div className="flex gap-1 bg-gradient-to-r from-slate-100 to-slate-200 p-1.5 rounded-[4px] w-fit mb-12 shadow-inner">
                 <button
-                    onClick={() => setActiveTab('projects')}
+                    onClick={() => {
+                        // The header editor closes with its tab, and its text with it.
+                        if (activeTab === 'settings' && !discardAllowed(headerDirty)) return;
+                        setActiveTab('projects');
+                    }}
                     className={`px-8 py-3 rounded-[4px] text-sm font-bold transition duration-300 ${activeTab === 'projects' ? 'bg-[var(--surface)] text-[var(--text)]  transform scale-105' : 'text-[var(--dim)] hover:text-[var(--text)] hover:bg-[var(--surface)]'}`}
                 >
                     <span className="flex items-center gap-2">
@@ -220,6 +246,7 @@ export default function ProjectsAdminPage() {
             {activeTab === 'settings' ? (
                 <SectionEditor<{ eyebrow: string; title: string; description: string }>
                     sectionKey="projects"
+                    onDirtyChange={setHeaderDirty}
                     title="Work"
                     description="The header above the project grid."
                     defaultContent={{
@@ -307,7 +334,7 @@ export default function ProjectsAdminPage() {
                         </div>
                         {!editingId && (
                             <button 
-                                onClick={() => { setEditingId(null); loadForm(DEFAULT_PROJECT); }}
+                                onClick={handleAdd}
                                 className="bg-[var(--accent)] text-white px-4 py-2 rounded-[4px] hover:opacity-90 flex items-center gap-2"
                             >
                                 <Plus size={18} /> Add Project
@@ -460,6 +487,8 @@ export default function ProjectsAdminPage() {
                                                 if (data.url) {
                                                     // The form as it is now: the owner can type during the upload.
                                                     setFormData(current => ({ ...current, thumbnail_url: data.url }));
+                                                    // The upload saved this one field, so it is not unsaved work.
+                                                    setFormBaseline(saved => JSON.stringify({ ...JSON.parse(saved), thumbnail_url: data.url }));
                                                     alert('Thumbnail uploaded successfully!');
                                                 }
                                             } catch (e) {

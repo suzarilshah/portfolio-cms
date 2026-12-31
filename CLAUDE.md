@@ -216,6 +216,14 @@ save, errors, visibility and history. **It checks `res.ok`** — an earlier
 version reported "published successfully" on rejected writes. Anything
 rendering a save button should use `SaveBar` so unsaved state is never a guess.
 
+**A screen that holds unsaved work calls `useUnsavedWarning(dirty)`**
+(`app/admin/components/unsaved.ts`). It asks before a reload, a closed tab and a
+click on a link to another screen; Next changes the page with no reload, so the
+browser alone does not ask for a link. A button that puts other content in the
+same form (the project buttons "Edit", "Add" and "Cancel", a tab that closes an
+editor) asks with `discardAllowed(dirty)`. Do not add a second `beforeunload`
+listener. Not covered: the Back button of the browser, and sign-out.
+
 ### Data access
 
 Two clients against the same database, by design:
@@ -304,6 +312,23 @@ saved. An empty list or text means that the owner cleared it, so the page leaves
 that block out (`??`, not `||` or `.length`). A field in an editor must change the
 page: `tests/cms-fields.test.tsx` covers the ones that once did not. A URL that is
 too long is an error; never cut one.
+
+- **What can be emptied:** each list, each link, and each body text (strapline,
+  paragraph, introduction, eyebrow, biography). `validateSectionContent` keeps
+  `''` and `[]` for these. `tests/empty-stays-empty.test.tsx` holds the rule.
+- **What always shows:** a heading (hero headline, section title, the About and
+  Skills headings) and the two hero buttons. An empty one takes its start value;
+  the Hero editor says so. A section with no heading is a broken section.
+- **One set of start values for each section**, exported from the public
+  component (`DEFAULT_HERO`, `DEFAULT_CONTACT`, `DEFAULT_PUBLICATIONS`,
+  `DEFAULT_SKILLS`, `DEFAULT_ABOUT`). The editor starts its form from them. An
+  editor that starts a field empty clears that field on the first save, because
+  the page showed the start value for it.
+- **JSON-LD claims nothing from the code.** `StructuredData` prints saved
+  credentials only, and leaves out a job title, an employer or a place that the
+  owner emptied in Settings.
+- The resume and the agent files keep `PERSON.email` when the contact address is
+  empty: a resume needs an address. This is on purpose.
 
 ## Conventions
 

@@ -100,18 +100,33 @@ const sortByYear = (items: any[]) => {
   });
 };
 
+/**
+ * What the section shows for a field that was never saved. Exported because
+ * the Publications editor in /admin starts its form from these.
+ */
+export const DEFAULT_PUBLICATIONS = {
+  title: 'Publications & Thought Leadership',
+  description: 'Sharing knowledge through technical articles, academic research, and blog posts.',
+  articles: defaultArticles,
+  journals: defaultJournals,
+};
+
 export default function PublicationsSection({ content, index }: { content?: any; index?: number }) {
-  // Use content from database, or fall back to rich defaults
+  // The start lists are for a list that was never saved. A list that the
+  // owner emptied stays empty, and its tab goes with it.
   // Sort by year (most recent first)
-  const rawArticles = content?.articles?.length > 0 ? content.articles : defaultArticles;
-  const rawJournals = content?.journals?.length > 0 ? content.journals : defaultJournals;
+  const rawArticles = Array.isArray(content?.articles) ? content.articles : DEFAULT_PUBLICATIONS.articles;
+  const rawJournals = Array.isArray(content?.journals) ? content.journals : DEFAULT_PUBLICATIONS.journals;
   const articles = sortByYear(rawArticles);
   const journals = sortByYear(rawJournals);
-  const title = content?.title || "Publications & Thought Leadership";
-  const description = content?.description || "Sharing knowledge through technical articles, academic research, and blog posts.";
+  const title = content?.title || DEFAULT_PUBLICATIONS.title;
+  const description = content?.description ?? DEFAULT_PUBLICATIONS.description;
   const blogSettings = content?.blog || { showCategories: true, maxPosts: 6, blogUrl: 'https://blog.suzarilshah.uk' };
 
-  const [activeTab, setActiveTab] = useState<'articles' | 'journals' | 'blog'>('articles');
+  // The first list that has items opens.
+  const [activeTab, setActiveTab] = useState<'articles' | 'journals' | 'blog'>(
+    articles.length ? 'articles' : journals.length ? 'journals' : 'blog'
+  );
   const [showAllPublications, setShowAllPublications] = useState(false);
 
   // Blog posts state
@@ -208,7 +223,7 @@ export default function PublicationsSection({ content, index }: { content?: any;
       color: 'orange',
       gradient: 'from-orange-500 to-orange-600'
     }
-  ];
+  ].filter((tab) => tab.count !== 0);
 
   return (
     <section id="publications" className="scroll-mt-28 py-20 sm:py-24">

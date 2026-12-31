@@ -5,7 +5,14 @@ import { motion } from 'framer-motion';
 import { Mail, Calendar, ArrowRight, Linkedin, Github, Twitter, Globe, Send, CheckCircle, AlertCircle, User, MessageSquare } from 'lucide-react';
 import { SectionHeading } from '@/components/layout/SectionFrame';
 
-const defaultContact = {
+/**
+ * What the section shows for a link that was never saved. Exported because
+ * the Contact editor in /admin starts its form from these.
+ *
+ * A link or an address that the owner emptied stays away, with its card. The
+ * form opens a mail to the address, so it goes with the address.
+ */
+export const DEFAULT_CONTACT = {
   bookingUrl: 'https://suzarilshah.youcanbook.me',
   email: 'shah@suzarilshah.uk',
   linkedin: 'https://linkedin.com/in/suzarilshah',
@@ -17,12 +24,16 @@ const defaultContact = {
 type FormStatus = 'idle' | 'submitting' | 'success' | 'error';
 
 export default function ContactSection({ content, index }: { content?: any; index?: number }) {
-  const bookingUrl = content?.bookingUrl || defaultContact.bookingUrl;
-  const email = content?.email || defaultContact.email;
-  const linkedin = content?.linkedin || defaultContact.linkedin;
-  const github = content?.github || defaultContact.github;
-  const twitter = content?.twitter || defaultContact.twitter;
-  const website = content?.website || defaultContact.website;
+  // `??`, not `||`: an emptied value is the owner's choice, not a missing one.
+  const saved = (key: keyof typeof DEFAULT_CONTACT): string => content?.[key] ?? DEFAULT_CONTACT[key];
+  const bookingUrl = saved('bookingUrl');
+  const email = saved('email');
+  const socials = [
+    { icon: Linkedin, href: saved('linkedin'), label: 'LinkedIn', color: 'hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200' },
+    { icon: Github, href: saved('github'), label: 'GitHub', color: 'hover:bg-slate-100 hover:text-slate-900 hover:border-slate-300' },
+    { icon: Twitter, href: saved('twitter'), label: 'Twitter', color: 'hover:bg-sky-50 hover:text-sky-600 hover:border-sky-200' },
+    { icon: Globe, href: saved('website'), label: 'Blog', color: 'hover:bg-primary-50 hover:text-primary-600 hover:border-primary-200' }
+  ].filter((social) => social.href);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -61,13 +72,15 @@ export default function ContactSection({ content, index }: { content?: any; inde
           index={index}
           title={content?.title || "Let's Collaborate"}
           standfirst={
-            content?.subtitle ||
+            content?.subtitle ??
             "Cloud architecture, AI, or community work. I'm always open to connecting."
           }
         />
 
-        <div className="grid lg:grid-cols-2 gap-8">
+        {/* Without the form there is one column: half of a grid would be empty. */}
+        <div className={email ? 'grid lg:grid-cols-2 gap-8' : 'grid gap-8 max-w-2xl'}>
           {/* Contact Form */}
+          {email && (
           <motion.div
             initial={{ opacity: 0, x: -20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -181,6 +194,7 @@ export default function ContactSection({ content, index }: { content?: any; inde
               </button>
             </form>
           </motion.div>
+          )}
 
           {/* Quick Actions & Social */}
           <motion.div
@@ -190,6 +204,7 @@ export default function ContactSection({ content, index }: { content?: any; inde
             className="space-y-4"
           >
             {/* Book a Session */}
+            {bookingUrl && (
             <a
               href={bookingUrl}
               target="_blank"
@@ -209,8 +224,10 @@ export default function ContactSection({ content, index }: { content?: any; inde
                 </div>
               </div>
             </a>
+            )}
 
             {/* Direct Email */}
+            {email && (
             <a
               href={`mailto:${email}`}
               className="group block p-6 rounded-2xl bg-slate-50 hover:bg-slate-100 transition-all hover:shadow-md"
@@ -228,17 +245,14 @@ export default function ContactSection({ content, index }: { content?: any; inde
                 </div>
               </div>
             </a>
+            )}
 
             {/* Social Links */}
+            {socials.length > 0 && (
             <div className="p-6 rounded-2xl bg-white border border-slate-100">
               <h4 className="text-sm font-bold text-slate-700 mb-4">Connect on Social</h4>
               <div className="flex gap-3">
-                {[
-                  { icon: Linkedin, href: linkedin, label: 'LinkedIn', color: 'hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200' },
-                  { icon: Github, href: github, label: 'GitHub', color: 'hover:bg-slate-100 hover:text-slate-900 hover:border-slate-300' },
-                  { icon: Twitter, href: twitter, label: 'Twitter', color: 'hover:bg-sky-50 hover:text-sky-600 hover:border-sky-200' },
-                  { icon: Globe, href: website, label: 'Blog', color: 'hover:bg-primary-50 hover:text-primary-600 hover:border-primary-200' }
-                ].map((social, index) => (
+                {socials.map((social, index) => (
                   <a
                     key={index}
                     href={social.href}
@@ -252,6 +266,7 @@ export default function ContactSection({ content, index }: { content?: any; inde
                 ))}
               </div>
             </div>
+            )}
           </motion.div>
         </div>
       </div>

@@ -44,10 +44,13 @@ describe('agent text', () => {
     expect(text).not.toMatch(/Selected work|Max posts/i);
   });
 
-  // The page shows the tagline only when there is no subheadline.
+  // The page shows the tagline only for a row that has no subheadline at all.
+  // A subheadline that the owner emptied shows nothing, so the tagline stays out.
   it('gives the tagline only when the page shows it', () => {
+    const { subheadline: _none, ...oldRow } = hero;
     expect(sectionToMarkdown(hero)).not.toContain('Old default line');
-    expect(sectionToMarkdown({ ...hero, subheadline: '' })).toContain('Old default line');
+    expect(sectionToMarkdown(oldRow)).toContain('Old default line');
+    expect(sectionToMarkdown({ ...hero, subheadline: '' })).not.toContain('Old default line');
   });
 });
 
@@ -59,7 +62,8 @@ describe('hero editor', () => {
 
   it('moves an old tagline into the field on the screen', () => {
     expect(heroForEditor({ tagline: 'From an old row' })).toEqual({ subheadline: 'From an old row' });
-    expect(heroForEditor({ subheadline: '', tagline: 'From an old row' })).toEqual({ subheadline: 'From an old row' });
+    // An emptied strapline is the owner's choice. The old line does not come back.
+    expect(heroForEditor({ subheadline: '', tagline: 'From an old row' })).toEqual({ subheadline: '' });
   });
 
   it('starts an unsaved hero with the line that the page shows', () => {

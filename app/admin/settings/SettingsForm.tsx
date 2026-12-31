@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useUnsavedWarning } from '../components/unsaved';
 import { uploadPortfolioFile } from '@/lib/upload-client';
 import { Save, Loader2, Image as ImageIcon, User, Globe, Palette, Upload, FileText, Search, Grid3X3, Layers, Compass, Link2, Plus, Trash2 } from 'lucide-react';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
@@ -261,6 +262,18 @@ export default function SettingsForm() {
   const [savedAt, setSavedAt] = useState<Date | null>(null);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
 
+  // The settings as the server has them. The form has unsaved work when it
+  // differs from this. Empty until the first load.
+  const [baseline, setBaseline] = useState('');
+  const loaded = useRef(false);
+  useEffect(() => {
+    if (!loaded.current) return;
+    loaded.current = false;
+    setBaseline(JSON.stringify(settings));
+  }, [settings]);
+  const dirty = baseline !== '' && JSON.stringify(settings) !== baseline;
+  useUnsavedWarning(dirty);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -273,6 +286,7 @@ export default function SettingsForm() {
       })
       .then((data) => {
         if (cancelled) return;
+        loaded.current = true;
         setSettings((prev) => ({ ...prev, ...data }));
         setLoading(false);
       })
@@ -299,15 +313,18 @@ export default function SettingsForm() {
     try {
       setSaving(true);
       setSaveError('');
+      const sent = JSON.stringify(payload || settings);
       const res = await fetch('/api/cms/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload || settings)
+        body: sent
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.error || 'Failed to save settings');
       }
+      // What was sent is saved. Text typed during the save is still unsaved.
+      setBaseline(sent);
       setSavedAt(new Date());
     } finally {
       setSaving(false);
@@ -779,7 +796,10 @@ export default function SettingsForm() {
           {saveError && (
             <p role="alert" className="text-[13px] text-[var(--danger)]">Not saved. {saveError}</p>
           )}
-          {!saveError && !saving && savedAt && (
+          {!saveError && !saving && dirty && (
+            <p role="status" className="text-[13px] text-[var(--muted)]">Unsaved changes</p>
+          )}
+          {!saveError && !saving && !dirty && savedAt && (
             <p role="status" className="text-[13px] text-[var(--muted)]">
               Saved {savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </p>

@@ -199,7 +199,7 @@ export default function CommunitySection({
           index={index}
           title={content?.title || 'Community & Speaking'}
           standfirst={
-            content?.subtitle ||
+            content?.subtitle ??
             'Mentorship, speaking and community leadership across the regional tech ecosystem.'
           }
         />

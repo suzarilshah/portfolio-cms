@@ -1,25 +1,13 @@
 'use client';
 
 import SectionEditor from '../components/SectionEditor';
-import { Mail, Calendar, Github, Linkedin, Twitter, Globe } from 'lucide-react';
+import { Calendar, Github, Linkedin, Twitter, Globe } from 'lucide-react';
+import { DEFAULT_CONTACT } from '@/app/components/ContactSection';
 
-interface ContactContent {
-  bookingUrl: string;
-  email: string;
-  linkedin: string;
-  github: string;
-  twitter: string;
-  website: string;
-}
+type ContactContent = typeof DEFAULT_CONTACT;
 
-const defaultContact: ContactContent = {
-  bookingUrl: 'https://suzarilshah.youcanbook.me',
-  email: 'shah@suzarilshah.uk',
-  linkedin: 'https://linkedin.com/in/suzarilshah',
-  github: 'https://github.com/suzarilshah',
-  twitter: 'https://x.com/suzarilshah',
-  website: 'https://blog.suzarilshah.uk/'
-};
+// The form starts from what the page shows for a link that was never saved.
+const defaultContact: ContactContent = { ...DEFAULT_CONTACT };
 
 export default function ContactPage() {
   return (
@@ -30,6 +18,10 @@ export default function ContactPage() {
       defaultContent={defaultContact}
       renderForm={(content, onChange) => (
         <div className="space-y-8">
+          <p className="text-[13px] leading-relaxed text-[var(--muted)]">
+            Empty a field to remove that link from the page. Without an email address, the page
+            shows no email card and no message form.
+          </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             <div className="space-y-4">
                 <h3 className="text-sm font-bold text-[var(--text)] border-b border-[var(--line)] pb-2 flex items-center gap-2">

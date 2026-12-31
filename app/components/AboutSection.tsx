@@ -64,11 +64,11 @@ export const DEFAULT_ABOUT = {
 };
 
 export default function AboutSection({ content, settings }: { content?: AboutContent, settings?: any }) {
-  const bio = content?.bio || DEFAULT_ABOUT.bio;
-  // Defaults are for a field that was never saved. An empty list or quote was
-  // cleared by the owner, so its block is left out.
+  // Defaults are for a field that was never saved. An empty text, list or
+  // quote was cleared by the owner, so its block is left out.
+  const bio = content?.bio ?? DEFAULT_ABOUT.bio;
   const skillsList = content?.skills ?? skills;
-  const eyebrow = content?.eyebrow || DEFAULT_ABOUT.eyebrow;
+  const eyebrow = content?.eyebrow ?? DEFAULT_ABOUT.eyebrow;
   const heading = content?.heading?.trim();
   const quote = content?.quote ?? DEFAULT_ABOUT.quote;
   const interestList = (content?.interests ?? DEFAULT_ABOUT.interests).map((item) => ({
@@ -125,10 +125,12 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
             whileInView={{ opacity: 1, x: 0 }}
             viewport={{ once: true }}
           >
+            {eyebrow && (
             <div className="flex items-center gap-2 mb-4">
               <span className="h-px w-8 bg-primary-500" />
               <span className="text-primary-600 font-medium uppercase tracking-wider text-sm">{eyebrow}</span>
             </div>
+            )}
 
             {/* A heading set in the CMS renders plain; with the field empty
                 the original two-tone sentence stands, so clearing it in the
@@ -141,9 +143,11 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
               )}
             </h2>
 
+            {bio && (
             <div className="space-y-6 text-slate-600 text-base md:text-lg leading-relaxed mb-8 whitespace-pre-line">
               {bio}
             </div>
+            )}
 
             {/* Skills */}
             {skillsList.length > 0 && (
