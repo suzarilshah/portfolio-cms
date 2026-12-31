@@ -10,6 +10,13 @@ export interface SecurityHeaders {
   'X-XSS-Protection'?: string;
 }
 
+/**
+ * Where the browser client of `@vercel/blob` sends a file. The "/" at the end
+ * is necessary: it allows the addresses below this one (`/api/blob/?pathname=…`
+ * and `/api/blob/mpu?…`), and nothing more of vercel.com.
+ */
+const BLOB_UPLOAD_SOURCE = 'https://vercel.com/api/blob/';
+
 export class SecurityHeadersBuilder {
   private headers: SecurityHeaders = {};
 
@@ -19,8 +26,13 @@ export class SecurityHeadersBuilder {
    * `allowEval` is for the sign-in and admin pages: Stack Auth builds code from
    * text and stops without it. The development server needs it for React
    * Refresh. A public page never gets it.
+   *
+   * `allowUpload` is for the admin pages: the browser client of `@vercel/blob`
+   * sends each file, in one request or in parts, to an address below
+   * `BLOB_UPLOAD_SOURCE`. Without it the browser refuses the upload, and the
+   * client tries again with no message. A public page uploads nothing.
    */
-  withCSP({ allowEval = process.env.NODE_ENV === 'development' } = {}): this {
+  withCSP({ allowEval = process.env.NODE_ENV === 'development', allowUpload = false } = {}): this {
     const csp = [
       "default-src 'self'",
       // googletagmanager / clarity.ms: GA4 and Microsoft Clarity. Without
@@ -29,7 +41,7 @@ export class SecurityHeadersBuilder {
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.stack.inc https://*.stack-auth.com",
       "font-src 'self' https://fonts.gstatic.com data:",
       "img-src 'self' data: https: blob:",
-      "connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://*.stack.inc https://*.stack-auth.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com",
+      `connect-src 'self' https://*.blob.vercel-storage.com https://*.vercel-storage.com https://*.stack.inc https://*.stack-auth.com https://www.googletagmanager.com https://*.google-analytics.com https://*.analytics.google.com https://*.clarity.ms https://c.bing.com${allowUpload ? ` ${BLOB_UPLOAD_SOURCE}` : ''}`,
       "frame-src 'self' https://*.stack.inc https://*.stack-auth.com",
       // The CMS previews the live page in an iframe, so the page must be
       // framable — but only by us. This is the modern half of the pair with
@@ -127,7 +139,10 @@ export function addDefaultSecurityHeaders(response: NextResponse): NextResponse 
 }
 
 // Full security headers for web pages
-export function addFullSecurityHeaders(response: NextResponse, csp?: { allowEval?: boolean }): NextResponse {
+export function addFullSecurityHeaders(
+  response: NextResponse,
+  csp?: { allowEval?: boolean; allowUpload?: boolean }
+): NextResponse {
   return new SecurityHeadersBuilder()
     .withCSP(csp)
     .withFrameOptions()
