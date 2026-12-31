@@ -12,13 +12,10 @@ vi.mock('@stackframe/stack', () => ({
 }));
 vi.mock('@/stack', () => ({ stackServerApp: {} }));
 vi.mock('@/lib/security/session', () => ({ getAdminSession: async () => session.value }));
-vi.mock('@/lib/db', () => ({
-  default: {
-    query: async () => {
-      throw new Error('The database was read for a person who is not an admin');
-    },
-  },
-}));
+// The page catches a failed query and shows empty numbers, so a query that
+// throws proves nothing. The test counts the calls.
+const dbQuery = vi.hoisted(() => vi.fn(async () => ({ rows: [] })));
+vi.mock('@/lib/db', () => ({ default: { query: dbQuery } }));
 vi.mock('next/navigation', () => ({
   usePathname: () => '/admin',
   redirect: (to: string) => {
@@ -65,7 +62,18 @@ describe('a person who is not an admin', () => {
   it('gets nothing from the overview page, and the database is not read', async () => {
     process.env.DATABASE_URL = 'postgres://test';
     session.value = { user: { primaryEmail: 'visitor@example.com' }, isAdmin: false };
+    dbQuery.mockClear();
     expect(await AdminDashboard()).toBeNull();
+    expect(dbQuery).not.toHaveBeenCalled();
+  });
+
+  it('gets the overview when the person is the admin, and then the database is read', async () => {
+    process.env.DATABASE_URL = 'postgres://test';
+    session.value = { user: { primaryEmail: 'owner@example.com' }, isAdmin: true };
+    dbQuery.mockClear();
+    expect(await AdminDashboard()).not.toBeNull();
+    expect(dbQuery).toHaveBeenCalled();
+    session.value = { user: null, isAdmin: false };
   });
 });
 

@@ -17,6 +17,8 @@ describe('CMS text cleaning', () => {
       'Promise<T> and Map<K, V>',
       'List<String> to Vec<u8>',
       'x <y and z> w',
+      'ping <address> and wait <time> seconds',
+      'kubectl get <resource> --output <data>',
     ]) {
       expect(clean(text)).toBe(text);
     }
@@ -26,6 +28,11 @@ describe('CMS text cleaning', () => {
     expect(clean('MVP <b>2024</b>')).toBe('MVP 2024');
     expect(clean('<p>Hello <a href="https://x.example">world</a></p>')).toBe('Hello world');
     expect(clean('before<!-- note -->after')).toBe('beforeafter');
+    expect(clean('<dl><dt>Role</dt><dd>Engineer</dd></dl>')).toBe('RoleEngineer');
+    expect(clean('<figure><figcaption>Team photo</figcaption></figure>')).toBe('Team photo');
+    expect(clean('Press <kbd>Ctrl</kbd>, see <cite class="x">the guide</cite><wbr>')).toBe('Press Ctrl, see the guide');
+    expect(clean('<table><colgroup><col></colgroup><tfoot><tr><td>9</td></tr></tfoot></table>')).toBe('9');
+    expect(clean('<fieldset><legend>Plan</legend></fieldset> <mark>new</mark> <del>old</del><ins>now</ins>')).toBe('Plan new oldnow');
   });
 
   it('removes an element that can run or load something, closed or not', () => {

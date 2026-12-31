@@ -119,6 +119,43 @@ describe('project restore', () => {
   it('keeps the current URL when the old version did not store one', async () => {
     expect(await restore({})).toEqual({ url: null, writeUrl: false, writeThumbnail: false });
   });
+
+  // The editor lets the owner clear the category and the year, and a save
+  // stores them as null. That version must come back as it was.
+  const restoreRow = async (snapshot: object) => {
+    query.mockResolvedValueOnce([{ id: 1, project_id: 7, snapshot }]).mockResolvedValue([{ id: 7 }]);
+    const response = await restoreProject(post({ history_id: 1 }));
+    const update = query.mock.calls.find(([sql]) => String(sql).includes('UPDATE projects'));
+    return { status: response.status, category: update?.[1][6], year: update?.[1][8] };
+  };
+
+  it('restores a version with a cleared category', async () => {
+    expect(await restoreRow({ title: 'Portal', category: null, year: '2024' })).toEqual({
+      status: 200,
+      category: null,
+      year: '2024',
+    });
+    expect(publicContentChanged).toHaveBeenCalledOnce();
+  });
+
+  it('restores a cleared year as empty, not as this year', async () => {
+    expect(await restoreRow({ title: 'Portal', category: 'Cloud', year: null })).toMatchObject({
+      status: 200,
+      year: null,
+    });
+  });
+
+  it('gives an early version with no year the current year, as before', async () => {
+    expect(await restoreRow({ title: 'Portal', category: 'Cloud' })).toMatchObject({
+      status: 200,
+      year: new Date().getFullYear(),
+    });
+  });
+
+  it('still refuses a version with no title', async () => {
+    expect((await restoreRow({ category: 'Cloud' })).status).toBe(400);
+    expect(publicContentChanged).not.toHaveBeenCalled();
+  });
 });
 
 describe('experience roles', () => {
