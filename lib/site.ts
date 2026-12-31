@@ -37,6 +37,9 @@ export const PERSON = {
     'https://www.docker.com/contributors/suzarilshah/',
     'https://builder.aws.com/community/suzarilshah',
     'https://www.researchgate.net/profile/Muhammad-Bin-Zakaria-3',
+    'https://www.instagram.com/szrlsh/',
+    'https://www.threads.com/@szrlsh',
+    'https://bsky.app/profile/suzarilshah.uk',
   ],
 } as const;
 
