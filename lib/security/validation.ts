@@ -16,12 +16,19 @@ export class SecurityValidator {
    * removed everything between "<" and ">", every "javascript:" and every
    * "on...=": "latency <200 ms and uptime >99.9%" lost its middle, and
    * "configuration = strict" became "c strict". The save said "Published".
+   *
+   * Left out on purpose: address, data, map, menu, output, search, slot, time.
+   * People write them as placeholders ("ping <address>"), and a tag that stays
+   * only shows as text.
    */
   private static readonly HTML_TAG = new RegExp(
-    '</?(?:a|abbr|article|audio|b|base|blockquote|body|br|canvas|code|details|div|em|font|footer|' +
-      'h[1-6]|head|header|hr|html|i|img|label|li|link|main|marquee|math|meta|nav|noscript|ol|option|' +
-      'p|picture|pre|s|section|select|small|source|span|strong|sub|summary|sup|svg|table|tbody|td|' +
-      'template|th|thead|title|tr|u|ul|video)(?![a-zA-Z0-9-])[^<>]*>',
+    '</?(?:a|abbr|acronym|applet|area|article|aside|audio|b|base|bdi|bdo|big|blockquote|body|br|' +
+      'canvas|caption|center|cite|code|col|colgroup|datalist|dd|del|details|dfn|dialog|div|dl|dt|' +
+      'em|fieldset|figcaption|figure|font|footer|frame|frameset|h[1-6]|head|header|hgroup|hr|html|' +
+      'i|img|ins|kbd|label|legend|li|link|main|mark|marquee|math|meta|meter|nav|nobr|noframes|' +
+      'noscript|ol|optgroup|option|p|param|picture|pre|progress|q|rp|rt|ruby|s|samp|section|' +
+      'select|small|source|span|strike|strong|sub|summary|sup|svg|table|tbody|td|template|tfoot|' +
+      'th|thead|title|tr|track|tt|u|ul|var|video|wbr)(?![a-zA-Z0-9-])[^<>]*>',
     'gi'
   );
 

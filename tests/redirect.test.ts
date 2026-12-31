@@ -29,6 +29,27 @@ describe('safeRedirectPath', () => {
     }
   });
 
+  // The URL parser removes "." and ".." parts, "%2e" included, and what is left
+  // can start with "//": the browser reads that as another site.
+  it('refuses a path that becomes another site when the dots are removed', () => {
+    for (const value of [
+      '/.//evil.test',
+      '/a/..//evil.test',
+      '/..//evil.test',
+      '/%2e//evil.test',
+      '/a/%2E%2e//evil.test',
+      '/.///evil.test/path?x=1#y',
+    ]) {
+      expect(safeRedirectPath(value)).toBe('/admin');
+    }
+  });
+
+  it('keeps a path on this site that has dot parts or a double slash inside', () => {
+    expect(safeRedirectPath('/admin/./hero')).toBe('/admin/hero');
+    expect(safeRedirectPath('/admin/x/../hero?tab=2')).toBe('/admin/hero?tab=2');
+    expect(safeRedirectPath('/admin//hero')).toBe('/admin//hero');
+  });
+
   it('keeps an encoded character: the browser does not decode it', () => {
     expect(safeRedirectPath('/%09/evil.test')).toBe('/%09/evil.test');
   });

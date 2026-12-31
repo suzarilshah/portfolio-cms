@@ -1,9 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Trash2, Plus, GripVertical, Award, CheckCircle2, ExternalLink, Loader2, LayoutList, Grid3X3 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
+import { afterOrderFailed, numbered } from './order';
 
 interface Badge {
   id: number;
@@ -24,6 +25,7 @@ export default function BadgeManager() {
   const [imageError, setImageError] = useState<Record<number, boolean>>({});
   const [loadError, setLoadError] = useState('');
   const [error, setError] = useState('');
+  const orderSave = useRef(0);
 
   useEffect(() => {
     fetch('/api/cms/badges')
@@ -65,12 +67,14 @@ export default function BadgeManager() {
     const res = await fetch('/api/cms/badges', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ badge_id: newBadgeId, sort_order: badges.length + 1 })
+      // The server gives the position: after the last saved one.
+      body: JSON.stringify({ badge_id: newBadgeId })
     });
     
     if (res.ok) {
       const badge = await res.json();
-      setBadges([...badges, badge]);
+      // The list as it is now, not as it was when the request started.
+      setBadges(current => [...current, badge]);
       setNewBadgeId('');
       setError('');
     } else {
@@ -85,7 +89,7 @@ export default function BadgeManager() {
     
     const res = await fetch(`/api/cms/badges?id=${id}`, { method: 'DELETE' });
     if (res.ok) {
-      setBadges(badges.filter(b => b.id !== id));
+      setBadges(current => current.filter(b => b.id !== id));
       setError('');
     } else {
       setError(`The badge was not removed (${res.status})`);
@@ -99,28 +103,32 @@ export default function BadgeManager() {
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
     
-    setBadges(items);
-    saveOrder(items, badges);
+    const next = numbered(items);
+    setBadges(next);
+    saveOrder(next, badges);
   };
 
   // Only a drag saves the order. This once ran after every change of the list,
   // the first load included, so opening the page dropped the public cache and
   // sent every page to IndexNow.
   const saveOrder = async (next: Badge[], previous: Badge[]) => {
+    const save = ++orderSave.current;
     setSavingOrder(true);
     try {
       const res = await fetch('/api/cms/badges', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ badges: next.map((b, index) => ({ id: b.id, sort_order: index + 1 })) }),
+        body: JSON.stringify({ badges: next.map(b => ({ id: b.id, sort_order: b.sort_order })) }),
       });
       if (!res.ok) throw new Error(`The new order was not saved (${res.status})`);
       setError('');
     } catch (err) {
-      setBadges(previous);
+      // A later drag sends the whole order again, so only the last save goes
+      // back. What was added or removed in the meantime stays.
+      if (save === orderSave.current) setBadges(current => afterOrderFailed(current, previous));
       setError((err as Error).message);
     } finally {
-      setSavingOrder(false);
+      if (save === orderSave.current) setSavingOrder(false);
     }
   };
 

@@ -15,7 +15,12 @@ export function safeRedirectPath(value: string | null | undefined, fallback = '/
   try {
     const url = new URL(value, BASE);
     if (url.origin !== BASE) return fallback;
-    return url.pathname + url.search + url.hash;
+    // The parser removes "." and ".." parts ("%2e" too), so "/.//evil.test"
+    // has the path "//evil.test", and a browser reads that as another site.
+    // The check is on the text that goes to the router, not on the input.
+    const path = url.pathname + url.search + url.hash;
+    if (!/^\/(?![/\\])/.test(path) || new URL(path, BASE).origin !== BASE) return fallback;
+    return path;
   } catch {
     return fallback;
   }

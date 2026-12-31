@@ -72,7 +72,7 @@ export const PATCH = createSecureAPIHandler(async (request: Request) => {
 export const POST = createSecureAPIHandler(async (request: Request) => {
   try {
     const body = await request.json();
-    const { badge_id, sort_order } = body;
+    const { badge_id } = body;
 
     // Validate inputs
     if (!badge_id) {
@@ -87,14 +87,14 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       }, { status: 400 });
     }
 
-    // Validate sort_order
-    const sortOrderNum = sort_order !== undefined ? parseInt(String(sort_order)) : 0;
-    if (isNaN(sortOrderNum) || sortOrderNum < 0) {
-      return NextResponse.json({ error: 'Invalid sort order' }, { status: 400 });
-    }
-
     const { title = '', image_url = '' } = (await fetchCredlyBadge(badge_id)) ?? {};
     const issuer = '';
+
+    // A new badge goes after the last saved position. The number of badges is
+    // not that position: after a delete the positions have gaps, and the new
+    // badge then showed before an older one.
+    const last = await secureDb.query('SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM badges');
+    const sortOrderNum = Number(last[0]?.next) || 1;
 
     const result = await secureDb.query(
       `INSERT INTO badges (badge_id, sort_order, title, image_url, issuer) VALUES ($1, $2, $3, $4, $5) RETURNING *`,

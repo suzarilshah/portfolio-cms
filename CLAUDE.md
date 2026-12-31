@@ -264,7 +264,9 @@ Read this before touching anything under `lib/security/`.
   pages read through `lib/site-data.ts`. `tests/api-access.test.ts` fails if a
   new one is left open.
 - **A redirect target from the address bar goes through `safeRedirectPath`**
-  (`lib/security/redirect.ts`). `router.push` runs a `javascript:` URL.
+  (`lib/security/redirect.ts`). `router.push` runs a `javascript:` URL. The
+  check is on the path that comes out, because the parser removes dot parts:
+  `/.//evil.test` becomes `//evil.test`, which is another site.
 - **`sanitizeHtml` removes pasted markup and must not change ordinary text.**
   React, `serializeJsonLd` and the agent files escape what they print; that is
   the defence against script injection. `tests/text-cleaning.test.ts` holds the

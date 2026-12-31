@@ -458,7 +458,8 @@ export default function ProjectsAdminPage() {
                                             try {
                                                 const data = await uploadPortfolioFile(file, editingId);
                                                 if (data.url) {
-                                                    setFormData({ ...formData, thumbnail_url: data.url });
+                                                    // The form as it is now: the owner can type during the upload.
+                                                    setFormData(current => ({ ...current, thumbnail_url: data.url }));
                                                     alert('Thumbnail uploaded successfully!');
                                                 }
                                             } catch (e) {

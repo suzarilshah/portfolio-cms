@@ -83,8 +83,9 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
       }
     }
 
-    // Validate required fields
-    if (!safeSnapshot.title || !safeSnapshot.category) {
+    // Only the title is required. The owner can clear the category, and a save
+    // stores it as null, so a version with no category is a real version.
+    if (!safeSnapshot.title) {
       return NextResponse.json({ error: 'Snapshot missing required fields' }, { status: 400 });
     }
 
@@ -105,9 +106,11 @@ export const POST = createSecureAPIHandler(async (request: Request) => {
         safeSnapshot.solution || '',
         JSON.stringify(safeSnapshot.impact || []),
         JSON.stringify(safeSnapshot.technologies || []),
-        safeSnapshot.category,
+        safeSnapshot.category || null,
         safeSnapshot.icon_name || '',
-        safeSnapshot.year || new Date().getFullYear(),
+        // A year that was cleared comes back empty. Only an early version with
+        // no year at all gets the current one.
+        'year' in safeSnapshot ? safeSnapshot.year || null : new Date().getFullYear(),
         safeSnapshot.link || '',
         safeSnapshot.project_url ?? null,
         safeSnapshot.thumbnail_url ?? null,
