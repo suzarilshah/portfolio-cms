@@ -6,7 +6,7 @@ import Footer from '@/app/components/Footer';
 import CmsImage from '@/components/CmsImage';
 import { findProject, projectPath, projectSlug } from '@/lib/projects';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
-import { projectJsonLd } from '@/lib/seo/project';
+import { projectDescription, projectJsonLd } from '@/lib/seo/project';
 import { PERSON, SITE_URL } from '@/lib/site';
 import { getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!project) return { title: 'Page not found', robots: { index: false } };
 
   const url = SITE_URL + projectPath(project);
-  const description = project.tagline || project.challenge?.slice(0, 160) || `A project by ${PERSON.name}.`;
+  const description = projectDescription(project);
   const image = project.thumbnail_url || project.snapshot_url;
   return {
     title: project.title,

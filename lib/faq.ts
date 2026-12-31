@@ -4,6 +4,13 @@ import { BLOG_URL } from '@/lib/blog';
 import { PERSON } from '@/lib/site';
 import type { ProjectRow } from '@/lib/projects';
 
+/**
+ * The search-result text for /faq. It names the subjects of the questions and
+ * no job, so it stays true after a change of role. Keep it at 150 to 160
+ * characters: a shorter text is reported as an error by Bing.
+ */
+export const FAQ_DESCRIPTION = `Questions and answers about ${PERSON.name}: current roles, recognitions, certifications, projects, education, articles and how to book a session.`;
+
 export interface FaqItem {
   question: string;
   answer: string;
