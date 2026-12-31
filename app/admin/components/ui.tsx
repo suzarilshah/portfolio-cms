@@ -352,12 +352,19 @@ export function SaveBar({
   state,
   onSave,
   onReset,
+  conflict,
   children,
 }: {
   dirty: boolean;
   state: SaveState;
   onSave: () => void;
   onReset?: () => void;
+  /**
+   * Set when the server refused the save because another tab or window saved
+   * first. The bar then shows the two ways on. "Publish" and "Discard" go: the
+   * first would only be refused again, and the second would hide the choice.
+   */
+  conflict?: { onReload: () => void; onOverwrite: () => void };
   children?: React.ReactNode;
 }) {
   const saving = state.status === 'saving';
@@ -369,7 +376,7 @@ export function SaveBar({
           {state.status === 'error' ? (
             <>
               <Dot tone="danger" />
-              <span className="text-[13px] text-[var(--danger)]">{state.message}</span>
+              <span role="alert" className="text-[13px] text-[var(--danger)]">{state.message}</span>
             </>
           ) : saving ? (
             <>
@@ -399,14 +406,27 @@ export function SaveBar({
 
         <div className="flex items-center gap-2">
           {children}
-          {dirty && onReset && (
-            <Button variant="ghost" onClick={onReset} disabled={saving}>
-              Discard
-            </Button>
+          {conflict ? (
+            <>
+              <Button onClick={conflict.onReload} disabled={saving}>
+                Load saved version
+              </Button>
+              <Button variant="primary" onClick={conflict.onOverwrite} loading={saving}>
+                Publish my version
+              </Button>
+            </>
+          ) : (
+            <>
+              {dirty && onReset && (
+                <Button variant="ghost" onClick={onReset} disabled={saving}>
+                  Discard
+                </Button>
+              )}
+              <Button variant="primary" onClick={onSave} loading={saving} disabled={!dirty}>
+                Publish
+              </Button>
+            </>
           )}
-          <Button variant="primary" onClick={onSave} loading={saving} disabled={!dirty}>
-            Publish
-          </Button>
         </div>
       </div>
     </div>

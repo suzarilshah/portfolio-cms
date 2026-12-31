@@ -34,20 +34,29 @@ describe('skills section validation', () => {
     expect(result.sanitized!.content.categories[0].skills).toEqual(['Azure']);
   });
 
-  test('caps categories at 12', () => {
+  // Over a limit is an error. The server once removed the rest and answered "saved".
+  test('refuses a 13th category', () => {
     const many = Array.from({ length: 30 }, (_, i) => ({
       title: `Category ${i}`,
       icon: 'cloud',
       color: 'primary',
       skills: [],
     }));
-    expect(validate({ categories: many }).sanitized!.content.categories).toHaveLength(12);
+    expect(validate({ categories: many.slice(0, 12) }).sanitized!.content.categories).toHaveLength(12);
+
+    const result = validate({ categories: many });
+    expect(result.isValid).toBe(false);
+    expect(result.errors).toContain('Categories: max 12 (now 30)');
   });
 
-  test('caps skills per category at 20', () => {
+  test('refuses a 21st skill in a category', () => {
     const skills = Array.from({ length: 50 }, (_, i) => `Skill ${i}`);
-    const result = validate({ categories: [{ title: 'X', icon: 'cloud', color: 'primary', skills }] });
-    expect(result.sanitized!.content.categories[0].skills).toHaveLength(20);
+    const category = (list: string[]) => ({ title: 'X', icon: 'cloud', color: 'primary', skills: list });
+    expect(validate({ categories: [category(skills.slice(0, 20))] }).sanitized!.content.categories[0].skills).toHaveLength(20);
+
+    const result = validate({ categories: [category(skills)] });
+    expect(result.isValid).toBe(false);
+    expect(result.errors).toContain('Category 1, skills: max 20 (now 50)');
   });
 
   test('survives a category missing its skills array', () => {
@@ -64,9 +73,13 @@ describe('skills section validation', () => {
 
   test('strips markup from a skill entry', () => {
     const result = validate({
-      categories: [{ title: 'X', icon: 'cloud', color: 'primary', skills: ['<img src=x onerror=alert(1)>'] }],
+      categories: [
+        { title: 'X', icon: 'cloud', color: 'primary', skills: ['<img src=x onerror=alert(1)>', 'Azure <b>AKS</b>'] },
+      ],
     });
-    expect(result.sanitized!.content.categories[0].skills[0]).not.toContain('onerror=');
+    // An entry that was only markup is empty now, so it is left out: it would
+    // show as an empty chip.
+    expect(result.sanitized!.content.categories[0].skills).toEqual(['Azure AKS']);
   });
 
   test('omits categories entirely when none are supplied, so the renderer keeps its defaults', () => {

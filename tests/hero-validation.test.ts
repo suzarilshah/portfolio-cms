@@ -65,13 +65,15 @@ describe('hero credentials', () => {
     expect(sanitized.credentials).toEqual([{ label: 'Real' }]);
   });
 
-  // Four is what the hero lays out. More would silently not render, which is
-  // the kind of mismatch that makes an editor feel broken.
-  it('caps the list at four', () => {
-    const { sanitized } = hero({
-      credentials: Array.from({ length: 9 }, (_, i) => ({ label: `C${i}` })),
-    });
-    expect(sanitized.credentials).toHaveLength(4);
+  // Four is what the hero lays out. A fifth is an error. The server once
+  // removed it and answered "saved", so the editor and the page did not agree.
+  it('refuses a fifth credential', () => {
+    const list = Array.from({ length: 9 }, (_, i) => ({ label: `C${i}` }));
+    expect(hero({ credentials: list.slice(0, 4) }).sanitized.credentials).toHaveLength(4);
+
+    const result = SecurityValidator.validateSectionContent('hero', { credentials: list });
+    expect(result.isValid).toBe(false);
+    expect(result.errors).toContain('Credentials: max 4 (now 9)');
   });
 
   // The tags are stripped, which leaves nothing, which fails the label check

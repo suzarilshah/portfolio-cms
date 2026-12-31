@@ -184,7 +184,7 @@ export default function ProjectsAdminPage() {
             });
             if (!res.ok) {
                 const body = await res.json().catch(() => ({}));
-                const detail = Array.isArray(body?.details) ? `: ${body.details.join(', ')}` : '';
+                const detail = Array.isArray(body?.details) ? `: ${body.details.join('. ')}.` : '';
                 throw new Error(`${body?.error || `Save failed (${res.status})`}${detail}`);
             }
 

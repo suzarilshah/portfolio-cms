@@ -15,7 +15,8 @@ import {
 } from 'lucide-react';
 import LivePreview from './LivePreview';
 import { SECTION_EDITORS } from '../sections';
-import { LEAVE_QUESTION, useUnsavedWarning } from './unsaved';
+import { CONFLICT_MESSAGE, readConflict, saveError } from './revision';
+import { LEAVE_QUESTION, discardAllowed, useUnsavedWarning } from './unsaved';
 import {
   Button,
   Dot,
@@ -70,6 +71,11 @@ export default function SectionEditor<T>({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [save, setSave] = useState<SaveState>({ status: 'idle' });
+  // The mark of the content that this editor opened: null for a section with
+  // no row, and not set when the server gave none. Each save sends it, and the
+  // server refuses a save over content that another tab or window saved later.
+  const revision = useRef<string | null | undefined>(undefined);
+  const [conflict, setConflict] = useState<{ revision: string | undefined } | null>(null);
   const [togglingVisibility, setTogglingVisibility] = useState(false);
 
   // Below the split-view breakpoint the two halves become tabs; there is not
@@ -118,6 +124,9 @@ export default function SectionEditor<T>({
         setContent(merged);
         setBaseline(stable(merged));
         setRow({ is_visible: data?.is_visible, sort_order: data?.sort_order });
+        revision.current = typeof data?.revision === 'string' ? data.revision : null;
+        setConflict(null);
+        setSave({ status: 'idle' });
         setLoading(false);
       })
       .catch((error: Error) => {
@@ -154,26 +163,34 @@ export default function SectionEditor<T>({
     setLoadingHistory(false);
   }, [sectionKey]);
 
-  const handleSave = async () => {
+  // `over` is the mark of a newer version that the owner chose to replace.
+  const handleSave = async (over?: string) => {
     setSave({ status: 'saving' });
     try {
       const res = await fetch('/api/cms/sections', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ section_key: sectionKey, content }),
+        body: JSON.stringify({ section_key: sectionKey, content, base_revision: over ?? revision.current }),
       });
 
       // The previous version reported success unconditionally, so a rejected
       // write looked identical to a saved one.
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
-        const detail = Array.isArray(body?.details) ? `: ${body.details.join(', ')}` : '';
-        throw new Error(`${body?.error || `Save failed (${res.status})`}${detail}`);
+        const refused = readConflict(res.status, body);
+        if (refused) {
+          setConflict(refused);
+          setSave({ status: 'error', message: CONFLICT_MESSAGE });
+          return;
+        }
+        throw new Error(saveError(res.status, body));
       }
 
       // The server cleans what it stores. Show that text, not the text that was
       // sent, or the editor and the live page differ until the next reload.
       const saved = await res.json().catch(() => null);
+      revision.current = typeof saved?.revision === 'string' ? saved.revision : undefined;
+      setConflict(null);
       const stored = saved?.content
         ? migrateRef.current({ ...defaults.current, ...saved.content } as T)
         : content;
@@ -329,7 +346,18 @@ export default function SectionEditor<T>({
       <SaveBar
         dirty={dirty}
         state={save}
-        onSave={handleSave}
+        onSave={() => handleSave()}
+        conflict={
+          conflict
+            ? {
+                // The saved version takes the place of the work in this form.
+                onReload: () => {
+                  if (discardAllowed(dirty)) setAttempt((count) => count + 1);
+                },
+                onOverwrite: () => handleSave(conflict.revision),
+              }
+            : undefined
+        }
         onReset={() => {
           setContent(JSON.parse(baseline) as T);
           setSave({ status: 'idle' });

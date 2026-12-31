@@ -224,6 +224,27 @@ same form (the project buttons "Edit", "Add" and "Cancel", a tab that closes an
 editor) asks with `discardAllowed(dirty)`. Do not add a second `beforeunload`
 listener. Not covered: the Back button of the browser, and sign-out.
 
+**A save carries the mark of the version it started from** (`lib/revision.ts`).
+Two tabs can hold the same screen, and the second save once went over the first
+with no word. `GET` gives `revision`, the editor sends it back as
+`base_revision`, and the route writes only when the mark is still the current
+one: the test and the write are one SQL statement. If not, the answer is 409
+with `code: 'conflict'` and the current mark, nothing is written, and the cache
+is left alone. `SaveBar` then shows "Load saved version" and "Publish my
+version" in place of "Publish" (`conflict` prop); the second one sends the mark
+from the 409, so a third save in between is found too. Keep these true:
+
+- For a section the mark is `md5(content::text)`: of the content alone. The
+  order screen and the visibility switch also write that row, and they must not
+  stop a save of the text. For the settings it is the md5 of the whole row.
+- A request with no `base_revision` saves as before. A tab that was open during
+  a deploy sends none. `null` means "this section had no row".
+- The mark is not content. `SettingsForm` keeps it out of the form state, or it
+  would be sent back as a setting and would count as unsaved work.
+- Not covered: the project form, the badge screen and the order screen.
+
+`tests/two-tabs.test.tsx` holds the rule.
+
 ### Data access
 
 Two clients against the same database, by design:
@@ -310,8 +331,7 @@ renderer looks up, and fall back rather than erroring.
 **Empty is not the same as unset.** A default is for a field that was never
 saved. An empty list or text means that the owner cleared it, so the page leaves
 that block out (`??`, not `||` or `.length`). A field in an editor must change the
-page: `tests/cms-fields.test.tsx` covers the ones that once did not. A URL that is
-too long is an error; never cut one.
+page: `tests/cms-fields.test.tsx` covers the ones that once did not.
 
 - **What can be emptied:** each list, each link, and each body text (strapline,
   paragraph, introduction, eyebrow, biography). `validateSectionContent` keeps
@@ -329,6 +349,17 @@ too long is an error; never cut one.
   owner emptied in Settings.
 - The resume and the agent files keep `PERSON.email` when the contact address is
   empty: a resume needs an address. This is on purpose.
+
+**Over a limit is an error, never a cut.** A text, a list or a URL that is too
+long gives a 400 that names the field, its limit and its length ("Work
+experience 2, description must have max 1000 characters (now 1204)"). The server
+once cut it and answered "saved": the editor shows what it sent, so the loss
+showed only after the next load, and the saved SEO keywords ended in the middle
+of a word. Use `limitedText`, `limitedFields`, `limitedList` and `limitedWords`
+in `SecurityValidator`, and `text()` in the settings route. Do not shorten what
+the owner wrote with `substring` or `slice`. `tests/long-text.test.ts` holds each
+field with its limit; a new field with a limit goes in that table. The start
+values of the editors must pass the limits, and that file tests it.
 
 ## Conventions
 
