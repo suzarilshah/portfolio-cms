@@ -625,7 +625,7 @@ export default function SettingsForm() {
                             {uploadingField === 'seo_og_image' ? 'Uploading...' : 'Upload Image'}
                             <input type="file" className="sr-only" accept="image/*" onChange={(e) => handleFileUpload(e, 'seo_og_image')} disabled={uploadingField === 'seo_og_image'} />
                         </label>
-                        <p className="text-xs text-[var(--faint)]">Recommended 1200x630px for Facebook/LinkedIn/Twitter cards.</p>
+                        <p className="text-xs text-[var(--faint)]">Not in use. Each app shows the card that the site draws from your name, your job and your profile photo.</p>
                     </div>
                 </div>
                 <div className="w-32 h-[67px] rounded-[4px] bg-[var(--raised)] border border-[var(--line)] flex items-center justify-center overflow-hidden">

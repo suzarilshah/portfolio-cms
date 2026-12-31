@@ -73,7 +73,7 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/api/resume/download` | the PDF text or the resume file, in return for an email address |
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
 | `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
-| `/opengraph-image` | `app/opengraph-image.tsx`, the share picture; its words come from the CMS |
+| `/opengraph-image` | `app/opengraph-image.tsx` + `lib/share-card.tsx`, the share card; its words come from the CMS |
 | `/sitemap.xml`, `/robots.txt` | `lib/sitemap.ts` (IndexNow sends the same list after a save), `app/robots.ts` |
 | JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
 
@@ -123,6 +123,26 @@ motion and the Inter + JetBrains Mono pair are what make the site theirs.
 The design system is in `app/globals.css` and `tailwind.config.ts`. `/faq`,
 `/work/<slug>` and `/resume` share one quiet sub-page look (back link, display
 heading, rules).
+
+**The share card** (`/opengraph-image`, `lib/share-card.tsx`) is the picture that
+LinkedIn, X and chat apps show for a link. The owner chose it from an HTML proof:
+the home page as a card, with the name, the job, the first credentials, the
+second hero button and the profile photo. Keep these true:
+
+- Each word comes from the CMS, and a line with no saved text is left out. The
+  hero defaults are not used: a hidden hero claims no credential.
+- Each app gets this one card. `twitter:image` once held the saved "OG image"
+  (`seo_og_image`, a square logo) while the other apps got the card. That
+  setting is not read now; the field in Settings says so.
+- The renderer (Satori) draws flex boxes only and reads WOFF or TTF, not WOFF2.
+  The four font files are in `assets/fonts` (Latin letters only, no arrow), and
+  `outputFileTracingIncludes` in `next.config.js` puts them beside the function.
+- The photo is fetched by the server: from a host in `lib/images.ts` only, JPEG
+  or PNG, 4 MB at most, 4 seconds at most. If not, the card draws with no photo.
+- `SHARE_PHOTO_CROP` fits the photo that was saved when the card was made. Set
+  it again after a new profile photo.
+
+`tests/share-card.test.tsx` holds these rules and draws the real picture.
 
 **Resume mode** is the owner's idea, built as approved: a "Resume" button in the
 navbar (`Navigation.tsx`) opens `/resume`, a page with its own address, not a
