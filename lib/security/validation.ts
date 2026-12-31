@@ -76,6 +76,64 @@ export class SecurityValidator {
     return /^#[\w-]{1,60}$/.test(value) || this.isSafeHttpUrl(value);
   }
 
+  /**
+   * A text over its limit is an error, never a cut. The editor shows what it
+   * sent, so a cut text looks saved until the next load, and the live page
+   * shows less than the owner wrote. The count is of the text with no spaces at
+   * its ends.
+   */
+  private static limitedText(errors: string[], name: string, value: unknown, max: number): string {
+    const text = String(value).trim();
+    if (text.length > max) errors.push(`${name} must have max ${max} characters (now ${text.length})`);
+    return this.sanitizeHtml(text);
+  }
+
+  /** The text fields of one item of a list. `[field, limit, name in an error]`. */
+  private static limitedFields(
+    errors: string[],
+    name: string,
+    item: any,
+    fields: readonly (readonly [field: string, max: number, label?: string])[]
+  ): any {
+    const out: any = {};
+    for (const [field, max, label] of fields) {
+      if (item?.[field]) out[field] = this.limitedText(errors, `${name}, ${label ?? field}`, item[field], max);
+    }
+    return out;
+  }
+
+  /** A list over its limit is an error too: the items after the limit were once removed with no word. */
+  private static limitedList<T>(errors: string[], name: string, items: T[], most: number): T[] {
+    if (items.length > most) errors.push(`${name}: max ${most} (now ${items.length})`);
+    return items;
+  }
+
+  /**
+   * A list of short texts: tags, skills, phrases. An entry of spaces alone is
+   * left out. An entry over the limit is an error; it was once removed.
+   */
+  private static limitedWords(errors: string[], name: string, value: unknown[], each: number, most: number): string[] {
+    const items = value
+      .filter((item): item is string => typeof item === 'string')
+      .map((item) => item.trim())
+      .filter(Boolean);
+    this.limitedList(errors, name, items, most);
+    for (const item of items) {
+      if (item.length > each) errors.push(`${name}: "${item.slice(0, 30)}…" must have max ${each} characters`);
+    }
+    return items.map((item) => this.sanitizeHtml(item)).filter(Boolean);
+  }
+
+  /** An absolute http(s) address in its standard form, or nothing. */
+  private static httpLink(value: unknown): string | undefined {
+    try {
+      const url = new URL(String(value));
+      return ['http:', 'https:'].includes(url.protocol) ? url.toString() : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Optional project columns. The title is not here: a project must have one. */
   static readonly CLEARABLE_PROJECT_FIELDS = [
     'tagline',
@@ -141,19 +199,14 @@ export class SecurityValidator {
       if (!Array.isArray(data.impact)) {
         errors.push('Impact must be an array');
       } else {
-        sanitized.impact = data.impact
-          .slice(0, 12)
-          .map((item: any) => {
-            const metricRaw = typeof item?.metric === 'string' ? item.metric : '';
-            const valueRaw = typeof item?.value === 'string' ? item.value : '';
-
-            const metric = this.sanitizeHtml(metricRaw.trim()).slice(0, 80);
-            const value = this.sanitizeHtml(valueRaw.trim()).slice(0, 80);
-
-            return { metric, value };
-          })
-          .filter((item: any) => item.metric.length > 0 && item.value.length > 0)
-          .slice(0, 10); // Max 10 impact items
+        // A row with no metric or no value is not complete, and is left out.
+        const rows = data.impact
+          .map((item: any, index: number) => ({
+            metric: this.limitedText(errors, `Impact ${index + 1}, metric`, typeof item?.metric === 'string' ? item.metric : '', 80),
+            value: this.limitedText(errors, `Impact ${index + 1}, value`, typeof item?.value === 'string' ? item.value : '', 80),
+          }))
+          .filter((item: any) => item.metric.length > 0 && item.value.length > 0);
+        sanitized.impact = this.limitedList(errors, 'Impact', rows, 10);
       }
     }
 
@@ -162,10 +215,7 @@ export class SecurityValidator {
       if (!Array.isArray(data.technologies)) {
         errors.push('Technologies must be an array');
       } else {
-        sanitized.technologies = data.technologies
-          .filter((item: any) => typeof item === 'string' && item.length <= 100)
-          .map((item: string) => this.sanitizeHtml(item.trim()))
-          .slice(0, 20); // Max 20 technologies
+        sanitized.technologies = this.limitedWords(errors, 'Technologies', data.technologies, 100, 20);
       }
     }
 
@@ -334,82 +384,42 @@ export class SecurityValidator {
 
       // Handle nested arrays (like jobs in experience section)
       if (content.jobs && Array.isArray(content.jobs)) {
-        sanitized.jobs = content.jobs.slice(0, 20).map((job: any) => {
-          const sanitizedJob: any = {};
-          if (job.title) {
-            sanitizedJob.title = this.sanitizeHtml((job.title as string).trim().substring(0, 200));
-          }
-          if (job.role) {
-            sanitizedJob.role = this.sanitizeHtml((job.role as string).trim().substring(0, 200));
-          }
-          if (job.company) {
-            sanitizedJob.company = this.sanitizeHtml((job.company as string).trim().substring(0, 200));
-          }
-          if (job.description) {
-            sanitizedJob.description = this.sanitizeHtml((job.description as string).trim().substring(0, 1000));
-          }
-          if (job.period) {
-            sanitizedJob.period = this.sanitizeHtml((job.period as string).trim().substring(0, 100));
-          }
-          if (job.location) {
-            sanitizedJob.location = this.sanitizeHtml((job.location as string).trim().substring(0, 100));
-          }
-          if (job.tags && Array.isArray(job.tags)) {
-            sanitizedJob.tags = job.tags
-              .filter((tag: any) => typeof tag === 'string' && tag.length <= 50)
-              .map((tag: string) => this.sanitizeHtml(tag.trim()))
-              .slice(0, 10);
+        sanitized.jobs = this.limitedList(errors, 'Jobs', content.jobs, 20).map((job: any, index: number) => {
+          const name = `Job ${index + 1}`;
+          const sanitizedJob = this.limitedFields(errors, name, job, [
+            ['title', 200],
+            ['role', 200],
+            ['company', 200],
+            ['description', 1000],
+            ['period', 100],
+            ['location', 100],
+          ]);
+          if (Array.isArray(job?.tags)) {
+            sanitizedJob.tags = this.limitedWords(errors, `${name}, tags`, job.tags, 50, 10);
           }
           return sanitizedJob;
         });
       }
 
-      // Handle items array (for awards section)
+      // Handle items array (for the awards and education sections)
       if (content.items && Array.isArray(content.items)) {
-        sanitized.items = content.items.slice(0, 20).map((item: any) => {
-          const sanitizedItem: any = {};
-          if (item.title) {
-            sanitizedItem.title = this.sanitizeHtml((item.title as string).trim().substring(0, 200));
-          }
-          if (item.issuer) {
-            sanitizedItem.issuer = this.sanitizeHtml((item.issuer as string).trim().substring(0, 200));
-          }
-          if (item.year) {
-            sanitizedItem.year = this.sanitizeHtml((item.year as string).trim().substring(0, 20));
-          }
-          if (item.description) {
-            sanitizedItem.description = this.sanitizeHtml((item.description as string).trim().substring(0, 1000));
-          }
-          // Education fields
-          if (item.degree) {
-            sanitizedItem.degree = this.sanitizeHtml((item.degree as string).trim().substring(0, 200));
-          }
-          if (item.institution) {
-            sanitizedItem.institution = this.sanitizeHtml((item.institution as string).trim().substring(0, 200));
-          }
-          if (item.period) {
-            sanitizedItem.period = this.sanitizeHtml((item.period as string).trim().substring(0, 100));
-          }
-          if (item.specialization) {
-            sanitizedItem.specialization = this.sanitizeHtml((item.specialization as string).trim().substring(0, 200));
-          }
-          if (item.details) {
-            sanitizedItem.details = this.sanitizeHtml((item.details as string).trim().substring(0, 1000));
-          }
-          // Common fields
-          if (item.icon) {
-            sanitizedItem.icon = this.sanitizeHtml((item.icon as string).trim().substring(0, 50));
-          }
-          if (item.link) {
-             try {
-                const url = new URL(item.link);
-                if (['http:', 'https:'].includes(url.protocol)) {
-                    sanitizedItem.link = url.toString();
-                }
-             } catch {
-                // invalid link, ignore or strip
-             }
-          }
+        sanitized.items = this.limitedList(errors, 'Items', content.items, 20).map((item: any, index: number) => {
+          const sanitizedItem = this.limitedFields(errors, `Item ${index + 1}`, item, [
+            ['title', 200],
+            ['issuer', 200],
+            ['year', 20],
+            ['description', 1000],
+            // Education fields
+            ['degree', 200],
+            ['institution', 200],
+            ['period', 100],
+            ['specialization', 200],
+            ['details', 1000],
+            // Common fields
+            ['icon', 50],
+          ]);
+          const link = this.httpLink(item?.link);
+          if (link) sanitizedItem.link = link;
           return sanitizedItem;
         });
       }
@@ -508,10 +518,7 @@ export class SecurityValidator {
 
       // Handle skills array (for about section)
       if (content.skills && Array.isArray(content.skills)) {
-        sanitized.skills = content.skills
-          .filter((item: any) => typeof item === 'string' && item.length <= 50)
-          .map((item: string) => this.sanitizeHtml(item.trim()))
-          .slice(0, 50); // Max 50 skills
+        sanitized.skills = this.limitedWords(errors, 'Skills', content.skills, 50, 50);
       }
 
       // The pull quote beside the About portrait.
@@ -520,12 +527,10 @@ export class SecurityValidator {
         // An empty text is kept: it says "hide the quote", where no quote at
         // all means the default one.
         if (typeof content.quote.text === 'string') {
-          quote.text = this.sanitizeHtml(content.quote.text.trim().substring(0, 300));
+          quote.text = this.limitedText(errors, 'Quote', content.quote.text, 300);
         }
         if (quote.text && content.quote.attribution) {
-          quote.attribution = this.sanitizeHtml(
-            String(content.quote.attribution).trim().substring(0, 200)
-          );
+          quote.attribution = this.limitedText(errors, 'Quote attribution', content.quote.attribution, 200);
         }
         if ('text' in quote) sanitized.quote = quote;
       }
@@ -533,98 +538,83 @@ export class SecurityValidator {
       // "Beyond tech" interests. `icon` is a closed set the renderer looks up,
       // so an unknown name falls back.
       if (content.interests && Array.isArray(content.interests)) {
-        sanitized.interests = content.interests
-          .slice(0, 6)
-          .map((item: any) => {
-            const out: any = {};
-            if (item?.label) {
-              out.label = this.sanitizeHtml(String(item.label).trim().substring(0, 40));
-            }
-            out.icon = interestIcon(item?.icon);
-            return out;
-          })
-          .filter((item: any) => item.label);
+        sanitized.interests = this.limitedList(
+          errors,
+          'Interests',
+          content.interests
+            .map((item: any, index: number) => {
+              const out: any = {};
+              if (item?.label) out.label = this.limitedText(errors, `Interest ${index + 1}`, item.label, 40);
+              out.icon = interestIcon(item?.icon);
+              return out;
+            })
+            .filter((item: any) => item.label),
+          6
+        );
       }
 
       // Handle Community Section Arrays
       if (content.communityEvents && Array.isArray(content.communityEvents)) {
-        sanitized.communityEvents = content.communityEvents.slice(0, 50).map((item: any) => {
-            const sanitizedItem: any = {};
-            if (item.title) sanitizedItem.title = this.sanitizeHtml((item.title as string).trim().substring(0, 200));
-            if (item.date) sanitizedItem.date = this.sanitizeHtml((item.date as string).trim().substring(0, 100));
-            if (item.role) sanitizedItem.role = this.sanitizeHtml((item.role as string).trim().substring(0, 100));
-            if (item.topic) sanitizedItem.topic = this.sanitizeHtml((item.topic as string).trim().substring(0, 500));
-            if (item.venue) sanitizedItem.venue = this.sanitizeHtml((item.venue as string).trim().substring(0, 200));
-            if (item.type) sanitizedItem.type = this.sanitizeHtml((item.type as string).trim().substring(0, 50));
-            if (item.link) {
-                try {
-                    const url = new URL(item.link);
-                    if (['http:', 'https:'].includes(url.protocol)) sanitizedItem.link = url.toString();
-                } catch {}
-            }
-            if (item.id) sanitizedItem.id = item.id; // Preserve ID
+        sanitized.communityEvents = this.limitedList(errors, 'Community events', content.communityEvents, 50).map(
+          (item: any, index: number) => {
+            const sanitizedItem = this.limitedFields(errors, `Community event ${index + 1}`, item, [
+              ['title', 200],
+              ['date', 100],
+              ['role', 100],
+              ['topic', 500],
+              ['venue', 200],
+              ['type', 50],
+            ]);
+            const link = this.httpLink(item?.link);
+            if (link) sanitizedItem.link = link;
+            if (item?.id) sanitizedItem.id = item.id; // Preserve ID
             return sanitizedItem;
-        });
+          }
+        );
       }
 
       if (content.pastEvents && Array.isArray(content.pastEvents)) {
-        sanitized.pastEvents = content.pastEvents.slice(0, 100).map((item: any) => {
-            const sanitizedItem: any = {};
-            if (item.title) sanitizedItem.title = this.sanitizeHtml((item.title as string).trim().substring(0, 200));
-            if (item.date) sanitizedItem.date = this.sanitizeHtml((item.date as string).trim().substring(0, 100));
-            return sanitizedItem;
-        });
+        sanitized.pastEvents = this.limitedList(errors, 'Past events', content.pastEvents, 100).map(
+          (item: any, index: number) =>
+            this.limitedFields(errors, `Past event ${index + 1}`, item, [
+              ['title', 200],
+              ['date', 100],
+            ])
+        );
       }
 
       if (content.mlsaInvolvements && Array.isArray(content.mlsaInvolvements)) {
-        sanitized.mlsaInvolvements = content.mlsaInvolvements.slice(0, 50).map((item: any) => {
-            const sanitizedItem: any = {};
-            if (item.title) sanitizedItem.title = this.sanitizeHtml((item.title as string).trim().substring(0, 200));
-            if (item.date) sanitizedItem.date = this.sanitizeHtml((item.date as string).trim().substring(0, 100));
-            if (item.type) sanitizedItem.type = this.sanitizeHtml((item.type as string).trim().substring(0, 50));
-            if (item.link) {
-                try {
-                    const url = new URL(item.link);
-                    if (['http:', 'https:'].includes(url.protocol)) sanitizedItem.link = url.toString();
-                } catch {}
-            }
+        sanitized.mlsaInvolvements = this.limitedList(errors, 'MLSA involvements', content.mlsaInvolvements, 50).map(
+          (item: any, index: number) => {
+            const sanitizedItem = this.limitedFields(errors, `MLSA involvement ${index + 1}`, item, [
+              ['title', 200],
+              ['date', 100],
+              ['type', 50],
+            ]);
+            const link = this.httpLink(item?.link);
+            if (link) sanitizedItem.link = link;
             return sanitizedItem;
-        });
+          }
+        );
       }
 
       // Handle Publications Section Arrays (articles and journals)
+      const publication = (name: string) => (item: any, index: number) => {
+        const sanitizedItem = this.limitedFields(errors, `${name} ${index + 1}`, item, [
+          ['title', 500],
+          ['publisher', 200],
+          ['date', 50],
+          ['doi', 100, 'DOI'],
+        ]);
+        const link = this.httpLink(item?.link);
+        if (link) sanitizedItem.link = link;
+        return sanitizedItem;
+      };
       if (content.articles && Array.isArray(content.articles)) {
-        sanitized.articles = content.articles.slice(0, 50).map((item: any) => {
-            const sanitizedItem: any = {};
-            if (item.title) sanitizedItem.title = this.sanitizeHtml((item.title as string).trim().substring(0, 500));
-            if (item.publisher) sanitizedItem.publisher = this.sanitizeHtml((item.publisher as string).trim().substring(0, 200));
-            if (item.date) sanitizedItem.date = this.sanitizeHtml((item.date as string).trim().substring(0, 50));
-            if (item.link) {
-                try {
-                    const url = new URL(item.link);
-                    if (['http:', 'https:'].includes(url.protocol)) sanitizedItem.link = url.toString();
-                } catch {}
-            }
-            if (item.doi) sanitizedItem.doi = this.sanitizeHtml((item.doi as string).trim().substring(0, 100));
-            return sanitizedItem;
-        });
+        sanitized.articles = this.limitedList(errors, 'Articles', content.articles, 50).map(publication('Article'));
       }
-
       if (content.journals && Array.isArray(content.journals)) {
-        sanitized.journals = content.journals.slice(0, 50).map((item: any) => {
-            const sanitizedItem: any = {};
-            if (item.title) sanitizedItem.title = this.sanitizeHtml((item.title as string).trim().substring(0, 500));
-            if (item.publisher) sanitizedItem.publisher = this.sanitizeHtml((item.publisher as string).trim().substring(0, 200));
-            if (item.date) sanitizedItem.date = this.sanitizeHtml((item.date as string).trim().substring(0, 50));
-            if (item.link) {
-                try {
-                    const url = new URL(item.link);
-                    if (['http:', 'https:'].includes(url.protocol)) sanitizedItem.link = url.toString();
-                } catch {}
-            }
-            if (item.doi) sanitizedItem.doi = this.sanitizeHtml((item.doi as string).trim().substring(0, 100));
-            return sanitizedItem;
-        });
+        sanitized.journals = this.limitedList(errors, 'Journals', content.journals, 50).map(publication('Journal'));
       }
 
       // Handle Blog Settings (nested in publications)
@@ -648,11 +638,7 @@ export class SecurityValidator {
       optionalText('subheadline', 'Subheadline', 300);
 
       if (content.typing_phrases && Array.isArray(content.typing_phrases)) {
-        sanitized.typing_phrases = content.typing_phrases
-          .filter((item: any) => typeof item === 'string' && item.length <= 100)
-          .map((item: string) => this.sanitizeHtml(item.trim()))
-          .filter(Boolean)
-          .slice(0, 20); // Max 20 phrases
+        sanitized.typing_phrases = this.limitedWords(errors, 'Typing phrases', content.typing_phrases, 100, 20);
       }
 
       // One fixed line under the headline, which replaced the typewriter.
@@ -667,30 +653,29 @@ export class SecurityValidator {
       // Credentials are the hero's proof, so a bad URL here is worse than a
       // missing one: a dead verification link undermines the claim it backs.
       if (content.credentials && Array.isArray(content.credentials)) {
-        sanitized.credentials = content.credentials
-          .slice(0, 4)
-          .map((credential: any) => {
-            const out: any = {};
-            if (credential?.label) {
-              out.label = this.sanitizeHtml(String(credential.label).trim().substring(0, 60));
-            }
-            if (credential?.issuer) {
-              out.issuer = this.sanitizeHtml(String(credential.issuer).trim().substring(0, 60));
-            }
-            if (credential?.since) {
-              out.since = this.sanitizeHtml(String(credential.since).trim().substring(0, 20));
-            }
-            if (credential?.url && this.isSafeHttpUrl(credential.url)) {
-              const url = String(credential.url).trim();
-              if (url.length > this.MAX_URL_LENGTH) {
-                errors.push(`The link of "${out.label || 'a credential'}" must have max ${this.MAX_URL_LENGTH} characters`);
-              } else {
-                out.url = url;
+        sanitized.credentials = this.limitedList(
+          errors,
+          'Credentials',
+          content.credentials
+            .map((credential: any, index: number) => {
+              const out = this.limitedFields(errors, `Credential ${index + 1}`, credential, [
+                ['label', 60, 'name'],
+                ['issuer', 60],
+                ['since', 20],
+              ]);
+              if (credential?.url && this.isSafeHttpUrl(credential.url)) {
+                const url = String(credential.url).trim();
+                if (url.length > this.MAX_URL_LENGTH) {
+                  errors.push(`The link of "${out.label || 'a credential'}" must have max ${this.MAX_URL_LENGTH} characters`);
+                } else {
+                  out.url = url;
+                }
               }
-            }
-            return out;
-          })
-          .filter((credential: any) => credential.label);
+              return out;
+            })
+            .filter((credential: any) => credential.label),
+          4
+        );
       }
 
       for (const key of ['primary_cta', 'secondary_cta'] as const) {
@@ -698,7 +683,8 @@ export class SecurityValidator {
         if (cta && typeof cta === 'object') {
           const out: any = {};
           if (cta.label) {
-            out.label = this.sanitizeHtml(String(cta.label).trim().substring(0, 60));
+            const button = key === 'primary_cta' ? 'Primary button' : 'Secondary button';
+            out.label = this.limitedText(errors, `${button}, label`, cta.label, 60);
           }
           // Same-page anchors and absolute http(s) only. A CTA is the most
           // clicked thing on the page; it must not become a javascript: sink.
@@ -724,62 +710,54 @@ export class SecurityValidator {
 
       // Handle Work Experience array (for experience section)
       if (content.work_experience && Array.isArray(content.work_experience)) {
-        sanitized.work_experience = content.work_experience.slice(0, 20).map((job: any) => {
-          const sanitizedJob: any = {};
-          if (job.company) sanitizedJob.company = this.sanitizeHtml((job.company as string).trim().substring(0, 200));
-          if (job.role) sanitizedJob.role = this.sanitizeHtml((job.role as string).trim().substring(0, 200));
-          if (job.period) sanitizedJob.period = this.sanitizeHtml((job.period as string).trim().substring(0, 100));
-          if (job.location) sanitizedJob.location = this.sanitizeHtml((job.location as string).trim().substring(0, 100));
-          if (job.description) sanitizedJob.description = this.sanitizeHtml((job.description as string).trim().substring(0, 1000));
-          if (job.type) sanitizedJob.type = this.sanitizeHtml((job.type as string).trim().substring(0, 50));
-          if (job.tags && Array.isArray(job.tags)) {
-            sanitizedJob.tags = job.tags
-              .filter((tag: any) => typeof tag === 'string' && tag.length <= 50)
-              .map((tag: string) => this.sanitizeHtml(tag.trim()))
-              .slice(0, 10);
+        sanitized.work_experience = this.limitedList(errors, 'Work experience', content.work_experience, 20).map(
+          (job: any, index: number) => {
+            const name = `Work experience ${index + 1}`;
+            const sanitizedJob = this.limitedFields(errors, name, job, [
+              ['company', 200],
+              ['role', 200],
+              ['period', 100],
+              ['location', 100],
+              ['description', 1000],
+              ['type', 50],
+            ]);
+            if (Array.isArray(job?.tags)) {
+              sanitizedJob.tags = this.limitedWords(errors, `${name}, tags`, job.tags, 50, 10);
+            }
+            return sanitizedJob;
           }
-          return sanitizedJob;
-        });
+        );
       }
 
       // Handle Project Management array (for experience section)
       if (content.project_management && Array.isArray(content.project_management)) {
-        sanitized.project_management = content.project_management.slice(0, 20).map((pm: any) => {
-          const sanitizedPM: any = {};
-          if (pm.company) sanitizedPM.company = this.sanitizeHtml((pm.company as string).trim().substring(0, 200));
-          if (pm.role) sanitizedPM.role = this.sanitizeHtml((pm.role as string).trim().substring(0, 200));
-          if (pm.period) sanitizedPM.period = this.sanitizeHtml((pm.period as string).trim().substring(0, 100));
-          if (pm.location) sanitizedPM.location = this.sanitizeHtml((pm.location as string).trim().substring(0, 100));
-          if (pm.description) sanitizedPM.description = this.sanitizeHtml((pm.description as string).trim().substring(0, 1000));
-          if (pm.type) sanitizedPM.type = this.sanitizeHtml((pm.type as string).trim().substring(0, 50));
-          if (pm.team_size) sanitizedPM.team_size = this.sanitizeHtml((pm.team_size as string).trim().substring(0, 50));
-          if (pm.budget) sanitizedPM.budget = this.sanitizeHtml((pm.budget as string).trim().substring(0, 50));
-          if (pm.methodologies && Array.isArray(pm.methodologies)) {
-            sanitizedPM.methodologies = pm.methodologies
-              .filter((m: any) => typeof m === 'string' && m.length <= 50)
-              .map((m: string) => this.sanitizeHtml(m.trim()))
-              .slice(0, 10);
+        sanitized.project_management = this.limitedList(errors, 'Project management', content.project_management, 20).map(
+          (pm: any, index: number) => {
+            const name = `Project management ${index + 1}`;
+            const sanitizedPM = this.limitedFields(errors, name, pm, [
+              ['company', 200],
+              ['role', 200],
+              ['period', 100],
+              ['location', 100],
+              ['description', 1000],
+              ['type', 50],
+              ['team_size', 50, 'team size'],
+              ['budget', 50],
+            ]);
+            // [the field, the longest entry, the most entries, its name in an error]
+            for (const [field, each, most, label] of [
+              ['methodologies', 50, 10, 'methodologies'],
+              ['tools', 50, 20, 'tools'],
+              ['key_achievements', 200, 10, 'key achievements'],
+              ['tags', 50, 10, 'tags'],
+            ] as const) {
+              if (Array.isArray(pm?.[field])) {
+                sanitizedPM[field] = this.limitedWords(errors, `${name}, ${label}`, pm[field], each, most);
+              }
+            }
+            return sanitizedPM;
           }
-          if (pm.tools && Array.isArray(pm.tools)) {
-            sanitizedPM.tools = pm.tools
-              .filter((t: any) => typeof t === 'string' && t.length <= 50)
-              .map((t: string) => this.sanitizeHtml(t.trim()))
-              .slice(0, 20);
-          }
-          if (pm.key_achievements && Array.isArray(pm.key_achievements)) {
-            sanitizedPM.key_achievements = pm.key_achievements
-              .filter((a: any) => typeof a === 'string' && a.length <= 200)
-              .map((a: string) => this.sanitizeHtml(a.trim()))
-              .slice(0, 10);
-          }
-          if (pm.tags && Array.isArray(pm.tags)) {
-            sanitizedPM.tags = pm.tags
-              .filter((tag: any) => typeof tag === 'string' && tag.length <= 50)
-              .map((tag: string) => this.sanitizeHtml(tag.trim()))
-              .slice(0, 10);
-          }
-          return sanitizedPM;
-        });
+        );
       }
 
       // Handle Experience section visual toggles
@@ -799,7 +777,7 @@ export class SecurityValidator {
       // Contact section. An empty value is kept: it hides that line, where no
       // value at all means the default one.
       if (typeof content.email === 'string') {
-        sanitized.email = this.sanitizeHtml(content.email.trim().substring(0, 200));
+        sanitized.email = this.limitedText(errors, 'Email', content.email, 200);
       }
       for (const key of ['bookingUrl', 'linkedin', 'github', 'twitter', 'website'] as const) {
         if (typeof content[key] !== 'string') continue;
@@ -817,29 +795,28 @@ export class SecurityValidator {
       // `color` are closed sets because the renderer looks them up in a map.
       // An empty eyebrow or introduction is kept, as the texts above.
       if (typeof content.eyebrow === 'string') {
-        sanitized.eyebrow = this.sanitizeHtml(content.eyebrow.trim().substring(0, 100));
+        sanitized.eyebrow = this.limitedText(errors, 'Eyebrow', content.eyebrow, 100);
       }
       if (content.heading) {
-        sanitized.heading = this.sanitizeHtml(String(content.heading).trim().substring(0, 200));
+        sanitized.heading = this.limitedText(errors, 'Heading', content.heading, 200);
       }
       if (typeof content.intro === 'string') {
-        sanitized.intro = this.sanitizeHtml(content.intro.trim().substring(0, 1000));
+        sanitized.intro = this.limitedText(errors, 'Introduction', content.intro, 1000);
       }
       if (content.categories && Array.isArray(content.categories)) {
         const allowedIcons = ['cloud', 'container', 'blocks', 'workflow', 'code', 'database', 'terminal', 'award'];
         const allowedColors = ['primary', 'indigo', 'violet', 'emerald'];
 
-        sanitized.categories = content.categories.slice(0, 12).map((category: any) => ({
-          title: this.sanitizeHtml(String(category?.title || '').trim().substring(0, 100)),
-          icon: allowedIcons.includes(category?.icon) ? category.icon : 'cloud',
-          color: allowedColors.includes(category?.color) ? category.color : 'primary',
-          skills: Array.isArray(category?.skills)
-            ? category.skills
-                .filter((skill: any) => typeof skill === 'string' && skill.trim().length > 0 && skill.length <= 60)
-                .map((skill: string) => this.sanitizeHtml(skill.trim()))
-                .slice(0, 20)
-            : [],
-        }));
+        sanitized.categories = this.limitedList(errors, 'Categories', content.categories, 12).map(
+          (category: any, index: number) => ({
+            title: this.limitedText(errors, `Category ${index + 1}, title`, category?.title || '', 100),
+            icon: allowedIcons.includes(category?.icon) ? category.icon : 'cloud',
+            color: allowedColors.includes(category?.color) ? category.color : 'primary',
+            skills: Array.isArray(category?.skills)
+              ? this.limitedWords(errors, `Category ${index + 1}, skills`, category.skills, 60, 20)
+              : [],
+          })
+        );
       }
 
     } else {

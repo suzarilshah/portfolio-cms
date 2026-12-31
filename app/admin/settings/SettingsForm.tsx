@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { useUnsavedWarning } from '../components/unsaved';
+import { readConflict } from '../components/revision';
+import { discardAllowed, useUnsavedWarning } from '../components/unsaved';
 import { uploadPortfolioFile } from '@/lib/upload-client';
 import { Save, Loader2, Image as ImageIcon, User, Globe, Palette, Upload, FileText, Search, Grid3X3, Layers, Compass, Link2, Plus, Trash2 } from 'lucide-react';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
@@ -274,6 +275,12 @@ export default function SettingsForm() {
   const dirty = baseline !== '' && JSON.stringify(settings) !== baseline;
   useUnsavedWarning(dirty);
 
+  // The mark of the settings row that this form opened. Each save sends it, and
+  // the server refuses a save over settings that another tab or window saved
+  // later. It is not a setting, so it stays out of the form state.
+  const revision = useRef<string | undefined>(undefined);
+  const [conflict, setConflict] = useState<{ revision: string | undefined } | null>(null);
+
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
@@ -286,8 +293,12 @@ export default function SettingsForm() {
       })
       .then((data) => {
         if (cancelled) return;
+        const { revision: mark, ...saved } = data;
+        revision.current = typeof mark === 'string' ? mark : undefined;
+        setConflict(null);
+        setSaveError('');
         loaded.current = true;
-        setSettings((prev) => ({ ...prev, ...data }));
+        setSettings((prev) => ({ ...prev, ...saved }));
         setLoading(false);
       })
       .catch((error: Error) => {
@@ -309,20 +320,31 @@ export default function SettingsForm() {
     }
   };
 
-  const saveSettings = async (payload?: any) => {
+  // `over` is the mark of newer settings that the owner chose to replace.
+  const saveSettings = async (payload?: any, over?: string) => {
     try {
       setSaving(true);
       setSaveError('');
-      const sent = JSON.stringify(payload || settings);
+      const data = payload || settings;
+      const sent = JSON.stringify(data);
       const res = await fetch('/api/cms/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: sent
+        body: JSON.stringify({ ...data, base_revision: over ?? revision.current })
       });
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
+        const refused = readConflict(res.status, err);
+        if (refused) {
+          setConflict(refused);
+          setSaveError('Another tab or window saved newer settings.');
+          return;
+        }
         throw new Error(err.error || 'Failed to save settings');
       }
+      const stored = await res.json().catch(() => null);
+      revision.current = typeof stored?.revision === 'string' ? stored.revision : undefined;
+      setConflict(null);
       // What was sent is saved. Text typed during the save is still unsaved.
       setBaseline(sent);
       setSavedAt(new Date());
@@ -804,6 +826,30 @@ export default function SettingsForm() {
               Saved {savedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
             </p>
           )}
+          {conflict ? (
+            // The plain button would only be refused again. The owner chooses.
+            <>
+              <Button
+                type="button"
+                disabled={saving}
+                onClick={() => {
+                  if (discardAllowed(dirty)) setAttempt((count) => count + 1);
+                }}
+              >
+                Load saved settings
+              </Button>
+              <Button
+                type="button"
+                variant="primary"
+                loading={saving}
+                onClick={() =>
+                  saveSettings(undefined, conflict.revision).catch((error: Error) => setSaveError(error.message))
+                }
+              >
+                Save my settings
+              </Button>
+            </>
+          ) : (
           <button 
             type="submit" 
             disabled={saving}
@@ -812,6 +858,7 @@ export default function SettingsForm() {
             {saving ? <Loader2 size={18} className="animate-spin" /> : <Save size={18} />}
             {saving ? 'Saving Configuration...' : 'Save Global Settings'}
           </button>
+          )}
       </div>
     </form>
   );
