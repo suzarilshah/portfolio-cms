@@ -60,6 +60,14 @@ describe('hero fields', () => {
     expect(html(<HeroSection content={{ typing_phrases }} />)).toContain('<span class="sr-only">Architect</span>');
     expect(html(<HeroSection content={{ typing_phrases: [''] }} />)).not.toContain('typing-cursor');
   });
+
+  it('say the name once in the main heading', () => {
+    const hidden = '<span class="sr-only">Muhammad Suzaril Shah: </span>';
+    expect(html(<HeroSection content={{ headline: 'Cloud and AI Solutions' }} />)).toContain(hidden + 'Cloud and AI Solutions</h1>');
+    for (const headline of ['Suzaril Shah, Cloud and AI Engineer', 'I am SUZARILSHAH', 'Muhammad Suzaril Shah builds']) {
+      expect(html(<HeroSection content={{ headline }} />)).not.toContain(hidden);
+    }
+  });
 });
 
 describe('about fields', () => {
@@ -73,6 +81,18 @@ describe('about fields', () => {
     expect(content).toEqual({ skills: [], interests: [], quote: { text: '' } });
     const page = html(<AboutSection content={content} />);
     for (const text of ['Technical Expertise', 'Beyond Tech', '&quot;', 'Someone']) expect(page).not.toContain(text);
+  });
+
+  it('show the saved benefits above the skills, and no block for none', () => {
+    const content = saved('about', { benefits: [{ title: 'One engineer.', text: 'Three clouds.' }, { title: ' ', text: '' }] });
+    expect(content.benefits).toEqual([{ title: 'One engineer.', text: 'Three clouds.' }]);
+    const page = html(<AboutSection content={content} />);
+    expect(page).toContain('<strong class="font-semibold text-slate-900">One engineer.</strong> Three clouds.');
+    expect(page.indexOf('What you get')).toBeLessThan(page.indexOf('Technical Expertise'));
+
+    expect(html(<AboutSection content={{}} />)).not.toContain('What you get');
+    expect(saved('about', { benefits: [] })).toEqual({ benefits: [] });
+    expect(html(<AboutSection content={{ benefits: [] }} />)).not.toContain('What you get');
   });
 
   it('draw a different icon for each choice in the editor', () => {

@@ -72,6 +72,8 @@ const TEXTS: [string, string, number, RegExp, object?][] = [
   ['about', 'quote.text', 300, /Quote/],
   ['about', 'quote.attribution', 200, /Quote attribution/, { quote: { text: 'Words' } }],
   ['about', 'interests.0.label', 40, /Interest 1/],
+  ['about', 'benefits.0.title', 80, /Benefit 1, title/],
+  ['about', 'benefits.0.text', 240, /Benefit 1, text/],
   ['community', 'communityEvents.0.title', 200, /Community event 1, title/],
   ['community', 'communityEvents.0.date', 100, /Community event 1, date/],
   ['community', 'communityEvents.0.role', 100, /Community event 1, role/],
@@ -147,6 +149,7 @@ const LISTS: [string, string, number, RegExp, unknown][] = [
   ['publications', 'journals', 50, /Journals: max 50/, { title: 'A' }],
   ['hero', 'credentials', 4, /Credentials: max 4/, { label: 'A' }],
   ['about', 'interests', 6, /Interests: max 6/, { label: 'A' }],
+  ['about', 'benefits', 4, /Benefits: max 4/, { title: 'A' }],
   ['skills', 'categories', 12, /Categories: max 12/, { title: 'A', skills: [] }],
 ];
 

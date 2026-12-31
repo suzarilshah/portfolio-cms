@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowRight, Download, ExternalLink } from 'lucide-react';
-import { PERSON } from '@/lib/site';
+import { namesOwner, PERSON } from '@/lib/site';
 import EmailCaptureModal from '@/components/EmailCaptureModal';
 import TypingEffect from '@/components/TypingEffect';
 import Marquee from '@/components/motion/Marquee';
@@ -159,8 +159,9 @@ export default function HeroSection({ content, settings }: { content?: HeroConte
           >
             <h1 className="font-display text-3xl sm:text-4xl md:text-6xl lg:text-7xl xl:text-8xl font-bold tracking-tight text-slate-900 leading-[1.1]">
               {/* Says whose page this is, to a screen reader or a crawler that
-                  reads the heading without the rest of the page. */}
-              <span className="sr-only">{PERSON.name}: </span>
+                  reads the heading without the rest of the page. A headline
+                  that shows the name needs no second one. */}
+              {!namesOwner(headline) && <span className="sr-only">{PERSON.name}: </span>}
               {headline}
             </h1>
             {typingPhrases.length > 0 && (
