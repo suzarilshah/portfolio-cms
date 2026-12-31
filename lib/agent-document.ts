@@ -4,7 +4,7 @@ import { activeCertifications } from '@/lib/badges';
 import { BLOG_URL } from '@/lib/blog';
 import { allRoles, buildFaq, contactEmail, faqToMarkdown, isCurrent, ownerName } from '@/lib/faq';
 import { RESUME_URL, buildResumeView, type ResumeView } from '@/lib/resume-view';
-import { mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
+import { entityProfiles, PERSON, SITE_URL } from '@/lib/site';
 import { siteSummary } from '@/lib/summary';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
@@ -109,7 +109,7 @@ export async function buildIndexDocument(): Promise<string> {
     '',
     '## Profiles',
     '',
-    ...mergeProfiles(settings.identity?.same_as).map(
+    ...entityProfiles(settings.identity?.same_as).map(
       (url) => `- [${new URL(url).hostname.replace(/^www\./, '')}](${url})`
     ),
     '',

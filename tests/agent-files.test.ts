@@ -4,7 +4,7 @@ import { activeCertifications, parseBadge } from '@/lib/badges';
 import { buildFaq, faqToMarkdown } from '@/lib/faq';
 import { buildFeed } from '@/lib/feed';
 import { buildResume, yearRange } from '@/lib/resume';
-import { mergeProfiles, PERSON } from '@/lib/site';
+import { entityProfiles, mergeProfiles, PERSON } from '@/lib/site';
 import { normalizeProject } from '@/lib/projects';
 import { PUBLIC_PATHS } from '@/lib/publish';
 import { canOptimise } from '@/lib/images';
@@ -148,5 +148,23 @@ describe('siteSummary', () => {
   it('stays short enough for a search result', () => {
     const content = { hero: { credentials: [{ label: 'x'.repeat(90) }] }, about: { skills: ['y'.repeat(90)] } };
     expect(siteSummary(settings, content).length).toBeLessThanOrEqual(201);
+  });
+});
+
+describe('name and profile data for search engines', () => {
+  it('lists every spelling of the name that people search', () => {
+    for (const name of ['Suzaril Shah', 'Suzarilshah', 'Muhammad Suzarilshah bin Zakaria', 'Muhammad Suzaril Shah bin Zakaria']) {
+      expect(PERSON.alternateNames).toContain(name);
+    }
+  });
+
+  it('joins the search-only profiles to the shown ones, with no copy', () => {
+    const all = entityProfiles(['https://youtube.com/@suzarilshah/']);
+    expect(all.filter((url) => url.includes('youtube.com'))).toHaveLength(1);
+    expect(all).toEqual(expect.arrayContaining(['https://www.docker.com/contributors/suzarilshah/', 'https://github.com/suzarilshah']));
+  });
+
+  it('keeps the search-only profiles off the resume list', () => {
+    expect(mergeProfiles([])).toEqual([...PERSON.sameAs]);
   });
 });
