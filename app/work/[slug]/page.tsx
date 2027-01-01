@@ -7,6 +7,7 @@ import CmsImage from '@/components/CmsImage';
 import { copyrightYear } from '@/lib/dates';
 import { findProject, projectPath, projectSlug } from '@/lib/projects';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
+import { loadShareWords, shareTags } from '@/lib/share-meta';
 import { projectJsonLd } from '@/lib/seo/project';
 import { PERSON, SITE_URL } from '@/lib/site';
 import { getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
@@ -37,19 +38,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     description,
     keywords: project.technologies,
     alternates: { canonical: url },
-    openGraph: {
+    ...shareTags({
+      words: await loadShareWords(),
       title: `${project.title} | ${PERSON.name}`,
       description,
       url,
       type: 'article',
-      images: image ? [{ url: image, alt: `Screenshot of ${project.title}` }] : ['/opengraph-image'],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title: `${project.title} | ${PERSON.name}`,
-      description,
-      ...(image ? { images: [image] } : {}),
-    },
+      picture: image ? { url: image, alt: `Screenshot of ${project.title}` } : undefined,
+    }),
   };
 }
 

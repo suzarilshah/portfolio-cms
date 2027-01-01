@@ -6,6 +6,8 @@ import { getBadges, getLastModified, getSettings, getVisibleContent } from '@/li
 import { StructuredData } from '@/components/StructuredData';
 import { DeferredAnalytics } from '@/lib/analytics';
 import { validSiteId } from '@/lib/seo/site-ids';
+import { shareWords } from '@/lib/share-card';
+import { shareTags } from '@/lib/share-meta';
 import { SITE_URL, PERSON } from '@/lib/site';
 import BackgroundPattern from "./components/BackgroundPattern";
 import OfflineIndicator from "./components/OfflineIndicator";
@@ -53,9 +55,9 @@ export async function generateMetadata(): Promise<Metadata> {
   const description = siteSummary(settings, content);
   const keywords = settings.seo_keywords?.split(',').map((k: string) => k.trim()).filter(Boolean);
 
-  // One picture for each app: the card that app/opengraph-image.tsx draws. X once
-  // got the saved "OG image" (a square logo) while the other apps got the card.
-  const ogImage = `${SITE_URL}/opengraph-image`;
+  // One picture for each app: the share card. X once got the saved "OG image"
+  // (a square logo) while the other apps got the card.
+  const share = shareTags({ words: shareWords(settings, content.hero), title, description, url: SITE_URL, type: 'profile' });
 
   return {
     metadataBase: new URL(SITE_URL),
@@ -73,33 +75,8 @@ export async function generateMetadata(): Promise<Metadata> {
       shortcut: settings.favicon_url,
       apple: settings.favicon_url
     } : undefined,
-    openGraph: {
-      title,
-      description,
-      url: SITE_URL,
-      siteName: PERSON.name,
-      locale: 'en_US',
-      type: 'profile',
-      firstName: 'Muhammad Suzaril',
-      lastName: 'Shah',
-      username: 'suzarilshah',
-      images: [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: title,
-        },
-      ],
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
-      description,
-      creator: PERSON.twitter,
-      site: PERSON.twitter,
-      images: [ogImage],
-    },
+    openGraph: { ...share.openGraph, firstName: 'Muhammad Suzaril', lastName: 'Shah', username: 'suzarilshah' } as Metadata['openGraph'],
+    twitter: share.twitter,
     robots: {
       index: true,
       follow: true,

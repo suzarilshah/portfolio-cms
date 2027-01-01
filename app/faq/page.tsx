@@ -5,6 +5,7 @@ import Footer from '../components/Footer';
 import { copyrightYear } from '@/lib/dates';
 import { buildFaq, faqJsonLd } from '@/lib/faq';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
+import { loadShareWords, shareTags } from '@/lib/share-meta';
 import { LD_IDS, PERSON, SITE_URL } from '@/lib/site';
 import { getBadges, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
@@ -14,12 +15,20 @@ const URL = `${SITE_URL}/faq`;
 const TITLE = 'Questions and answers';
 const DESCRIPTION = `Short answers about ${PERSON.name}: current roles, certifications, projects, writing and how to book a session.`;
 
-export const metadata: Metadata = {
-  title: TITLE,
-  description: DESCRIPTION,
-  alternates: { canonical: URL, types: { 'text/markdown': `${URL}.md` } },
-  openGraph: { title: `${TITLE} | ${PERSON.name}`, description: DESCRIPTION, url: URL, type: 'website', images: ['/opengraph-image'] },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  return {
+    title: TITLE,
+    description: DESCRIPTION,
+    alternates: { canonical: URL, types: { 'text/markdown': `${URL}.md` } },
+    ...shareTags({
+      words: await loadShareWords(),
+      title: `${TITLE} | ${PERSON.name}`,
+      description: DESCRIPTION,
+      url: URL,
+      type: 'website',
+    }),
+  };
+}
 
 export default async function FaqPage() {
   const [settings, content, projects, badges] = await Promise.all([
