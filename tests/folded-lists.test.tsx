@@ -39,8 +39,8 @@ describe('links and details', () => {
 
   it('send footer section links to the home page from other pages', () => {
     const content = { links: [{ label: 'Contact', href: '#contact' }] };
-    expect(renderToStaticMarkup(<Footer content={content} sectionBase="/" />)).toContain('href="/#contact"');
-    expect(renderToStaticMarkup(<Footer content={content} />)).toContain('href="#contact"');
+    expect(renderToStaticMarkup(<Footer content={content} sectionBase="/" year={2026} />)).toContain('href="/#contact"');
+    expect(renderToStaticMarkup(<Footer content={content} year={2026} />)).toContain('href="#contact"');
   });
 });
 

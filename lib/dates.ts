@@ -24,3 +24,11 @@ export function isOver(text: unknown, now = new Date()): boolean {
 /** Newest first. Rows of the same year keep the owner's order. */
 export const newestFirst = <T extends { date?: string; year?: string }>(items: T[]): T[] =>
   [...items].sort((a, b) => yearOf(b.date ?? b.year) - yearOf(a.date ?? a.year));
+
+/**
+ * The year of the copyright line, in UTC. Call it in a server component and
+ * give the result to the client component that shows it. A client component
+ * that reads the clock is drawn with the time of the server first and with the
+ * time of the visitor second, and the two differ for some hours at each new year.
+ */
+export const copyrightYear = (now = new Date()): number => now.getUTCFullYear();

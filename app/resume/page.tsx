@@ -5,6 +5,7 @@ import { ArrowLeft } from 'lucide-react';
 import Footer from '../components/Footer';
 import PrintButton from './PrintButton';
 import { RoleItem, RoleProvider, RoleSelect, RoleWords } from './RoleFilter';
+import { copyrightYear } from '@/lib/dates';
 import { roleFilter } from '@/lib/resume-tailor';
 import { RESUME_URL, buildResumeView, resumeJsonLd, resumeTitle } from '@/lib/resume-view';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
@@ -307,7 +308,7 @@ export default async function ResumePage() {
         </p>
       </div>
       <div className="print:hidden">
-        <Footer content={settings.footer} settings={settings} sectionBase="/" />
+        <Footer content={settings.footer} settings={settings} sectionBase="/" year={copyrightYear()} />
       </div>
     </RoleProvider>
   );
