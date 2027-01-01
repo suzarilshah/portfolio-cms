@@ -53,7 +53,10 @@ export function middleware(request: NextRequest) {
 
   // Stack Auth runs on these pages only. See withCSP.
   const hasStackAuth = /^\/(admin|handler)(\/|$)/.test(pathname);
-  addFullSecurityHeaders(response, hasStackAuth ? { allowEval: true } : undefined);
+  // Files are sent from the admin pages only: not from a public page, and not
+  // from the sign-in page.
+  const isAdmin = /^\/admin(\/|$)/.test(pathname);
+  addFullSecurityHeaders(response, { allowEval: hasStackAuth ? true : undefined, allowUpload: isAdmin });
   if (isApi) addCORSHeaders(response, request.headers.get('origin'));
   return response;
 }

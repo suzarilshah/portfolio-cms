@@ -340,6 +340,10 @@ Read this before touching anything under `lib/security/`.
   which drops the public cache and notifies IndexNow.
 - **CSP** is in `lib/security/headers.ts`. Only `/admin` and `/handler` get
   `unsafe-eval`, because Stack Auth stops without it. Never give it to a public page.
+  Only `/admin` gets `https://vercel.com/api/blob/` in `connect-src`: the browser
+  client of `@vercel/blob` sends each file there. Keep the "/" at the end, and
+  do not allow all of `vercel.com`. `tests/security-headers.test.ts` reads the
+  address from the installed package.
 - **CORS** echoes one listed origin, or sends nothing. See `addCORSHeaders`.
 - **Allowlist config.** `ADMIN_USER_IDS` and `ADMIN_EMAILS`, comma-separated.
   Unset falls back to `OWNER_USER_ID` and `OWNER_EMAIL`, so a missing variable
