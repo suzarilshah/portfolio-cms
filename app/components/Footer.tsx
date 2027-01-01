@@ -23,9 +23,15 @@ interface FooterProps {
   settings?: { logo_text?: string; logo_highlight?: string } | null;
   /** Where the `#section` links live. Set it on every page except the home page. */
   sectionBase?: string;
+  /**
+   * The year of the copyright line: `copyrightYear()` from the server page.
+   * Do not read the clock here. This component is drawn on the server and again
+   * in the browser, and the two clocks give different years at each new year.
+   */
+  year: number;
 }
 
-export default function Footer({ content, settings, sectionBase = '' }: FooterProps) {
+export default function Footer({ content, settings, sectionBase = '', year }: FooterProps) {
   const logoText = settings?.logo_text || 'SUZARIL';
   const logoHighlight = settings?.logo_highlight || 'SHAH';
 
@@ -70,7 +76,7 @@ export default function Footer({ content, settings, sectionBase = '' }: FooterPr
 
         <div className="mt-10 flex flex-col gap-2 border-t border-slate-200/70 pt-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="font-mono text-[11px] text-slate-500">
-            © {new Date().getFullYear()} {logoText} {logoHighlight}
+            © {year} {logoText} {logoHighlight}
             <span aria-hidden> · </span>
             <a href="/faq" className="underline-offset-4 hover:text-slate-900 hover:underline">
               Questions and answers

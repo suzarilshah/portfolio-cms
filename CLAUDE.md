@@ -411,6 +411,13 @@ entry of a word list shows the start of the entry and its length.
   A new host goes in both `lib/images.ts` and `next.config.js`.
 - The hero and navbar enter with CSS keyframes, not Framer Motion. The hero text
   is the LCP element, and a scripted entrance hides it until hydration.
+- A client component on a public page does not read the clock when it draws
+  (`new Date()`, `Date.now()`). It is drawn on the server in UTC and again in
+  the browser in the time of the visitor. When the two give different text,
+  React gives error 418 and draws the text again. The footer once wrote the
+  year from the clock, and each public page gave that error for some hours at
+  each new year. The server page calls `copyrightYear()` (`lib/dates.ts`) and
+  gives the year to `Footer`. `tests/footer-year.test.tsx` holds the rule.
 - `<img>` in `/admin` is deliberate; those lint warnings are expected.
 - `app/error.tsx`, `app/not-found.tsx` and `OfflineIndicator` load with every
   page. Keep Framer Motion (39 KB) out of them: their animated screens

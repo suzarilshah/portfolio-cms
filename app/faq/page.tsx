@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import Footer from '../components/Footer';
+import { copyrightYear } from '@/lib/dates';
 import { buildFaq, faqJsonLd } from '@/lib/faq';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { LD_IDS, PERSON, SITE_URL } from '@/lib/site';
@@ -75,7 +76,7 @@ export default async function FaqPage() {
           ))}
         </dl>
       </main>
-      <Footer content={settings.footer} settings={settings} sectionBase="/" />
+      <Footer content={settings.footer} settings={settings} sectionBase="/" year={copyrightYear()} />
     </>
   );
 }

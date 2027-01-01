@@ -238,7 +238,7 @@ describe('the notice on the page', () => {
   });
 
   it('has a way back in the footer', () => {
-    const html = renderToStaticMarkup(<Footer />);
+    const html = renderToStaticMarkup(<Footer year={2026} />);
     expect(html).toMatch(/<button[^>]*>Cookie settings<\/button>/);
   });
 });

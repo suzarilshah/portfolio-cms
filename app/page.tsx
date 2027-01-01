@@ -1,3 +1,4 @@
+import { copyrightYear } from '@/lib/dates';
 import { getSpeakerSessions } from '@/lib/sessionize';
 import { getBadges, getSections, getSettings } from '@/lib/site-data';
 import Navigation from './components/Navigation';
@@ -114,7 +115,7 @@ export default async function Home() {
       />
 
       {/* Footer */}
-      <Footer content={settings.footer} settings={settings} />
+      <Footer content={settings.footer} settings={settings} year={copyrightYear()} />
     </main>
   );
 }

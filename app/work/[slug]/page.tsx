@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import Footer from '@/app/components/Footer';
 import CmsImage from '@/components/CmsImage';
+import { copyrightYear } from '@/lib/dates';
 import { findProject, projectPath, projectSlug } from '@/lib/projects';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { projectJsonLd } from '@/lib/seo/project';
@@ -187,7 +188,7 @@ export default async function ProjectPage({ params }: Props) {
           </nav>
         )}
       </main>
-      <Footer content={settings.footer} settings={settings} sectionBase="/" />
+      <Footer content={settings.footer} settings={settings} sectionBase="/" year={copyrightYear()} />
     </>
   );
 }
