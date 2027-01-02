@@ -6,6 +6,7 @@ import ResumeVersionDetails from './ResumeVersionDetails';
 import { Button, Field, Input, Label, Meta, TagInput, Textarea } from '../components/ui';
 import { Plus, Trash2 } from 'lucide-react';
 import {
+  ABOUT_BENEFIT_LIMITS,
   ABOUT_INTEREST_ICONS,
   DEFAULT_INTEREST_ICON,
   RESUME_SUMMARY_MAX,
@@ -22,6 +23,7 @@ const defaultAbout: AboutContent = {
   // and a field that starts empty would clear it on the first save.
   bio: DEFAULT_ABOUT.bio,
   skills: DEFAULT_ABOUT.skills,
+  benefits: DEFAULT_ABOUT.benefits,
   quote: DEFAULT_ABOUT.quote,
   interests: DEFAULT_ABOUT.interests,
 };
@@ -53,6 +55,9 @@ export default function AboutPage() {
       defaultContent={defaultAbout}
       renderForm={(content, onChange) => {
         const interests = content.interests ?? [];
+        const benefits = content.benefits ?? [];
+        const setBenefit = (index: number, patch: { title?: string; text?: string }) =>
+          onChange({ ...content, benefits: benefits.map((item, i) => (i === index ? { ...item, ...patch } : item)) });
         const targets = content.resume_targets ?? [];
         while (targetKeys.current.length < targets.length) targetKeys.current.push(nextKey.current++);
         const setTarget = (index: number, patch: Partial<SavedResumeTarget>) =>
@@ -265,6 +270,62 @@ export default function AboutPage() {
                 />
               </Field>
               <Meta>Leave the quote empty to hide it entirely.</Meta>
+            </div>
+
+            <div>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Label>What you get</Label>
+                  <Meta>
+                    {benefits.length}/{ABOUT_BENEFIT_LIMITS.items}
+                  </Meta>
+                </div>
+                <Button
+                  onClick={() => onChange({ ...content, benefits: [...benefits, { title: '', text: '' }] })}
+                  disabled={benefits.length >= ABOUT_BENEFIT_LIMITS.items}
+                >
+                  <Plus size={14} />
+                  Add
+                </Button>
+              </div>
+
+              {benefits.length === 0 ? (
+                <p className="rounded-[var(--r-field)] bg-[var(--sunken)] px-4 py-5 text-center text-[13px] text-[var(--muted)]">
+                  Nothing listed. The block will be hidden.
+                </p>
+              ) : (
+                <ul className="space-y-3">
+                  {benefits.map((benefit, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <div className="min-w-0 flex-1 space-y-2">
+                        <Input
+                          value={benefit.title || ''}
+                          aria-label={`Benefit ${index + 1}, claim`}
+                          placeholder="One engineer for three clouds."
+                          maxLength={ABOUT_BENEFIT_LIMITS.title}
+                          onChange={(e) => setBenefit(index, { title: e.target.value })}
+                        />
+                        <Textarea
+                          value={benefit.text || ''}
+                          aria-label={`Benefit ${index + 1}, the fact behind it`}
+                          placeholder="The fact that proves the claim."
+                          rows={2}
+                          maxLength={ABOUT_BENEFIT_LIMITS.text}
+                          onChange={(e) => setBenefit(index, { text: e.target.value })}
+                        />
+                      </div>
+                      <Button
+                        variant="ghost"
+                        aria-label={`Remove benefit ${index + 1}`}
+                        onClick={() => onChange({ ...content, benefits: benefits.filter((_, i) => i !== index) })}
+                      >
+                        <Trash2 size={14} />
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Meta>A short claim in bold, then the fact that proves it. It shows above the skills.</Meta>
             </div>
 
             <div>

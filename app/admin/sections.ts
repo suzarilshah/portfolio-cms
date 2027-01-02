@@ -17,7 +17,7 @@ export interface SectionEditorEntry {
 
 export const SECTION_EDITORS: Record<string, SectionEditorEntry> = {
   hero: { label: 'Hero', href: '/admin/hero', blurb: 'Headline, typing phrases and intro.' },
-  about: { label: 'About', href: '/admin/about', blurb: 'Bio, interests and the pull quote.' },
+  about: { label: 'About', href: '/admin/about', blurb: 'Bio, benefits, interests and the pull quote.' },
   skills: { label: 'Skills', href: '/admin/skills', blurb: 'Capability matrix by category.' },
   projects: { label: 'Projects', href: '/admin/projects', blurb: 'Case studies and thumbnails.' },
   experience: { label: 'Experience', href: '/admin/experience', blurb: 'Roles and project management history.' },

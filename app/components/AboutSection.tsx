@@ -2,7 +2,7 @@
 
 import { motion } from 'framer-motion';
 import CmsImage from '@/components/CmsImage';
-import { interestIcon, type AboutInterestIcon, type SavedResumeTarget } from '@/lib/content/about';
+import { interestIcon, type AboutBenefit, type AboutInterestIcon, type SavedResumeTarget } from '@/lib/content/about';
 import { PERSON } from '@/lib/site';
 import {
   BookOpen, Camera, Code, Coffee, Dumbbell, Gamepad, Heart, Music, Plane, Sparkles, Tv, User,
@@ -37,6 +37,8 @@ export interface AboutContent {
   /** The versions of the resume PDF. See `resumeTargets` in lib/resume-view.ts. */
   resume_targets?: SavedResumeTarget[];
   skills?: string[];
+  /** "What you get". Never saved or empty: the block is left out. */
+  benefits?: AboutBenefit[];
   quote?: { text?: string; attribution?: string };
   interests?: Array<{ label?: string; icon?: string }>;
 }
@@ -51,6 +53,8 @@ export const DEFAULT_ABOUT = {
   heading: '',
   bio: "I'm an Engineering Technologist with a passion for cloud architecture and community building.\n\nMy journey in tech is driven by a curiosity to understand how things work and a desire to make them work better for everyone.",
   skills,
+  // No start list: a benefit is a claim, and only the owner can make one.
+  benefits: [] as AboutBenefit[],
   quote: {
     text: 'Aut inveniam viam aut faciam.',
     attribution: 'I shall either find a way or make one',
@@ -68,6 +72,7 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
   // quote was cleared by the owner, so its block is left out.
   const bio = content?.bio ?? DEFAULT_ABOUT.bio;
   const skillsList = content?.skills ?? skills;
+  const benefits = (content?.benefits ?? DEFAULT_ABOUT.benefits).filter((item) => item.title?.trim() || item.text?.trim());
   const eyebrow = content?.eyebrow ?? DEFAULT_ABOUT.eyebrow;
   const heading = content?.heading?.trim();
   const quote = content?.quote ?? DEFAULT_ABOUT.quote;
@@ -147,6 +152,22 @@ export default function AboutSection({ content, settings }: { content?: AboutCon
             <div className="space-y-6 text-slate-600 text-base md:text-lg leading-relaxed mb-8 whitespace-pre-line">
               {bio}
             </div>
+            )}
+
+            {/* What you get. It has the look of the two blocks under it. */}
+            {benefits.length > 0 && (
+              <div className="mb-10">
+                <h3 className="font-display text-xl font-bold text-slate-900 mb-4">What you get</h3>
+                <ul className="space-y-3 text-slate-600 text-base md:text-lg leading-relaxed">
+                  {benefits.map((item, index) => (
+                    <li key={index}>
+                      {item.title && <strong className="font-semibold text-slate-900">{item.title}</strong>}
+                      {item.title && item.text ? ' ' : ''}
+                      {item.text}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
 
             {/* Skills */}

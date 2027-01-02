@@ -77,3 +77,11 @@ export type SavedResumeTarget = {
   /** The jobs to show, and what each one says for this role. Never saved: each job, with its own text. */
   experience?: { company?: string; bullets?: string[] }[];
 } & { [key in ResumePick]?: string[] };
+
+/** "What you get" in the About section: a short claim and the fact behind it. */
+export interface AboutBenefit {
+  title?: string;
+  text?: string;
+}
+
+export const ABOUT_BENEFIT_LIMITS = { items: 4, title: 80, text: 240 } as const;

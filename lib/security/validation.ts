@@ -1,4 +1,4 @@
-import { RESUME_PICKS, RESUME_SUMMARY_MAX, RESUME_TARGET_LIMITS, interestIcon } from '@/lib/content/about';
+import { ABOUT_BENEFIT_LIMITS, RESUME_PICKS, RESUME_SUMMARY_MAX, RESUME_TARGET_LIMITS, interestIcon } from '@/lib/content/about';
 
 export interface ValidationResult {
   isValid: boolean;
@@ -539,6 +539,24 @@ export class SecurityValidator {
           quote.attribution = this.limitedText(errors, 'Quote attribution', content.quote.attribution, 200);
         }
         if ('text' in quote) sanitized.quote = quote;
+      }
+
+      // "What you get". An item with no words is left out; an empty list is
+      // kept, because it says "show no block".
+      if (Array.isArray(content.benefits)) {
+        sanitized.benefits = this.limitedList(
+          errors,
+          'Benefits',
+          content.benefits
+            .map((item: any, index: number) =>
+              this.limitedFields(errors, `Benefit ${index + 1}`, item, [
+                ['title', ABOUT_BENEFIT_LIMITS.title],
+                ['text', ABOUT_BENEFIT_LIMITS.text],
+              ])
+            )
+            .filter((item: any) => item.title || item.text),
+          ABOUT_BENEFIT_LIMITS.items
+        );
       }
 
       // "Beyond tech" interests. `icon` is a closed set the renderer looks up,
