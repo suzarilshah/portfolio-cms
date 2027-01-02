@@ -15,6 +15,8 @@ export const PERSON = {
     'Muhammad Suzarilshah',
     'Muhammad Suzarilshah bin Zakaria',
     'Ts. Muhammad Suzarilshah bin Zakaria',
+    'Muhammad Suzaril Shah bin Zakaria',
+    'Ts. Muhammad Suzaril Shah',
     'Suzarilshah',
   ],
   email: 'shah@suzarilshah.uk',
@@ -26,6 +28,18 @@ export const PERSON = {
     'https://blog.suzarilshah.uk',
     'https://mvp.microsoft.com/en-us/PublicProfile/5005264',
     'https://sessionize.com/suzarilshah',
+  ],
+  // Profiles that rank for the name in search. They go in the JSON-LD and the
+  // agent files so search engines join them to this site. They are not in
+  // `sameAs`, because the resume page shows that list to the reader.
+  searchProfiles: [
+    'https://www.youtube.com/@suzarilshah',
+    'https://www.docker.com/contributors/suzarilshah/',
+    'https://builder.aws.com/community/suzarilshah',
+    'https://www.researchgate.net/profile/Muhammad-Bin-Zakaria-3',
+    'https://www.instagram.com/szrlsh/',
+    'https://www.threads.com/@szrlsh',
+    'https://bsky.app/profile/suzarilshah.uk',
   ],
 } as const;
 
@@ -41,9 +55,9 @@ export const LD_IDS = {
  * CMS profiles first, then the ones in code the CMS does not list.
  * `linkedin.com/in/x` and `www.linkedin.com/in/x/` are the same profile.
  */
-export function mergeProfiles(cms: unknown): string[] {
+export function mergeProfiles(cms: unknown, more: readonly string[] = []): string[] {
   const seen = new Set<string>();
-  return [...(Array.isArray(cms) ? cms : []), ...PERSON.sameAs].filter((url): url is string => {
+  return [...(Array.isArray(cms) ? cms : []), ...PERSON.sameAs, ...more].filter((url): url is string => {
     if (typeof url !== 'string' || !/^https?:\/\//.test(url) || !URL.canParse(url)) return false;
     const key = url
       .toLowerCase()
@@ -54,4 +68,9 @@ export function mergeProfiles(cms: unknown): string[] {
     seen.add(key);
     return true;
   });
+}
+
+/** Every profile a search engine should join to the owner: the shown ones, then the search-only ones. */
+export function entityProfiles(cms: unknown): string[] {
+  return mergeProfiles(cms, PERSON.searchProfiles);
 }

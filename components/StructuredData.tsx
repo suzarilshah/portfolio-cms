@@ -1,5 +1,5 @@
 import React from 'react';
-import { LD_IDS, mergeProfiles, PERSON, SITE_URL } from '@/lib/site';
+import { entityProfiles, LD_IDS, PERSON, SITE_URL } from '@/lib/site';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
 import { activeCertifications } from '@/lib/badges';
 import { allRoles, isCurrent } from '@/lib/faq';
@@ -141,7 +141,7 @@ export function StructuredData({
         }
       : {}),
     nationality: { '@type': 'Country', name: 'Malaysia' },
-    sameAs: mergeProfiles(identity?.same_as),
+    sameAs: entityProfiles(identity?.same_as),
     ...(employers.length ? { worksFor: organizations('Organization', employers) } : {}),
     ...(schools.length ? { alumniOf: organizations('EducationalOrganization', schools) } : {}),
     ...(skills.length ? { knowsAbout: skills } : {}),
