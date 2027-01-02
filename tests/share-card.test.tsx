@@ -12,7 +12,7 @@ vi.mock('@/lib/site-data', () => ({
 vi.mock('next/font/local', () => ({ default: () => ({ variable: 'font' }) }));
 
 import { generateMetadata } from '@/app/layout';
-import Image from '@/app/opengraph-image';
+import { GET as Image } from '@/app/opengraph-image/route';
 import {
   PHOTO_BOX,
   SHARE_PHOTO_CROP,
@@ -23,6 +23,7 @@ import {
   photoFrame,
   shareWords,
 } from '@/lib/share-card';
+import { sharePicture } from '@/lib/share-meta';
 import { PERSON, SITE_URL } from '@/lib/site';
 
 const PHOTO = 'https://abc123.public.blob.vercel-storage.com/settings/me.jpg';
@@ -243,7 +244,8 @@ describe('the picture that each app gets', () => {
   it('is the generated card for X too, also when another picture is saved', async () => {
     data.settings = { ...settings, seo_og_image: 'https://abc123.public.blob.vercel-storage.com/settings/logo.png' };
     const metadata = await generateMetadata();
-    const card = `${SITE_URL}/opengraph-image`;
+    const card = sharePicture(shareWords(data.settings, undefined)).url;
+    expect(card.startsWith(`${SITE_URL}/opengraph-image?v=`)).toBe(true);
     const pictures = (value: unknown) => [value].flat().map((image: any) => String(image?.url ?? image));
     expect(pictures(metadata.twitter?.images)).toEqual([card]);
     expect(pictures(metadata.openGraph?.images)).toEqual([card]);

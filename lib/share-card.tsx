@@ -5,7 +5,7 @@ import { PERSON } from '@/lib/site';
 
 /**
  * The share card: the picture that LinkedIn, X and chat apps show for a link to
- * this site (`app/opengraph-image.tsx` draws it).
+ * this site (`app/opengraph-image/route.tsx` draws it).
  *
  * The owner chose this design from an HTML proof. It is the home page as a
  * card: the grid, the mono line with its rule, Inter in the ink colour, the
@@ -19,6 +19,15 @@ import { PERSON } from '@/lib/site';
 export const CARD = { width: 1200, height: 630 };
 /** The window that shows the photo. */
 export const PHOTO_BOX = { width: 400, height: 506 };
+/**
+ * X draws the title of the page over the bottom left of the picture: a label
+ * of 20 px, 12 px from the edges, on a card that can be 340 px wide. On this
+ * card of 1200 px that is the lowest 113 px. Nothing to read goes there: the
+ * button once stood in it, and X covered its lower half.
+ */
+export const LABEL_BAND = 118;
+/** Where the text starts, from the top. */
+const TEXT_TOP = 48;
 
 /**
  * Which part of the profile photo the card shows: how far to zoom in, and the
@@ -37,8 +46,12 @@ const GRID = 70;
 const PAD = { x: 64, y: 56 };
 const TEXT_WIDTH = { photo: 640, plain: CARD.width - 2 * PAD.x };
 /** How many letters of the top line fit beside the photo, and with no photo. */
-const EYEBROW_MAX = { photo: 31, plain: 56 };
+export const EYEBROW_MAX = { photo: 31, plain: 56 };
 const NAME_SIZES = [96, 84, 72, 60];
+const NAME_LINE = 0.98;
+const ROLE = { gap: 24, line: 1.25, width: { photo: 480, plain: 820 } };
+const EYEBROW_HEIGHT = 30;
+const BUTTON_HEIGHT = 76;
 const PHOTO_TYPES = ['image/jpeg', 'image/png'];
 const PHOTO_MAX_BYTES = 4 * 1024 * 1024;
 
@@ -83,35 +96,51 @@ export function shareWords(settings: Record<string, any> | undefined, hero: Reco
   };
 }
 
-/** The top line: the first credentials, as many as fit on one line. */
-export function eyebrow(labels: string[], max: number): string | null {
-  let line = '';
+/** The first credentials, as many as fit on one line. Three at most, and the first always shows. */
+export function shownCredentials(labels: string[], max: number): string[] {
+  const shown: string[] = [];
   for (const label of labels.slice(0, 3)) {
-    const next = line ? `${line} · ${label}` : label;
-    if (line && next.length > max) break;
-    line = next;
+    if (shown.length && [...shown, label].join(' · ').length > max) break;
+    shown.push(label);
   }
-  return line || null;
+  return shown;
 }
 
-/** The largest size at which the name stays in its column and on three lines. */
-export function nameSize(name: string, width: number): number {
+/** The top line. */
+export function eyebrow(labels: string[], max: number): string | null {
+  return shownCredentials(labels, max).join(' · ') || null;
+}
+
+/** How many lines the name takes, when one letter takes `letter` of the size. */
+function nameLines(words: string[], size: number, width: number, letter: number): number {
+  let lines = 1;
+  let used = 0;
+  for (const word of words) {
+    const need = word.length * letter * size;
+    if (used && used + letter * size + need > width) {
+      lines += 1;
+      used = need;
+    } else {
+      used += (used ? letter * size : 0) + need;
+    }
+  }
+  return lines;
+}
+
+/**
+ * The largest size at which the name stays in its column and on three lines.
+ * With `room`, the name must also be no higher than that: the column ends
+ * above the band of the X label, so a high name gets a smaller size.
+ */
+export function nameSize(name: string, width: number, room: number = Infinity): number {
   const words = name.trim().split(/\s+/);
   const fits = (size: number) => {
-    // Wide letters (M, m, W) take 0.7 of the size; a usual letter takes 0.6.
+    // Wide letters (M, m, W) take 0.7 of the size. For the count of lines a
+    // letter takes 0.6, which is on the safe side.
     if (words.some((word) => word.length * 0.7 * size > width)) return false;
-    let lines = 1;
-    let used = 0;
-    for (const word of words) {
-      const need = word.length * 0.6 * size;
-      if (used && used + 0.6 * size + need > width) {
-        lines += 1;
-        used = need;
-      } else {
-        used += (used ? 0.6 * size : 0) + need;
-      }
-    }
-    return lines <= 3;
+    if (nameLines(words, size, width, 0.6) > 3) return false;
+    // For the height a letter takes 0.52, which is the measured width.
+    return nameLines(words, size, width, 0.52) * size * NAME_LINE <= room;
   };
   return NAME_SIZES.find(fits) ?? NAME_SIZES[NAME_SIZES.length - 1];
 }
@@ -221,7 +250,12 @@ function Grid() {
 export function ShareCard({ words, photo }: { words: ShareWords; photo: string | null }) {
   const width = photo ? TEXT_WIDTH.photo : TEXT_WIDTH.plain;
   const top = eyebrow(words.credentials, photo ? EYEBROW_MAX.photo : EYEBROW_MAX.plain);
-  const size = nameSize(words.name, width);
+  const column = CARD.height - TEXT_TOP - LABEL_BAND;
+  const roleWidth = photo ? ROLE.width.photo : ROLE.width.plain;
+  const roleLines = words.role ? Math.ceil((words.role.length * 0.56 * words.roleSize) / roleWidth) : 0;
+  const roleHeight = roleLines ? ROLE.gap + roleLines * ROLE.line * words.roleSize : 0;
+  // What is left for the name, with 16 px of air above and below the block.
+  const size = nameSize(words.name, width, column - EYEBROW_HEIGHT - BUTTON_HEIGHT - 32 - roleHeight);
   const frame = photoFrame();
 
   return (
@@ -242,13 +276,24 @@ export function ShareCard({ words, photo }: { words: ShareWords; photo: string |
         style={{
           display: 'flex',
           justifyContent: 'space-between',
+          alignItems: 'flex-start',
           width: CARD.width,
           height: CARD.height,
-          padding: `${PAD.y}px ${PAD.x}px`,
+          padding: `0 ${PAD.x}px`,
         }}
       >
-        <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', width }}>
-          <div style={{ display: 'flex', alignItems: 'center', minHeight: 30 }}>
+        <div
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            // From the bottom: if the words are too high, they go up, not into the band.
+            justifyContent: 'flex-end',
+            width,
+            height: column,
+            marginTop: TEXT_TOP,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', minHeight: EYEBROW_HEIGHT }}>
             {top && <div style={{ width: 56, height: 2, marginRight: 20, backgroundColor: ACCENT }} />}
             {top && (
               <div
@@ -270,18 +315,18 @@ export function ShareCard({ words, photo }: { words: ShareWords; photo: string |
             )}
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            <div style={{ fontSize: size, fontWeight: 800, lineHeight: 0.98, letterSpacing: -0.04 * size, textWrap: 'balance' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, justifyContent: 'center' }}>
+            <div style={{ fontSize: size, fontWeight: 800, lineHeight: NAME_LINE, letterSpacing: -0.04 * size, textWrap: 'balance' }}>
               {words.name}
             </div>
             {words.role && (
               <div
                 style={{
-                  marginTop: 24,
-                  maxWidth: photo ? 480 : 820,
+                  marginTop: ROLE.gap,
+                  maxWidth: roleWidth,
                   fontSize: words.roleSize,
                   fontWeight: 500,
-                  lineHeight: 1.25,
+                  lineHeight: ROLE.line,
                   color: SLATE,
                 }}
               >
@@ -290,15 +335,15 @@ export function ShareCard({ words, photo }: { words: ShareWords; photo: string |
             )}
           </div>
 
-          <div style={{ display: 'flex', minHeight: 76 }}>
+          <div style={{ display: 'flex', minHeight: BUTTON_HEIGHT }}>
             {words.button && (
               <div
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  height: 76,
+                  height: BUTTON_HEIGHT,
                   padding: '0 34px 0 38px',
-                  borderRadius: 38,
+                  borderRadius: BUTTON_HEIGHT / 2,
                   backgroundColor: INK,
                   color: '#ffffff',
                   fontSize: 29,
@@ -316,7 +361,7 @@ export function ShareCard({ words, photo }: { words: ShareWords; photo: string |
         </div>
 
         {photo && (
-          <div style={{ position: 'relative', display: 'flex', width: 412, height: 518 }}>
+          <div style={{ position: 'relative', display: 'flex', width: 412, height: 518, marginTop: PAD.y }}>
             <div style={{ position: 'absolute', left: 30, top: 30, width: PHOTO_BOX.width, height: 500, backgroundColor: GRID_CELL }} />
             <div
               style={{

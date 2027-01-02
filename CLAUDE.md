@@ -73,7 +73,7 @@ admin layout (Stack's `useUser`) needs its own `<Suspense>`.
 | `/api/resume/download` | the PDF text or the resume file, in return for an email address |
 | `/feed.xml` | `lib/blog.ts` + `lib/feed.ts` |
 | `/work/<title>-<id>` | `app/work/[slug]/page.tsx`, one page for each project; `lib/projects.ts` makes the address |
-| `/opengraph-image` | `app/opengraph-image.tsx` + `lib/share-card.tsx`, the share card; its words come from the CMS |
+| `/opengraph-image` | `app/opengraph-image/route.tsx` + `lib/share-card.tsx`, the share card; its words come from the CMS |
 | `/sitemap.xml`, `/robots.txt` | `lib/sitemap.ts` (IndexNow sends the same list after a save), `app/robots.ts` |
 | JSON-LD on the page | `components/StructuredData.tsx`, one linked `@graph` |
 
@@ -134,6 +134,20 @@ second hero button and the profile photo. Keep these true:
 - Each app gets this one card. `twitter:image` once held the saved "OG image"
   (`seo_og_image`, a square logo) while the other apps got the card. That
   setting is not read now; the field in Settings says so.
+- **Each public page takes `openGraph` and `twitter` from `shareTags()`**
+  (`lib/share-meta.ts`). A page that sets one of them replaces the whole block
+  of the layout: the resume and the questions page once lost the size of the
+  picture, and X showed the title of the home page for them. A project page
+  passes its own picture. `tests/share-tags.test.tsx` holds each page.
+- **The address of the picture holds a version** (`/opengraph-image?v=...`,
+  `shareVersion()`): a mark of the words, the photo and the drawing. An app
+  keeps a picture under its address, and X, Bluesky and Threads give no way to
+  refresh one. Add 1 to `CARD_DESIGN` when the drawing changes. The route does
+  not read the version, so the picture stays cached. It is a plain route, not
+  the `opengraph-image` file of Next, because that file writes its own tag.
+- **The lowest 118 px at the left stay empty** (`LABEL_BAND`). X draws the title
+  of the page there, and it once covered half of the button. The text column
+  ends above the band, and a high name gets a smaller size.
 - The renderer (Satori) draws flex boxes only and reads WOFF or TTF, not WOFF2.
   The four font files are in `assets/fonts` (Latin letters only, no arrow), and
   `outputFileTracingIncludes` in `next.config.js` puts them beside the function.

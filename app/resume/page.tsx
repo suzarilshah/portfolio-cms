@@ -9,6 +9,8 @@ import { copyrightYear } from '@/lib/dates';
 import { roleFilter } from '@/lib/resume-tailor';
 import { RESUME_URL, buildResumeView, resumeJsonLd, resumeTitle } from '@/lib/resume-view';
 import { serializeJsonLd } from '@/lib/seo/json-ld';
+import { shareWords } from '@/lib/share-card';
+import { shareTags } from '@/lib/share-meta';
 import { SITE_URL } from '@/lib/site';
 import { getBadges, getLastModified, getProjects, getSettings, getVisibleContent } from '@/lib/site-data';
 
@@ -23,11 +25,11 @@ async function view() {
     getProjects(),
     getBadges(),
   ]);
-  return { settings, resume: buildResumeView({ settings, content, projects, badges }) };
+  return { settings, content, resume: buildResumeView({ settings, content, projects, badges }) };
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { resume } = await view();
+  const { settings, content, resume } = await view();
   const description = `Resume of ${resume.name}${resume.role ? `, ${resume.role}` : ''}. Experience, certifications, projects and education on one page, with a PDF version.`;
   return {
     // `absolute`: the layout template would put the name at the end.
@@ -38,13 +40,13 @@ export async function generateMetadata(): Promise<Metadata> {
       // Points agents at the same page as markdown and as JSON.
       types: { 'text/markdown': `${SITE_URL}/resume.md`, 'application/json': `${SITE_URL}/resume.json` },
     },
-    openGraph: {
+    ...shareTags({
+      words: shareWords(settings, content.hero),
       title: resumeTitle(resume.name),
       description,
       url: RESUME_URL,
       type: 'profile',
-      images: ['/opengraph-image'],
-    },
+    }),
   };
 }
 
